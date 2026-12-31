@@ -16,7 +16,7 @@ description: >
 > one. **DevFlare uses the npm package mode.** Where the two disagree, this
 > block wins:
 >
-> - Import from `'@voltui/components'`. There is no `src/app/ui` directory.
+> - Import from `'@voltui/components/quartz'` (the Quartz engine; lint rejects the other one). There is no `src/app/ui` directory.
 > - Selectors are `volt-*` / `[voltXxx]`, classes are `VoltXxx`.
 >   **Never generate `<ui-card>` / `UiCard` for this repo.**
 > - The theme is **not** wired with `provideVoltTheme()`. It lives in
@@ -63,10 +63,10 @@ description: >
 
 ## Naming conventions
 
-| Context        | Selector                                       | Class name | Import path            |
-| -------------- | ---------------------------------------------- | ---------- | ---------------------- |
-| Library source | `volt-*` (component) / `[voltXxx]` (directive) | `VoltXxx`  | `'@voltui/components'` |
-| After CLI copy | `ui-*` (component) / `[uiXxx]` (directive)     | `UiXxx`    | `'./ui/<component>'`   |
+| Context        | Selector                                       | Class name | Import path                   |
+| -------------- | ---------------------------------------------- | ---------- | ----------------------------- |
+| Library source | `volt-*` (component) / `[voltXxx]` (directive) | `VoltXxx`  | `'@voltui/components/quartz'` |
+| After CLI copy | `ui-*` (component) / `[uiXxx]` (directive)     | `UiXxx`    | `'./ui/<component>'`          |
 
 **In DevFlare, always use the library row** — `volt-*` / `VoltXxx` imported from
 `'@voltui/components'`. The CLI row does not apply to this repo.
@@ -101,7 +101,7 @@ not use it** — the palette is overridden directly in `styles.css`. Shown only 
 you recognise it in other projects:
 
 ```ts
-import { provideVoltTheme } from '@voltui/components';
+import { provideVoltTheme } from '@voltui/components/quartz';
 
 bootstrapApplication(AppComponent, {
   providers: [provideVoltTheme({ color: 'volt', style: 'sharp', dark: false })],
@@ -204,7 +204,7 @@ accepted = new FormControl(false, { nonNullable: true });
 
 1. Prefer standalone components with signal inputs; avoid NgModules.
 2. Use OnPush change detection in new components that extend Volt UI.
-3. **DevFlare: import from `'@voltui/components'`.** (Upstream default is
+3. **DevFlare: import from `'@voltui/components/quartz'`.** (Upstream default is
    `'./ui/<component>'` for CLI-copied source; that does not apply here.)
 4. Use semantic Tailwind utilities (`bg-primary`, `text-foreground`, `rounded-md`) instead of hard-coded `var()` utilities.
 5. Boolean inputs must use `booleanAttribute`; number inputs should use `numberAttribute` when appropriate.

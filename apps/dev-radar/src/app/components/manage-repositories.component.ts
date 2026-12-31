@@ -6,6 +6,12 @@ import {
   output,
   signal,
 } from '@angular/core';
+import {
+  VoltNativeButton,
+  VoltCheckbox,
+  VoltInput,
+  VoltNativeSelect,
+} from '@voltui/components/quartz';
 import { LucideAngularModule } from 'lucide-angular';
 import type { RepositoryDto } from '../../shared/dto';
 
@@ -14,14 +20,18 @@ import type { RepositoryDto } from '../../shared/dto';
  * searchable, with a checkbox for "follow". Following only changes what this
  * user's dashboard shows and counts — it never touches the GitHub App
  * installation or the synchronized data.
- *
- * Native checkboxes: labels, focus and Space-to-toggle come with the platform.
  * The selection is local until Save.
  */
 @Component({
   selector: 'app-manage-repositories',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [LucideAngularModule],
+  imports: [
+    LucideAngularModule,
+    VoltNativeButton,
+    VoltCheckbox,
+    VoltInput,
+    VoltNativeSelect,
+  ],
   template: `
     <section
       class="space-y-4 rounded-lg border border-border bg-card p-4"
@@ -47,13 +57,10 @@ import type { RepositoryDto } from '../../shared/dto';
           class="flex min-w-48 flex-1 flex-col gap-1 text-xs font-medium text-muted-foreground"
         >
           Search available repositories
-          <input
+          <volt-input
             type="search"
-            class="h-9 rounded-md border border-border bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             placeholder="Name or description"
-            [value]="query()"
-            (input)="query.set($any($event.target).value)"
-            data-testid="manage-search"
+            [(value)]="query"
           />
         </label>
         <label
@@ -61,7 +68,7 @@ import type { RepositoryDto } from '../../shared/dto';
         >
           Show
           <select
-            class="h-9 rounded-md border border-border bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            voltNativeSelect
             [value]="show()"
             (change)="show.set($any($event.target).value)"
           >
@@ -72,7 +79,8 @@ import type { RepositoryDto } from '../../shared/dto';
         </label>
         <button
           type="button"
-          class="h-9 rounded-md border border-border px-3 text-sm hover:bg-muted"
+          voltButton
+          variant="outline"
           (click)="setShown(true)"
           data-testid="select-shown"
         >
@@ -80,7 +88,8 @@ import type { RepositoryDto } from '../../shared/dto';
         </button>
         <button
           type="button"
-          class="h-9 rounded-md border border-border px-3 text-sm hover:bg-muted"
+          voltButton
+          variant="outline"
           (click)="setShown(false)"
         >
           Clear shown
@@ -96,11 +105,10 @@ import type { RepositoryDto } from '../../shared/dto';
             <label
               class="flex cursor-pointer items-start gap-3 px-3 py-2 hover:bg-muted/50"
             >
-              <input
-                type="checkbox"
-                class="mt-1"
+              <volt-checkbox
+                class="mt-0.5"
                 [checked]="selected().has(repo.id)"
-                (change)="toggle(repo.id)"
+                (checkedChange)="toggle(repo.id)"
                 [attr.data-repo]="repo.fullName"
               />
               <span class="min-w-0">
@@ -133,7 +141,8 @@ import type { RepositoryDto } from '../../shared/dto';
         }
         <button
           type="button"
-          class="h-9 rounded-md border border-border px-3 text-sm hover:bg-muted"
+          voltButton
+          variant="outline"
           [disabled]="saving()"
           (click)="cancelled.emit()"
         >
@@ -141,7 +150,7 @@ import type { RepositoryDto } from '../../shared/dto';
         </button>
         <button
           type="button"
-          class="inline-flex h-9 items-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground disabled:opacity-50"
+          voltButton
           [disabled]="saving() || !dirty()"
           (click)="submit()"
           data-testid="manage-save"

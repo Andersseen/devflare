@@ -17,6 +17,7 @@ import type { CiState } from '../../shared/ci-state';
 import type { ConnectionDto } from '../../shared/dto';
 import { CiBadgeComponent } from './ci-badge.component';
 import { DisconnectedNoticeComponent } from './disconnected-notice.component';
+import { WebhookStatusComponent } from './webhook-status.component';
 import { PageStateComponent } from './page-state.component';
 
 const icons = importProvidersFrom(
@@ -145,5 +146,51 @@ describe('page state', () => {
     expect(el.querySelector('app-page-state')?.textContent).toContain(
       'empty body',
     );
+  });
+});
+
+describe('webhook status', () => {
+  function status(inputs: {
+    configured: boolean;
+    lastEventAt: string | null;
+    problemsOnly?: boolean;
+  }) {
+    TestBed.configureTestingModule({
+      imports: [WebhookStatusComponent],
+      providers: [icons],
+    });
+    const fixture = TestBed.createComponent(WebhookStatusComponent);
+    for (const [name, value] of Object.entries(inputs)) {
+      fixture.componentRef.setInput(name, value);
+    }
+    fixture.detectChanges();
+    return (fixture.nativeElement as HTMLElement).querySelector(
+      '[data-testid="webhook-status"]',
+    );
+  }
+
+  it('is not green while only the secret is set', () => {
+    const el = must(status({ configured: true, lastEventAt: null }));
+    expect(el.getAttribute('data-webhook')).toBe('never-received');
+    expect(el.textContent).toContain('No webhook has ever arrived');
+    expect(el.innerHTML).not.toMatch(/emerald/);
+  });
+
+  it('is green once an event was accepted, and says when', () => {
+    const el = must(
+      status({ configured: true, lastEventAt: new Date().toISOString() }),
+    );
+    expect(el.getAttribute('data-webhook')).toBe('receiving');
+    expect(el.textContent).toContain('last event received');
+  });
+
+  it('only speaks up about problems where asked to', () => {
+    expect(
+      status({
+        configured: true,
+        lastEventAt: new Date().toISOString(),
+        problemsOnly: true,
+      }),
+    ).toBeNull();
   });
 });

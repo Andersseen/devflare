@@ -8,6 +8,7 @@ import {
   signal,
   type TemplateRef,
 } from '@angular/core';
+import { MoveLayoutDirective } from 'angular-movement';
 import {
   DraggableDirective,
   DropZoneDirective,
@@ -69,6 +70,7 @@ const DRAG_TYPE = 'dashboard-item';
     LucideAngularModule,
     DraggableDirective,
     DropZoneDirective,
+    MoveLayoutDirective,
   ],
   template: `
     <div class="space-y-8" data-testid="dashboard-board">
@@ -133,8 +135,9 @@ const DRAG_TYPE = 'dashboard-item';
           }
 
           <div
-            class="min-h-16 rounded-lg transition-shadow motion-reduce:transition-none"
-            [class]="gridClass()"
+            class="rounded-lg transition-shadow motion-reduce:transition-none"
+            [class]="stacked() ? stackedClass() : gridClass()"
+            [class.min-h-16]="editing()"
             [class.ring-1]="editing()"
             [class.ring-border]="editing()"
             [class.ring-offset-8]="editing()"
@@ -155,6 +158,13 @@ const DRAG_TYPE = 'dashboard-item';
             ) {
               <div
                 class="dash-item relative rounded-lg"
+                moveLayout
+                [moveLayoutId]="id"
+                moveLayoutScope="dashboard"
+                [moveDuration]="200"
+                [moveDisabled]="!editing()"
+                [class.stacked]="stacked()"
+                [class.arranging]="editing()"
                 data-dnd-item
                 [attr.data-item-id]="id"
                 [attr.data-testid]="'item-' + id"
@@ -355,6 +365,28 @@ const DRAG_TYPE = 'dashboard-item';
     .dash-item[data-drop='after'] {
       box-shadow: 6px 0 0 -2px var(--color-primary, currentColor);
     }
+    /* A line and its controls fit side by side once there is room. */
+    @media (min-width: 1024px) {
+      .dash-item.stacked.arranging {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+      }
+      .dash-item.stacked.arranging > :first-child {
+        min-width: 0;
+        flex: 1;
+      }
+      .dash-item.stacked.arranging > [role='group'] {
+        margin-top: 0;
+        width: 22rem;
+      }
+    }
+    .dash-item.stacked[data-drop='before'] {
+      box-shadow: 0 -4px 0 -1px var(--color-primary, currentColor);
+    }
+    .dash-item.stacked[data-drop='after'] {
+      box-shadow: 0 4px 0 -1px var(--color-primary, currentColor);
+    }
   `,
 })
 export class DashboardBoard {
@@ -370,9 +402,16 @@ export class DashboardBoard {
   readonly restoreLabel = input('Restore');
   readonly allowPin = input(false);
   readonly gridClass = input('grid gap-4 md:grid-cols-2 2xl:grid-cols-3');
+  /** One item per line, in a single box, instead of a grid of cards. */
+  readonly stacked = input(false);
 
   readonly layoutChange = output<DashboardLayout>();
 
+  protected readonly stackedClass = computed(() =>
+    this.editing()
+      ? 'space-y-3'
+      : 'divide-y divide-border rounded-md border border-border bg-card',
+  );
   protected readonly maxGroups = MAX_GROUPS;
   protected readonly dragType = DRAG_TYPE;
   protected readonly dragTypes = [DRAG_TYPE];

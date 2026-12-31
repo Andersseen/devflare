@@ -26,16 +26,16 @@ describe('rowsOf', () => {
 
 describe('normalizeRepoUrl', () => {
   it('stores one canonical spelling of what people paste', () => {
-    const canonical = 'https://github.com/andersseen/ally';
+    const canonical = 'https://github.com/acme/ally';
     for (const input of [
-      'andersseen/ally',
-      'github.com/andersseen/ally',
-      'https://github.com/andersseen/ally',
-      'https://github.com/andersseen/ally/',
-      'https://github.com/andersseen/ally.git',
-      'https://GitHub.com/andersseen/ally',
-      'git@github.com:andersseen/ally.git',
-      '  https://github.com/andersseen/ally  ',
+      'acme/ally',
+      'github.com/acme/ally',
+      'https://github.com/acme/ally',
+      'https://github.com/acme/ally/',
+      'https://github.com/acme/ally.git',
+      'https://GitHub.com/acme/ally',
+      'git@github.com:acme/ally.git',
+      '  https://github.com/acme/ally  ',
     ]) {
       expect(normalizeRepoUrl(input)).toBe(canonical);
     }

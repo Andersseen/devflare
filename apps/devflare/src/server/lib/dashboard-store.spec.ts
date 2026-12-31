@@ -188,55 +188,78 @@ describe('visual grouping is independent of Cloudflare ownership', () => {
   });
 });
 
-describe('discovery identity overrides', () => {
-  it('stores, replaces and resets overrides per user', async () => {
-    await store.saveIdentityOverrides('ada', [
-      {
-        slug: 'strata',
-        name: 'Strata',
+describe('discovery identities', () => {
+  const group = (slug: string, extra = {}) => ({
+    slug,
+    name: slug,
+    aliases: [],
+    domains: [],
+    ...extra,
+  });
+
+  it('stores and replaces the whole list, per user', async () => {
+    await store.saveIdentities('ada', [
+      group('strata', {
         aliases: ['strata-www'],
-        removed: false,
-      },
-      { slug: 'etym', name: 'Etym', aliases: [], removed: true },
+        domains: ['strata.example.com'],
+      }),
+      group('etym'),
     ]);
-    expect(
-      (await store.getIdentityOverrides('ada')).map((o) => o.slug),
-    ).toEqual(['etym', 'strata']);
-    expect(await store.getIdentityOverrides('bob')).toEqual([]);
-    await store.saveIdentityOverrides('ada', [
-      { slug: 'strata', name: 'Strata', aliases: [], removed: false },
+    expect(await store.getIdentities('ada')).toEqual([
+      group('etym'),
+      group('strata', {
+        aliases: ['strata-www'],
+        domains: ['strata.example.com'],
+      }),
     ]);
-    expect(await store.getIdentityOverrides('ada')).toHaveLength(1);
-    await store.resetIdentityOverrides('ada');
-    expect(await store.getIdentityOverrides('ada')).toEqual([]);
+    expect(await store.getIdentities('bob')).toEqual([]);
+    await store.saveIdentities('ada', [group('strata')]);
+    expect(await store.getIdentities('ada')).toEqual([group('strata')]);
+    await store.saveIdentities('ada', []);
+    expect(await store.getIdentities('ada')).toEqual([]);
   });
 
   it('validates input', () => {
     expect(
-      store.parseIdentityOverrides({
+      store.parseIdentities({
         identities: [
-          { slug: 'my-app', name: ' My  App ', aliases: [' a1 ', 'a1', 'b2'] },
+          {
+            slug: 'my-app',
+            name: ' My  App ',
+            aliases: [' a1 ', 'a1', 'b2'],
+            domains: [' App.Example.com ', 'app.example.com'],
+          },
         ],
       }),
     ).toEqual([
-      { slug: 'my-app', name: 'My App', aliases: ['a1', 'b2'], removed: false },
+      {
+        slug: 'my-app',
+        name: 'My App',
+        aliases: ['a1', 'b2'],
+        domains: ['app.example.com'],
+      },
     ]);
     for (const bad of [
       null,
       { identities: 'x' },
-      { identities: [{ slug: 'Bad Slug', name: 'x', aliases: [] }] },
-      { identities: [{ slug: 'a', name: '', aliases: [] }] },
-      { identities: [{ slug: 'a', name: 'x', aliases: [''] }] },
-      {
-        identities: [
-          { slug: 'a', name: 'x', aliases: [] },
-          { slug: 'a', name: 'y', aliases: [] },
-        ],
-      },
+      { identities: [group('Bad Slug')] },
+      { identities: [group('a', { name: '' })] },
+      { identities: [group('a', { aliases: [''] })] },
+      { identities: [group('a', { domains: ['not a domain'] })] },
+      { identities: [group('a', { domains: ['https://a.example.com'] })] },
+      { identities: [group('a'), group('a')] },
     ]) {
-      expect(() => store.parseIdentityOverrides(bad)).toThrow(
+      expect(() => store.parseIdentities(bad)).toThrow(
         store.DashboardInputError,
       );
     }
+  });
+
+  it('refuses the partial list an outdated page sends, which would delete the rest', () => {
+    expect(() =>
+      store.parseIdentities({
+        identities: [{ slug: 'a', name: 'A', aliases: [], removed: false }],
+      }),
+    ).toThrow(/out of date/);
   });
 });

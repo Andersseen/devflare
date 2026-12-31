@@ -1,3 +1,4 @@
+import type { RouteMeta } from '@analogjs/router';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -11,14 +12,19 @@ import {
   VoltCardContent,
   VoltCardHeader,
   VoltCardTitle,
-} from '@voltui/components';
+} from '@voltui/components/quartz';
 import type { SettingsDto, SyncResultDto } from '../../shared/dto';
 import { PageStateComponent } from '../components/page-state.component';
+import { WebhookStatusComponent } from '../components/webhook-status.component';
 import { ApiError } from '../radar/api';
 import { timeAgo } from '../radar/format';
 import { RadarAccess } from '../radar/radar-access.service';
 import { RadarApi } from '../radar/radar-api.service';
 import { Remote } from '../radar/remote';
+
+export const routeMeta: RouteMeta = {
+  title: 'Settings · DevRadar',
+};
 
 @Component({
   selector: 'app-settings-page',
@@ -31,6 +37,7 @@ import { Remote } from '../radar/remote';
     VoltCardHeader,
     VoltCardTitle,
     PageStateComponent,
+    WebhookStatusComponent,
   ],
   template: `
     <div class="space-y-6">
@@ -98,15 +105,10 @@ import { Remote } from '../radar/remote';
                 }
               </p>
             }
-            @if (!data.connection.webhookConfigured) {
-              <p class="text-sm text-muted-foreground">
-                Webhooks are off until
-                <code class="rounded bg-muted px-1 py-0.5 text-xs"
-                  >GITHUB_WEBHOOK_SECRET</code
-                >
-                is set; state then only updates on manual or scheduled syncs.
-              </p>
-            }
+            <app-webhook-status
+              [configured]="data.connection.webhookConfigured"
+              [lastEventAt]="data.lastWebhookAt"
+            />
 
             @if (syncResult(); as result) {
               <div

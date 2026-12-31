@@ -1,4 +1,5 @@
 import { test, expect, type APIRequestContext } from '@playwright/test';
+import { setChecked } from './support';
 import { OWNER_SESSION_TOKEN, SESSION_COOKIE } from '../fixtures/constants';
 
 /**
@@ -107,17 +108,20 @@ test('Manage repositories: search, select, save, and it survives a reload', asyn
   await page.getByTestId('select-repositories').click();
 
   const manage = page.getByTestId('manage-repositories');
-  await manage.getByTestId('manage-search').fill('billing');
+  await manage.getByRole('searchbox').fill('billing');
   await expect(manage.getByTestId('manage-list').locator('li')).toHaveCount(1);
-  await manage.getByTestId('manage-list').getByRole('checkbox').check();
-  await manage.getByTestId('manage-search').fill('');
-  await manage.locator('input[data-repo="e2e-org/web"]').check();
+  await setChecked(
+    manage.getByTestId('manage-list').getByRole('checkbox'),
+    true,
+  );
+  await manage.getByRole('searchbox').fill('');
+  await setChecked(manage.getByRole('checkbox', { name: 'e2e-org/web' }), true);
   await expect(manage.getByTestId('selected-count')).toHaveText('2');
   await manage.getByTestId('manage-save').click();
 
-  await expect(page.getByTestId('notice')).toContainText(
-    'Following 2 repositories',
-  );
+  await expect(
+    page.getByText('Following 2 repositories').first(),
+  ).toBeVisible();
   await expect(page.getByTestId('repository-card')).toHaveCount(2);
 
   await page.reload();
@@ -187,7 +191,7 @@ test('Edit dashboard: reorder, group, move, unfollow and restore with the button
     .selectOption({ label: 'Production' });
   await page.getByTestId('item-1004').getByTestId('pin').click();
   await page.getByTestId('save-layout').click();
-  await expect(page.getByTestId('notice')).toContainText('Dashboard saved');
+  await expect(page.getByText('Dashboard saved').first()).toBeVisible();
 
   await page.reload();
   const production = page
@@ -225,7 +229,7 @@ test('Edit dashboard: pointer drag-and-drop moves a card between groups', async 
 
   await expect(zone.locator('[data-item-id="1002"]')).toHaveCount(1);
   await page.getByTestId('save-layout').click();
-  await expect(page.getByTestId('notice')).toContainText('Dashboard saved');
+  await expect(page.getByText('Dashboard saved').first()).toBeVisible();
   await page.reload();
   await expect(
     page.getByTestId('zone-dnd-target').locator('[data-item-id="1002"]'),
@@ -244,10 +248,11 @@ test('Edit dashboard: restoring the default layout drops groups but keeps what i
   await expect(page.getByTestId('section-g-old')).toBeVisible();
   await page.getByTestId('edit-dashboard').click();
   await page.getByTestId('reset-layout').click();
-  await page.getByTestId('reset-layout').click(); // confirm
-  await expect(page.getByTestId('notice')).toContainText(
-    'Default layout restored',
-  );
+  await page
+    .getByRole('alertdialog')
+    .getByRole('button', { name: 'Restore default' })
+    .click();
+  await expect(page.getByText('Default layout restored').first()).toBeVisible();
   await expect(page.getByTestId('section-g-old')).toHaveCount(0);
   // Still following all four; the archived one is just filtered from this view.
   await expect(page.getByTestId('repository-card')).toHaveCount(3);

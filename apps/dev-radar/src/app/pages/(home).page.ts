@@ -1,3 +1,4 @@
+import type { RouteMeta } from '@analogjs/router';
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { LucideAngularModule } from 'lucide-angular';
@@ -6,7 +7,8 @@ import {
   VoltCardContent,
   VoltCardHeader,
   VoltCardTitle,
-} from '@voltui/components';
+  VoltNativeButton,
+} from '@voltui/components/quartz';
 import { DOMAIN_EVENT_LABEL } from '../../shared/domain-events';
 import type { OverviewDto } from '../../shared/dto';
 import { CiBadgeComponent } from '../components/ci-badge.component';
@@ -16,12 +18,17 @@ import { timeAgo } from '../radar/format';
 import { RadarApi } from '../radar/radar-api.service';
 import { Remote } from '../radar/remote';
 
+export const routeMeta: RouteMeta = {
+  title: 'Overview · DevRadar',
+};
+
 @Component({
   selector: 'app-overview-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     RouterLink,
     LucideAngularModule,
+    VoltNativeButton,
     VoltCard,
     VoltCardContent,
     VoltCardHeader,
@@ -71,7 +78,7 @@ import { Remote } from '../radar/remote';
             <a
               routerLink="/repositories"
               [queryParams]="{ manage: 1 }"
-              class="inline-flex h-9 items-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground"
+              voltButton
               data-testid="select-repositories"
               >Select repositories</a
             >
@@ -115,7 +122,7 @@ import { Remote } from '../radar/remote';
           }
         </section>
 
-        <div class="grid gap-6 lg:grid-cols-2">
+        <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
           <volt-card>
             <volt-card-header>
               <volt-card-title>Needs attention</volt-card-title>
@@ -132,13 +139,31 @@ import { Remote } from '../radar/remote';
               } @else {
                 <ul class="divide-y divide-border" data-testid="attention">
                   @for (repo of data.attention; track repo.id) {
-                    <li class="flex items-center justify-between gap-3 py-2">
-                      <a
-                        [routerLink]="['/repositories', repo.id]"
-                        class="min-w-0 truncate font-medium hover:text-primary"
-                      >
-                        {{ repo.fullName }}
-                      </a>
+                    <li class="flex items-start justify-between gap-3 py-2">
+                      <div class="min-w-0">
+                        <a
+                          [routerLink]="['/repositories', repo.id]"
+                          class="block truncate font-medium hover:text-primary"
+                        >
+                          {{ repo.fullName }}
+                        </a>
+                        <p class="text-sm text-muted-foreground">
+                          {{
+                            repo.ci.state === 'failure' ? 'Failed' : 'Running'
+                          }}:
+                          @for (run of repo.runs; track run.id) {
+                            <a
+                              [href]="run.htmlUrl"
+                              target="_blank"
+                              rel="noreferrer"
+                              class="text-primary underline"
+                              >{{ run.name }} #{{ run.runNumber }}</a
+                            >{{ $last ? '' : ', ' }}
+                          } @empty {
+                            the run is no longer stored; see the repository.
+                          }
+                        </p>
+                      </div>
                       <app-ci-badge [state]="repo.ci.state" />
                     </li>
                   }
@@ -223,9 +248,23 @@ import { Remote } from '../radar/remote';
           </volt-card-content>
         </volt-card>
 
-        <p class="text-xs text-muted-foreground">
-          Last synchronized {{ ago(data.lastSyncedAt) }}. Dashboards read stored
-          state; webhooks and scheduled syncs keep it current.
+        <p class="text-xs text-muted-foreground" data-testid="freshness">
+          Last synchronized {{ ago(data.lastSyncedAt) }}.
+          @if (data.oldestSync; as oldest) {
+            Oldest data:
+            <a
+              [routerLink]="['/repositories', oldest.repositoryId]"
+              class="font-medium text-primary underline"
+              >{{ oldest.fullName }}</a
+            >, {{ ago(oldest.at) }}.
+          }
+          @if (data.neverSynced > 0) {
+            {{ data.neverSynced }} followed
+            {{ data.neverSynced === 1 ? 'repository' : 'repositories' }} not
+            synchronized yet.
+          }
+          Dashboards read stored state; webhooks and scheduled syncs keep it
+          current.
         </p>
       }
     </div>

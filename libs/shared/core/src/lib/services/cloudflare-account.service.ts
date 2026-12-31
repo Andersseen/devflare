@@ -115,6 +115,7 @@ export interface CloudWorkerVersion {
 export interface CloudWorkerDetail {
   worker: CloudWorker;
   versions: CloudWorkerVersion[];
+  versionsTruncated?: boolean;
 }
 
 export interface CloudPagesDetail {
@@ -126,6 +127,8 @@ export interface CloudPagesDetail {
 export interface CloudStorageSection<T> {
   items: T[];
   error: string | null;
+  /** The account holds more than the server's safety cap let it list. */
+  truncated?: boolean;
 }
 
 export interface CloudDatabase {
@@ -216,9 +219,12 @@ function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : 'Something went wrong';
 }
 
-async function section<T>(load: Promise<T[]>): Promise<CloudStorageSection<T>> {
+async function section<T>(
+  load: Promise<{ items: T[]; truncated?: boolean }>,
+): Promise<CloudStorageSection<T>> {
   try {
-    return { items: await load, error: null };
+    const { items, truncated } = await load;
+    return { items, truncated, error: null };
   } catch (error) {
     return { items: [], error: messageOf(error) };
   }
@@ -295,6 +301,7 @@ export class CloudflareAccount {
   private readonly statusSignal = signal<CloudStatus | null>(null);
   private readonly workersSignal = signal<CloudWorker[]>([]);
   private readonly projectsSignal = signal<CloudPagesProject[]>([]);
+  private readonly projectsTruncatedSignal = signal(false);
   private readonly loadingSignal = signal(false);
   private readonly errorSignal = signal('');
   private readonly inventorySignal = signal<CloudInventory | null>(null);
@@ -303,6 +310,8 @@ export class CloudflareAccount {
   readonly status = this.statusSignal.asReadonly();
   readonly workers = this.workersSignal.asReadonly();
   readonly projects = this.projectsSignal.asReadonly();
+  /** The account has more Pages projects than `projects` holds. */
+  readonly projectsTruncated = this.projectsTruncatedSignal.asReadonly();
   readonly loading = this.loadingSignal.asReadonly();
   readonly error = this.errorSignal.asReadonly();
   /** Null until `loadInventory` has run. */
@@ -385,11 +394,10 @@ export class CloudflareAccount {
   }
 
   /** The R2 buckets. Not held in a signal: one page reads it, once. */
-  async loadBuckets(refresh = false): Promise<CloudBucket[]> {
-    const payload = await request<{ items: CloudBucket[] }>(
-      `/buckets${refresh ? '?refresh=1' : ''}`,
-    );
-    return payload.items;
+  loadBuckets(
+    refresh = false,
+  ): Promise<{ items: CloudBucket[]; truncated?: boolean }> {
+    return request(`/buckets${refresh ? '?refresh=1' : ''}`);
   }
 
   /**
@@ -424,10 +432,13 @@ export class CloudflareAccount {
     try {
       const [workers, pages] = await Promise.all([
         request<{ workers: CloudWorker[] }>(`/workers${query}`),
-        request<{ projects: CloudPagesProject[] }>(`/pages${query}`),
+        request<{ projects: CloudPagesProject[]; truncated?: boolean }>(
+          `/pages${query}`,
+        ),
       ]);
       this.workersSignal.set(workers.workers);
       this.projectsSignal.set(pages.projects);
+      this.projectsTruncatedSignal.set(pages.truncated ?? false);
     } catch (error) {
       this.errorSignal.set(messageOf(error));
     } finally {
@@ -473,13 +484,13 @@ export class CloudflareAccount {
     const [worker, pages, storage, r2] = await Promise.all([
       section(
         request<{ workers: CloudWorker[] }>(`/workers${query}`).then(
-          (payload) => payload.workers,
+          (payload) => ({ items: payload.workers }),
         ),
       ),
       section(
-        request<{ projects: CloudPagesProject[] }>(`/pages${query}`).then(
-          (payload) => payload.projects,
-        ),
+        request<{ projects: CloudPagesProject[]; truncated?: boolean }>(
+          `/pages${query}`,
+        ).then(({ projects, truncated }) => ({ items: projects, truncated })),
       ),
       this.loadStorage(refresh).catch(
         (error: unknown): CloudStorage => ({
@@ -491,7 +502,10 @@ export class CloudflareAccount {
     ]);
 
     if (!worker.error) this.workersSignal.set(worker.items);
-    if (!pages.error) this.projectsSignal.set(pages.items);
+    if (!pages.error) {
+      this.projectsSignal.set(pages.items);
+      this.projectsTruncatedSignal.set(pages.truncated ?? false);
+    }
 
     const inventory: CloudInventory = {
       worker,

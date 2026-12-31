@@ -18,6 +18,9 @@ import {
   mapRepository,
   mapWorkflowRun,
 } from '../github/mapping';
+import { lastDeliveryAt } from './deliveries';
+import { emptyLayout } from '@org/dashboard-layout/logic';
+import { saveDashboardLayout } from './dashboard';
 import { createEventStoreSink } from './events';
 import { upsertInstallation } from './installations';
 import { replaceOpenPullRequests, upsertPullRequest } from './pulls';
@@ -32,6 +35,9 @@ import { replaceReleases } from './releases';
 import {
   applyCi,
   applyHead,
+  getRepository,
+  listSyncOrder,
+  markRepositorySynced,
   recountOpenPullRequests,
   upsertRepository,
 } from './repositories';
@@ -97,6 +103,88 @@ describe('persistence', () => {
     expect(
       raw.prepare('SELECT full_name, head_sha FROM repositories').all(),
     ).toEqual([{ full_name: 'acme/renamed', head_sha: 'abc' }]);
+  });
+
+  describe('applyHead', () => {
+    const at = (sha: string, committedAt: string | null) => ({
+      sha,
+      message: sha,
+      author: 'ada',
+      committedAt,
+    });
+    const headOf = async (db: SqlDatabase) =>
+      (await getRepository(db, 100))?.head_sha;
+
+    it('compares moments, not texts: 14:50Z is after 15:18+01:00', async () => {
+      const { db } = await seed();
+      await applyHead(db, 100, at('first', '2026-10-01T15:18:00+01:00'), null);
+
+      await applyHead(db, 100, at('second', '2026-10-01T14:50:00Z'), null);
+      expect(await headOf(db)).toBe('second');
+
+      // The same two the other way round: the older one arrives late.
+      await applyHead(db, 100, at('first', '2026-10-01T15:18:00+01:00'), null);
+      expect(await headOf(db)).toBe('second');
+    });
+
+    it('lets a full sync go back to an older commit, after a force-push', async () => {
+      const { db } = await seed();
+      await applyHead(db, 100, at('gone', '2026-10-02T10:00:00Z'), null);
+
+      await applyHead(db, 100, at('kept', '2026-10-01T10:00:00Z'), null, {
+        headBefore: 'gone',
+      });
+
+      expect(await headOf(db)).toBe('kept');
+    });
+
+    it('keeps a push that arrived while the sync was asking GitHub', async () => {
+      const { db } = await seed();
+      await applyHead(db, 100, at('before', '2026-10-01T10:00:00Z'), null);
+      await applyHead(db, 100, at('pushed', '2026-10-03T10:00:00Z'), null);
+
+      await applyHead(db, 100, at('before', '2026-10-01T10:00:00Z'), null, {
+        headBefore: 'before',
+      });
+
+      expect(await headOf(db)).toBe('pushed');
+    });
+  });
+
+  describe('listSyncOrder', () => {
+    const add = async (db: SqlDatabase, id: number, syncedAt?: string) => {
+      await upsertRepository(
+        db,
+        mapRepository(ghRepo(id, `acme/r${id}`), 10),
+        iso(NOW),
+      );
+      if (syncedAt) await markRepositorySynced(db, id, syncedAt);
+    };
+
+    it('puts followed repositories first and still gives the others every fourth place', async () => {
+      const { db } = await seed(); // 100, not followed and never synced
+      for (const id of [1, 2, 3, 4, 5]) {
+        await add(db, id, `2026-10-0${id}T00:00:00.000Z`);
+      }
+      await add(db, 6);
+      await add(db, 7, '2026-01-01T00:00:00.000Z');
+      await saveDashboardLayout(db, USER, {
+        ...emptyLayout(),
+        ungroupedIds: ['1', '2', '3', '4', '5', '6'],
+      });
+
+      const order = (await listSyncOrder(db, 10)).map((row) => row.id);
+
+      expect(order).toEqual([6, 1, 2, 100, 3, 4, 5, 7]);
+    });
+
+    it('covers everything when nobody follows anything', async () => {
+      const { db } = await seed();
+      await add(db, 1, '2026-10-01T00:00:00.000Z');
+      expect((await listSyncOrder(db, 10)).map((row) => row.id)).toEqual([
+        100, 1,
+      ]);
+    });
   });
 
   it('enforces foreign keys: no orphan pull request', async () => {
@@ -246,6 +334,24 @@ describe('persistence', () => {
       ]);
     });
 
+    it('keeps the newest delivery whatever its age, so "never received" stays true', async () => {
+      const { db, raw } = await seed();
+      const insert = raw.prepare(
+        "INSERT INTO webhook_deliveries (delivery_id, event, status, received_at) VALUES (?, 'push', 'processed', ?)",
+      );
+      insert.run('older', iso(daysAgo(DELIVERY_RETENTION_DAYS + 9)));
+      insert.run('newest', iso(daysAgo(DELIVERY_RETENTION_DAYS + 5)));
+
+      await pruneHistory(db, NOW);
+
+      expect(await lastDeliveryAt(db)).toBe(
+        iso(daysAgo(DELIVERY_RETENTION_DAYS + 5)),
+      );
+      expect(
+        raw.prepare('SELECT delivery_id FROM webhook_deliveries').all(),
+      ).toEqual([{ delivery_id: 'newest' }]);
+    });
+
     it(`caps events at ${EVENTS_KEPT_PER_REPOSITORY} per repository, newest kept`, async () => {
       const { db, raw } = await seed();
       raw
@@ -313,6 +419,8 @@ describe('persistence', () => {
       });
       expect(overview.connection.configured).toBe(false);
       expect(overview.lastSyncedAt).toBeNull();
+      expect(overview.oldestSync).toBeNull();
+      expect(overview.neverSynced).toBe(0);
       expect(await listRepositories(db, USER)).toEqual([]);
       expect(await listPullRequests(db, USER)).toEqual([]);
     });
@@ -349,6 +457,65 @@ describe('persistence', () => {
         'acme/c',
         'acme/b',
       ]);
+    });
+
+    it('names the run that failed on the default branch, with its link', async () => {
+      const { db } = await seed();
+      const store = (
+        id: number,
+        over: NonNullable<Parameters<typeof ghRun>[1]>,
+      ) => upsertWorkflowRun(db, mapWorkflowRun(ghRun(id, over), 100));
+      await store(1, { head_sha: 'red', conclusion: 'failure', name: 'Build' });
+      // Neither another commit nor a pull request explains this state.
+      await store(2, { head_sha: 'old', conclusion: 'failure', name: 'Old' });
+      await store(3, {
+        head_sha: 'red',
+        conclusion: 'failure',
+        name: 'Fork',
+        event: 'pull_request',
+        workflow_id: 99,
+      });
+      await applyCi(db, 100, { state: 'failure', sha: 'red' }, iso(NOW));
+      await followAll(db);
+
+      const [repo] = (await getOverview(db, USER, CONNECTED)).attention;
+      expect(repo.runs).toEqual([
+        {
+          id: 1,
+          name: 'Build',
+          runNumber: expect.any(Number),
+          htmlUrl: ghRun(1).html_url,
+        },
+      ]);
+    });
+
+    it('says which followed repository has the oldest data, not only the newest', async () => {
+      const { db } = await seed();
+      for (const id of [1, 2, 3]) {
+        await upsertRepository(
+          db,
+          mapRepository(ghRepo(id, `acme/r${id}`), 10),
+          iso(NOW),
+        );
+      }
+      await markRepositorySynced(db, 1, '2026-10-05T00:00:00.000Z');
+      await markRepositorySynced(db, 2, '2026-10-01T00:00:00.000Z');
+      // Older still, but not followed.
+      await markRepositorySynced(db, 100, '2026-01-01T00:00:00.000Z');
+      await saveDashboardLayout(db, USER, {
+        ...emptyLayout(),
+        ungroupedIds: ['1', '2', '3'],
+      });
+
+      expect(await getOverview(db, USER, CONNECTED)).toMatchObject({
+        lastSyncedAt: '2026-10-05T00:00:00.000Z',
+        oldestSync: {
+          repositoryId: 2,
+          fullName: 'acme/r2',
+          at: '2026-10-01T00:00:00.000Z',
+        },
+        neverSynced: 1,
+      });
     });
 
     it('flags CI that describes an older commit than the branch head', async () => {
@@ -473,6 +640,8 @@ describe('persistence', () => {
       expect(settings).toMatchObject({
         repositories: 1,
         lastSyncedAt: iso(NOW),
+        // A secret set here proves nothing until GitHub gets an event in.
+        lastWebhookAt: null,
         setup: { webhookUrl: 'https://radar.test/api/github/webhook' },
         installations: [
           {

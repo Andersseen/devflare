@@ -7,17 +7,22 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { LucideAngularModule } from 'lucide-angular';
-import { VoltButton } from '@voltui/components';
+import { VoltButton, VoltSkeleton } from '@voltui/components/quartz';
 import {
   RESOURCE_TYPE_META,
   cloudResourcePath,
   formatBytes,
   formatRelative,
   groupResources,
+  type CloudDeployment,
+  type CloudPagesProject,
   type ResolvedResource,
 } from '@org/core';
 import { DeploymentStatus } from '../cloud/deployment-status';
 import { resourceUrls } from '../dashboard-projects';
+
+/** Enough to see what shipped recently; the rest is on the Pages page. */
+const MAX_DEPLOYMENTS = 5;
 
 /**
  * A project's resources, grouped Web / Compute / Storage (spec 019).
@@ -28,13 +33,22 @@ import { resourceUrls } from '../dashboard-projects';
  * own reason. Hiding either would let DevFlare's record and Cloudflare's drift
  * apart silently.
  *
+ * A Pages project carries its recent deployments, and Redeploy when Cloudflare
+ * can build it, so what a resource is and what shipped to it are read together.
+ *
  * `mode="discovered"` renders a discovered project's resources: nothing is
  * persisted, so there is nothing to unlink.
  */
 @Component({
   selector: 'app-resource-list',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, LucideAngularModule, VoltButton, DeploymentStatus],
+  imports: [
+    RouterLink,
+    LucideAngularModule,
+    VoltButton,
+    VoltSkeleton,
+    DeploymentStatus,
+  ],
   template: `
     <div class="space-y-6">
       @for (group of groups(); track group.id) {
@@ -53,100 +67,191 @@ import { resourceUrls } from '../dashboard-projects';
               track resource.type + ':' + resource.resourceId
             ) {
               <li
-                class="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between"
+                class="p-4"
                 data-testid="project-resource"
                 [attr.data-resource-type]="resource.type"
-                [attr.data-resource-state]="resource.state"
+                [attr.data-resource-state]="
+                  checking() ? 'checking' : resource.state
+                "
               >
-                <div class="flex min-w-0 items-start gap-3">
-                  <lucide-icon
-                    [name]="meta[resource.type].icon"
-                    class="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground"
-                  />
-                  <div class="min-w-0 space-y-1">
-                    <div class="flex min-w-0 flex-wrap items-center gap-2">
-                      <span class="truncate font-medium">{{
-                        resource.name
-                      }}</span>
-                      <span class="text-xs text-muted-foreground">{{
-                        meta[resource.type].label
-                      }}</span>
-                      @switch (resource.state) {
-                        @case ('missing') {
-                          <span
-                            class="inline-flex items-center gap-1 rounded-full bg-amber-500/10 px-2.5 py-0.5 text-xs font-medium text-amber-700 dark:text-amber-400"
-                          >
-                            <lucide-icon name="alert-circle" class="h-3 w-3" />
-                            Missing from Cloudflare account
-                          </span>
+                <div
+                  class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <div class="flex min-w-0 items-start gap-3">
+                    <lucide-icon
+                      [name]="meta[resource.type].icon"
+                      class="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground"
+                    />
+                    <div class="min-w-0 space-y-1">
+                      <div class="flex min-w-0 flex-wrap items-center gap-2">
+                        <span class="truncate font-medium">{{
+                          resource.name
+                        }}</span>
+                        <span class="text-xs text-muted-foreground">{{
+                          meta[resource.type].label
+                        }}</span>
+                        @if (!checking()) {
+                          @switch (resource.state) {
+                            @case ('missing') {
+                              <span
+                                class="inline-flex items-center gap-1 rounded-full bg-amber-500/10 px-2.5 py-0.5 text-xs font-medium text-amber-700 dark:text-amber-400"
+                              >
+                                <lucide-icon
+                                  name="alert-circle"
+                                  class="h-3 w-3"
+                                />
+                                Missing from Cloudflare account
+                              </span>
+                            }
+                            @case ('unverifiable') {
+                              <span
+                                class="inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground"
+                              >
+                                <lucide-icon name="lock" class="h-3 w-3" />
+                                Cannot verify
+                              </span>
+                            }
+                          }
                         }
-                        @case ('unverifiable') {
-                          <span
-                            class="inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground"
-                          >
-                            <lucide-icon name="lock" class="h-3 w-3" />
-                            Cannot verify
-                          </span>
+                        @if (resource.detail?.type === 'pages') {
+                          @if (pagesDeployment(resource); as deployment) {
+                            <app-deployment-status
+                              [status]="deployment.status"
+                              [stage]="deployment.stage"
+                            />
+                          }
                         }
-                      }
-                      @if (resource.detail?.type === 'pages') {
-                        @if (pagesDeployment(resource); as deployment) {
-                          <app-deployment-status
-                            [status]="deployment.status"
-                            [stage]="deployment.stage"
-                          />
-                        }
+                      </div>
+                      @if (checking()) {
+                        <volt-skeleton class="h-5 w-56" />
+                      } @else {
+                        <p class="truncate text-sm text-muted-foreground">
+                          {{ summary(resource) }}
+                        </p>
                       }
                     </div>
-                    <p class="truncate text-sm text-muted-foreground">
-                      {{ summary(resource) }}
-                    </p>
+                  </div>
+
+                  <div class="flex shrink-0 flex-wrap items-center gap-2">
+                    @if (resource.state === 'available') {
+                      @if (url(resource); as href) {
+                        <a
+                          [href]="href"
+                          target="_blank"
+                          rel="noreferrer"
+                          class="text-sm text-primary hover:underline"
+                          [attr.aria-label]="'Visit ' + resource.name"
+                          >Visit</a
+                        >
+                      }
+                      <a
+                        [routerLink]="path(resource)"
+                        [attr.aria-label]="
+                          'Open ' + resource.name + ' in Cloud'
+                        "
+                      >
+                        <volt-button size="sm" variant="outline">
+                          <lucide-icon
+                            name="external-link"
+                            class="mr-1 h-4 w-4"
+                          />
+                          Open
+                        </volt-button>
+                      </a>
+                    }
+                    @if (redeployable(resource); as project) {
+                      <volt-button
+                        size="sm"
+                        variant="outline"
+                        [disabled]="redeploying() === project.name"
+                        (click)="redeploy.emit(project)"
+                      >
+                        <lucide-icon
+                          name="rocket"
+                          class="mr-1 h-4 w-4"
+                          [class.animate-pulse]="redeploying() === project.name"
+                        />
+                        Redeploy<span class="sr-only"
+                          >&#32;{{ project.name }}</span
+                        >
+                      </volt-button>
+                    }
+                    @if (mode() === 'owned' && resource.link; as link) {
+                      <volt-button
+                        size="sm"
+                        variant="ghost"
+                        [disabled]="busy() === link.id"
+                        (click)="unlink.emit(resource)"
+                      >
+                        <lucide-icon
+                          name="unlink"
+                          class="mr-1 h-4 w-4"
+                          [class.animate-pulse]="busy() === link.id"
+                        />
+                        Unlink<span class="sr-only"
+                          >&#32;{{ resource.name }}</span
+                        >
+                      </volt-button>
+                    }
                   </div>
                 </div>
-
-                <div class="flex shrink-0 items-center gap-2">
-                  @if (resource.state === 'available') {
-                    @if (url(resource); as href) {
-                      <a
-                        [href]="href"
-                        target="_blank"
-                        rel="noreferrer"
-                        class="text-sm text-primary hover:underline"
-                        [attr.aria-label]="'Visit ' + resource.name"
-                        >Visit</a
-                      >
-                    }
+                @if (pagesOf(resource); as project) {
+                  <details class="mt-3 sm:pl-7" data-testid="deployments">
+                    <summary
+                      class="cursor-pointer text-sm text-muted-foreground hover:text-foreground"
+                    >
+                      Recent deployments
+                    </summary>
+                    <ul class="mt-2 divide-y divide-border text-sm">
+                      @for (
+                        deployment of recent(project.name);
+                        track deployment.id
+                      ) {
+                        <li
+                          class="flex flex-col gap-1 py-2 sm:flex-row sm:items-center sm:justify-between sm:gap-4"
+                        >
+                          <div class="flex min-w-0 items-center gap-2">
+                            <app-deployment-status
+                              [status]="deployment.status"
+                              [stage]="deployment.stage"
+                            />
+                            <span class="truncate text-muted-foreground">
+                              {{ describe(deployment) }}
+                            </span>
+                          </div>
+                          <div
+                            class="flex shrink-0 items-center gap-3 text-muted-foreground"
+                          >
+                            {{ relative(deployment.createdOn) }}
+                            <a
+                              [href]="deployment.url"
+                              target="_blank"
+                              rel="noreferrer"
+                              class="text-primary hover:underline"
+                              [attr.aria-label]="
+                                'Preview ' + deployment.shortId
+                              "
+                              >Preview</a
+                            >
+                          </div>
+                        </li>
+                      } @empty {
+                        <li class="py-2 text-muted-foreground">
+                          @if (deploymentsLoading()) {
+                            <volt-skeleton class="h-5 w-64" />
+                          } @else {
+                            No deployments reported yet.
+                          }
+                        </li>
+                      }
+                    </ul>
                     <a
                       [routerLink]="path(resource)"
-                      [attr.aria-label]="'Open ' + resource.name + ' in Cloud'"
+                      class="mt-1 inline-block text-sm text-primary hover:underline"
+                      >All deployments and rollback</a
                     >
-                      <volt-button size="sm" variant="outline">
-                        <lucide-icon
-                          name="external-link"
-                          class="mr-1 h-4 w-4"
-                        />
-                        Open
-                      </volt-button>
-                    </a>
-                  }
-                  @if (mode() === 'owned' && resource.link; as link) {
-                    <volt-button
-                      size="sm"
-                      variant="ghost"
-                      [disabled]="busy() === link.id"
-                      (click)="unlink.emit(resource)"
-                    >
-                      <lucide-icon
-                        name="unlink"
-                        class="mr-1 h-4 w-4"
-                        [class.animate-pulse]="busy() === link.id"
-                      />
-                      Unlink<span class="sr-only"
-                        >&#32;{{ resource.name }}</span
-                      >
-                    </volt-button>
-                  }
-                </div>
+                  </details>
+                }
               </li>
             }
           </ul>
@@ -160,7 +265,17 @@ export class ResourceList {
   readonly mode = input<'owned' | 'discovered'>('owned');
   /** The link id currently being unlinked. */
   readonly busy = input<string | null>(null);
+  /** Cloudflare has not answered yet, so no state can be shown. */
+  readonly checking = input(false);
+  /** Newest first, by Pages project name. */
+  readonly deployments = input<Record<string, CloudDeployment[]>>({});
+  readonly deploymentsLoading = input(false);
+  /** The Pages project being redeployed, or ''. */
+  readonly redeploying = input('');
   readonly unlink = output<ResolvedResource>();
+  readonly redeploy = output<CloudPagesProject>();
+
+  protected readonly relative = formatRelative;
 
   protected readonly meta = RESOURCE_TYPE_META;
   protected readonly groups = computed(() => groupResources(this.resources()));
@@ -183,6 +298,32 @@ export class ResourceList {
     return resource.detail?.type === 'pages'
       ? resource.detail.pages.latestDeployment
       : null;
+  }
+
+  protected pagesOf(resource: ResolvedResource): CloudPagesProject | null {
+    return resource.detail?.type === 'pages' ? resource.detail.pages : null;
+  }
+
+  /** Only a project connected to a repository can be built by Cloudflare. */
+  protected redeployable(resource: ResolvedResource): CloudPagesProject | null {
+    const project = this.pagesOf(resource);
+    return project?.gitConnected ? project : null;
+  }
+
+  protected recent(name: string): CloudDeployment[] {
+    return (this.deployments()[name] ?? []).slice(0, MAX_DEPLOYMENTS);
+  }
+
+  /** "production · main · abcdef1 · Fix the cart" */
+  protected describe(deployment: CloudDeployment): string {
+    return [
+      deployment.environment,
+      deployment.branch,
+      deployment.commit?.slice(0, 7) ?? deployment.shortId,
+      deployment.commitMessage,
+    ]
+      .filter(Boolean)
+      .join(' · ');
   }
 
   /** One line of what Cloudflare says now — or why it cannot say. */

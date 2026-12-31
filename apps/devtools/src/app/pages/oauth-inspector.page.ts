@@ -1,3 +1,4 @@
+import type { RouteMeta } from '@analogjs/router';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { JsonPipe } from '@angular/common';
@@ -12,7 +13,7 @@ import {
   VoltTabsContent,
   VoltTabsList,
   VoltTabsTrigger,
-} from '@voltui/components';
+} from '@voltui/components/quartz';
 import { CheckListComponent } from '../components/check-list.component';
 import { CopyButtonComponent } from '../components/copy-button.component';
 import { SecretNoticeComponent } from '../components/secret-notice.component';
@@ -20,6 +21,10 @@ import { OAuthInspector } from '../tools/oauth-inspector.service';
 
 const TEXTAREA =
   'w-full rounded-md border border-border bg-background p-3 font-mono text-xs';
+
+export const routeMeta: RouteMeta = {
+  title: 'OAuth / OIDC Inspector · DevTools',
+};
 
 @Component({
   selector: 'app-oauth-inspector-page',
@@ -66,7 +71,7 @@ const TEXTAREA =
         <volt-tabs-content value="url">
           <div class="grid grid-cols-1 gap-6 xl:grid-cols-2">
             <volt-card>
-              <volt-card-content class="space-y-3">
+              <volt-card-content class="pt-6 space-y-3">
                 <label for="auth-url" class="text-sm font-medium"
                   >Authorization URL</label
                 >
@@ -141,7 +146,7 @@ const TEXTAREA =
         <volt-tabs-content value="jwt">
           <div class="grid grid-cols-1 gap-6 xl:grid-cols-2">
             <volt-card>
-              <volt-card-content class="space-y-3">
+              <volt-card-content class="pt-6 space-y-3">
                 <label for="jwt" class="text-sm font-medium">Token</label>
                 <textarea
                   id="jwt"
@@ -215,6 +220,7 @@ const TEXTAREA =
                         Header
                       </p>
                       <pre
+                        tabindex="0"
                         class="overflow-x-auto rounded-md bg-muted/50 p-3 font-mono text-xs"
                         >{{ report.header | json }}</pre
                       >
@@ -224,6 +230,7 @@ const TEXTAREA =
                         Payload
                       </p>
                       <pre
+                        tabindex="0"
                         class="overflow-x-auto rounded-md bg-muted/50 p-3 font-mono text-xs"
                         >{{ report.payload | json }}</pre
                       >
@@ -240,7 +247,7 @@ const TEXTAREA =
         <!-- PKCE -->
         <volt-tabs-content value="pkce">
           <volt-card>
-            <volt-card-content class="space-y-5">
+            <volt-card-content class="pt-6 space-y-5">
               <div class="space-y-2">
                 <div class="flex items-center justify-between gap-2">
                   <label for="verifier" class="text-sm font-medium"

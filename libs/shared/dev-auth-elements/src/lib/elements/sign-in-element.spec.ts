@@ -49,7 +49,7 @@ describe('<dev-auth-sign-in>', () => {
     });
     const el = mount(controller);
 
-    expect(el.textContent).toContain('Andrii Pap');
+    expect(el.textContent).toContain('Ada Price');
     expect(el.querySelector('#dev-auth-action')).toBeNull();
   });
 
@@ -60,7 +60,7 @@ describe('<dev-auth-sign-in>', () => {
     });
     const el = mount(controller);
 
-    expect(el.textContent).toContain('andrii@example.com');
+    expect(el.textContent).toContain('ada@example.com');
   });
 
   it('supports consumer-configured copy via attributes', () => {
@@ -229,6 +229,6 @@ describe('<dev-auth-sign-in>', () => {
     expect(() =>
       setState({ status: 'authenticated', user: TEST_USER }),
     ).not.toThrow();
-    expect(el.textContent).not.toContain('Andrii Pap');
+    expect(el.textContent).not.toContain('Ada Price');
   });
 });

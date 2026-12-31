@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "cli": { "analytics": false },
+  "projects": {
+    "app": {
+      "projectType": "application",
+      "root": "",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "browser": "src/main.ts",
+            "index": "src/index.html",
+            "tsConfig": "tsconfig.json",
+            "styles": ["@dev-auth/elements/tokens.css"],
+            "outputPath": "dist"
+          }
+        }
+      }
+    }
+  }
+}

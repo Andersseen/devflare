@@ -38,6 +38,12 @@ const IGNORED = new Set(['cancelled', 'skipped', 'stale']);
 /** Conclusions that need a human before the run can finish. */
 const NEEDS_ACTION = new Set(['action_required']);
 
+const hasFailed = (run: RunSummary): boolean =>
+  !!run.conclusion && FAILED.has(run.conclusion);
+const isUnfinished = (run: RunSummary): boolean =>
+  run.status !== 'completed' ||
+  (run.conclusion !== null && NEEDS_ACTION.has(run.conclusion));
+
 function runRank(run: RunSummary): [number, number] {
   return [run.runAttempt, Date.parse(run.createdAt)];
 }
@@ -81,16 +87,21 @@ export function computeCiState(runs: readonly RunSummary[]): CiResult {
   if (counted.length === 0) return { state: 'unknown', sha: newest.headSha };
 
   const sha = newest.headSha;
-  if (counted.some((run) => run.conclusion && FAILED.has(run.conclusion))) {
-    return { state: 'failure', sha };
-  }
-  const unfinished = counted.some(
-    (run) =>
-      run.status !== 'completed' ||
-      (run.conclusion !== null && NEEDS_ACTION.has(run.conclusion)),
-  );
-  if (unfinished) return { state: 'pending', sha };
+  if (counted.some(hasFailed)) return { state: 'failure', sha };
+  if (counted.some(isUnfinished)) return { state: 'pending', sha };
   return { state: 'success', sha };
+}
+
+/**
+ * The runs that make a commit red (or, when nothing failed, keep it waiting):
+ * what to open when the state is `failure` or `pending`. Newest first.
+ */
+export function runsToLookAt<T extends RunSummary>(ofCommit: T[]): T[] {
+  const latest = latestPerWorkflow(ofCommit).sort(
+    (a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt),
+  );
+  const failed = latest.filter(hasFailed);
+  return failed.length > 0 ? failed : latest.filter(isUnfinished);
 }
 
 export const CI_STATE_LABEL: Record<CiState, string> = {

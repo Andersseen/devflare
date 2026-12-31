@@ -93,6 +93,16 @@ function project(id: string, resources: ProjectResource[]): Project {
 }
 
 describe('resolveProjectResources', () => {
+  it('does not call a resource missing when the listing was cut short', () => {
+    const [resolved] = resolveProjectResources(
+      [link('pages', 'beyond-the-cap')],
+      inventory({
+        pages: { items: [pages('ally-web')], error: null, truncated: true },
+      }),
+    );
+    expect(resolved.state).toBe('unverifiable');
+  });
+
   it('resolves Pages, Workers, D1, R2 and KV against the account', () => {
     const resolved = resolveProjectResources(
       [
@@ -185,7 +195,7 @@ describe('grouping and counts', () => {
       link('d1', 'f'),
     ]);
     expect(counts.map((c) => countLabel(c.type, c.count))).toEqual([
-      '1 Pages',
+      '1 Pages project',
       '2 Workers',
       '1 D1',
       '2 R2',

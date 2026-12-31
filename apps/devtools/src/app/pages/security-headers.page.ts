@@ -1,3 +1,4 @@
+import type { RouteMeta } from '@analogjs/router';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { LucideAngularModule } from 'lucide-angular';
@@ -6,7 +7,7 @@ import {
   VoltCardContent,
   VoltCardHeader,
   VoltCardTitle,
-} from '@voltui/components';
+} from '@voltui/components/quartz';
 import { HeaderFindingsComponent } from '../components/header-findings.component';
 import { SecretNoticeComponent } from '../components/secret-notice.component';
 import { SecurityHeaders } from '../tools/security-headers.service';
@@ -19,6 +20,10 @@ x-content-type-options: nosniff
 referrer-policy: strict-origin-when-cross-origin
 cache-control: public, max-age=600
 set-cookie: session=abc; Secure; HttpOnly`;
+
+export const routeMeta: RouteMeta = {
+  title: 'Security Headers · DevTools',
+};
 
 @Component({
   selector: 'app-security-headers-page',
