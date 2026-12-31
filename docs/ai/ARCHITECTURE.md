@@ -382,7 +382,9 @@ Spec: [021](../specs/021-dev-radar-foundation.md). Operator docs:
   error instead of breaking sign-in for everything else.
 - **Routes**: `src/routes/auth.ts` (better-auth mount), `setup.ts` (Cloudflare
   setup wizard — disabled when `ENVIRONMENT=production`), `admin.ts` (needs
-  `ADMIN_SECRET` bearer), `analytics.ts`.
+  `ADMIN_SECRET` bearer).
+- **Rate limits**: three Workers Rate Limiting bindings, per IP and path
+  (`src/middleware/rate-limit.ts`). A missing or failing one allows the request.
 - **Pages (flowview pipeline — important)**: HTML for login/signup/forgot/setup/
   verify/not-found lives in `src/pages/*.flow` templates (custom syntax using
   `@andersseen/web-components` `<and-*>` elements + inline `<script>`).

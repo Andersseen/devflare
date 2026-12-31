@@ -72,6 +72,9 @@ jobs:
       - name: Build
         run: pnpm nx run-many -t build --parallel=3
 
+      - name: Security headers in the built webs
+        run: node scripts/check-security-headers.mjs
+
       - name: E2E Tests
         run: pnpm nx run-many -t e2e --parallel=1
 

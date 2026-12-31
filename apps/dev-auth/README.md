@@ -303,7 +303,7 @@ apps/dev-auth/
 │   │   ├── schema.ts         # Drizzle schema (core + provider tables)
 │   │   ├── index.ts          # Database connection
 │   │   └── migrations/       # D1 migrations
-│   ├── routes/               # better-auth mount, setup, admin, analytics
+│   ├── routes/               # better-auth mount, setup, admin
 │   ├── pages/                # Flowview auth pages
 │   ├── middleware/           # CORS, session, rate limiting, headers
 │   └── lib/                  # Client-secret hashing, validation helpers
