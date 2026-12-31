@@ -4,7 +4,7 @@ import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { jwt } from 'better-auth/plugins/jwt';
 import { oauthProvider } from '@better-auth/oauth-provider';
 import type { DBAdapterInstance } from 'better-auth/types';
-import { eq } from 'drizzle-orm';
+import { eq, lt } from 'drizzle-orm';
 import { createDb } from './db';
 import * as schema from './db/schema';
 import { withHybridClients } from './client-registry';
@@ -186,7 +186,7 @@ export async function createAuthOptions(env: Env, database: DBAdapterInstance) {
     // Failed callbacks default to `${baseURL}/error`, which this service does
     // not serve — the browser ended up back on /login with the reason stripped,
     // which is what made "GitHub does nothing" so hard to read. Send failures to
-    // the login page instead, where the ?error= param is surfaced as a toast.
+    // the login page instead, where the ?error= param is explained on the page.
     // The provider reuses this URL for authorization errors it cannot report to
     // a client (bad client_id, disabled client).
     onAPIError: {
@@ -299,6 +299,20 @@ export async function createAuthOptions(env: Env, database: DBAdapterInstance) {
               throw new APIError('FORBIDDEN', {
                 message: 'This account has been disabled.',
               });
+            }
+          },
+          // An expired session is refused wherever it is presented, but its row
+          // used to stay in the table for ever, IP address and all. Each new
+          // sign-in sweeps out every one that has run out. Tokens issued from
+          // it are untouched: their `sessionId` is set to null.
+          after: async () => {
+            try {
+              await db
+                .delete(schema.session)
+                .where(lt(schema.session.expiresAt, new Date()));
+            } catch (error) {
+              // Housekeeping: never a reason to refuse the sign-in.
+              console.error('[sessions] could not remove expired rows', error);
             }
           },
         },

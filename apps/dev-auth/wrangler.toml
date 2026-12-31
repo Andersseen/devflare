@@ -3,6 +3,12 @@ main = "src/index.ts"
 compatibility_date = "2026-05-23"
 compatibility_flags = ["nodejs_compat"]
 
+# The stylesheets and animations of the auth pages, copied from npm packages by
+# scripts/copy-assets.mjs. Served before the Worker runs; every other path has no
+# file here and reaches it.
+[assets]
+directory = "public"
+
 # D1 Database binding (override in production with real database_id)
 [[d1_databases]]
 binding = "DB"
@@ -81,7 +87,7 @@ new_classes = []
 
 # Build configuration
 [build]
-command = "node scripts/compile-flow.mjs"
+command = "node scripts/copy-assets.mjs && node scripts/compile-flow.mjs"
 
 # Production environment overrides
 [env.production]
