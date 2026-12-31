@@ -68,6 +68,18 @@ export async function claimDelivery(
   return { kind: 'process', attempt };
 }
 
+/**
+ * When GitHub last got a signed event accepted here; null if never. Only
+ * deliveries that passed the signature check are recorded, so this is what
+ * tells "a secret is set" from "the two secrets match".
+ */
+export async function lastDeliveryAt(db: SqlDatabase): Promise<string | null> {
+  const result = await db.sql<
+    Rows<{ last: string | null }>
+  >`SELECT MAX(received_at) AS last FROM webhook_deliveries`;
+  return result.rows?.[0]?.last ?? null;
+}
+
 export async function finishDelivery(
   db: SqlDatabase,
   deliveryId: string,

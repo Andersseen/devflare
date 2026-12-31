@@ -114,7 +114,7 @@ export async function listAutomations(
   db: SqlDatabase,
   userId: string,
   githubConfigured: boolean,
-): Promise<AutomationsDto> {
+): Promise<Omit<AutomationsDto, 'webhook'>> {
   const [rules, latest, followed] = await Promise.all([
     listRules(db, userId),
     latestAutomaticRuns(db, userId),

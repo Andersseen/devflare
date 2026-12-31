@@ -1,0 +1,42 @@
+name: Deploy one app
+description: >
+  Builds an app, migrates its database and deploys its Worker, with the domains
+  and ids of the DEPLOY_CONFIG secret. The configuration is never printed.
+
+inputs:
+  app:
+    description: Folder name under apps/
+    required: true
+  api-token:
+    description: The CLOUDFLARE_API_TOKEN secret
+    required: true
+  config:
+    description: The DEPLOY_CONFIG secret
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - uses: ./.github/actions/cloudflare-preflight
+      env:
+        CLOUDFLARE_API_TOKEN: ${{ inputs.api-token }}
+        DEPLOY_CONFIG: ${{ inputs.config }}
+
+    - uses: pnpm/action-setup@v6
+      with:
+        version: 10
+
+    - uses: actions/setup-node@v5
+      with:
+        node-version: 22
+        cache: 'pnpm'
+
+    - run: pnpm install --frozen-lockfile
+      shell: bash
+
+    - run: node scripts/deploy.mjs "$APP"
+      shell: bash
+      env:
+        APP: ${{ inputs.app }}
+        CLOUDFLARE_API_TOKEN: ${{ inputs.api-token }}
+        DEPLOY_CONFIG: ${{ inputs.config }}

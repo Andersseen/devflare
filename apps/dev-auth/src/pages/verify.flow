@@ -1,4 +1,4 @@
-<and-card variant="elevated" padded
+<div class="card"
   and-layout="vertical gap:md"
   and-motion="fade-in slide-in-up"
   and-motion-trigger="enter"
@@ -21,4 +21,4 @@
   <p and-text="p-sm align:center color:muted">
     Didn't receive it? <a href="/login">Try logging in</a> to resend.
   </p>
-</and-card>
+</div>

@@ -58,7 +58,7 @@ const access = {
     reads += 1;
     const value = inventory[type] ?? [];
     if (value instanceof Error) throw value;
-    return value;
+    return { items: value, truncated: false };
   },
 };
 
