@@ -66,7 +66,7 @@ export default defineConfig(() => {
     optimizeDeps: {
       include: [
         '@angular/forms',
-        '@voltui/components',
+        '@voltui/components/quartz',
         '@imgly/background-removal',
         'colorthief',
         'html-to-image',

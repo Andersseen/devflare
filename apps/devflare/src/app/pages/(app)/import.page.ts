@@ -10,7 +10,7 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { LucideAngularModule } from 'lucide-angular';
-import { VoltButton, VoltError } from '@voltui/components';
+import { VoltButton, VoltError } from '@voltui/components/quartz';
 import {
   DashboardCustomization,
   ProjectHub,

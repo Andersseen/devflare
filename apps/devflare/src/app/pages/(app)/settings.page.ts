@@ -18,7 +18,7 @@ import {
   VoltTabsTrigger,
   VoltTabsContent,
   VoltError,
-} from '@voltui/components';
+} from '@voltui/components/quartz';
 import { DevAuth } from '@dev-auth/angular';
 import { DevAuthAdminService } from '@org/core';
 import { CloudflareSection } from '../settings/cloudflare-section';

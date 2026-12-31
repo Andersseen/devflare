@@ -1,7 +1,7 @@
 import { Component, CUSTOM_ELEMENTS_SCHEMA, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { LucideAngularModule } from 'lucide-angular';
-import { VoltSidebarService } from '@voltui/components';
+import { VoltSidebarService } from '@voltui/components/quartz';
 import { DevAuth } from '@dev-auth/angular';
 import {
   DEVRADAR_LINK,

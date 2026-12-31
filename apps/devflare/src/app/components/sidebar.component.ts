@@ -7,7 +7,7 @@ import {
   VoltSidebarContent,
   VoltSidebarFooter,
   VoltSidebarService,
-} from '@voltui/components';
+} from '@voltui/components/quartz';
 import {
   APP_VERSION,
   injectActiveSection,

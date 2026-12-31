@@ -15,7 +15,7 @@ import {
   VoltCardTitle,
   VoltError,
   VoltInput,
-} from '@voltui/components';
+} from '@voltui/components/quartz';
 import { CloudflareAccount, formatRelative } from '@org/core';
 
 /**

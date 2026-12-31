@@ -81,6 +81,12 @@ https://devtools.example.com` proves it (PR #56). Owner step.
 
 ## Traps
 
+- Volt runs on its Quartz engine: import from `@voltui/components/quartz` only
+  (lint enforces it). `@angular/cdk` must stay a direct dependency: without it
+  the dev server loads Angular twice while rendering and fails with NG0203.
+- `volt-button` takes `[aria-expanded]` and `[aria-controls]` as inputs; with
+  `[attr.…]` they stay on the wrapper and no screen reader hears them.
+- `volt-card-content` with no header above it needs `class="pt-6"`.
 - `db.sql` returns `{ rows, success }`, not an array.
 - `server/lib/<x>.ts` must not share its name with a
   `server/routes/**/<x>/` directory: the Nitro **dev** server breaks and the

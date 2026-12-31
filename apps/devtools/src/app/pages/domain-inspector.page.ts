@@ -8,7 +8,7 @@ import {
   VoltCardContent,
   VoltCardHeader,
   VoltCardTitle,
-} from '@voltui/components';
+} from '@voltui/components/quartz';
 import { ConnectedGateComponent } from '../components/connected-gate.component';
 import { HeaderFindingsComponent } from '../components/header-findings.component';
 import { ConnectedAccess } from '../connected/connected-access.service';
@@ -49,7 +49,7 @@ export const routeMeta: RouteMeta = {
       <app-connected-gate toolName="Domain Inspector">
         <div class="space-y-6">
           <volt-card>
-            <volt-card-content>
+            <volt-card-content class="pt-6">
               <form
                 class="flex flex-col gap-3 sm:flex-row sm:items-end"
                 (ngSubmit)="inspect()"

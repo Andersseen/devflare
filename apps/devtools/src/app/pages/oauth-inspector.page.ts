@@ -13,7 +13,7 @@ import {
   VoltTabsContent,
   VoltTabsList,
   VoltTabsTrigger,
-} from '@voltui/components';
+} from '@voltui/components/quartz';
 import { CheckListComponent } from '../components/check-list.component';
 import { CopyButtonComponent } from '../components/copy-button.component';
 import { SecretNoticeComponent } from '../components/secret-notice.component';
@@ -71,7 +71,7 @@ export const routeMeta: RouteMeta = {
         <volt-tabs-content value="url">
           <div class="grid grid-cols-1 gap-6 xl:grid-cols-2">
             <volt-card>
-              <volt-card-content class="space-y-3">
+              <volt-card-content class="pt-6 space-y-3">
                 <label for="auth-url" class="text-sm font-medium"
                   >Authorization URL</label
                 >
@@ -146,7 +146,7 @@ export const routeMeta: RouteMeta = {
         <volt-tabs-content value="jwt">
           <div class="grid grid-cols-1 gap-6 xl:grid-cols-2">
             <volt-card>
-              <volt-card-content class="space-y-3">
+              <volt-card-content class="pt-6 space-y-3">
                 <label for="jwt" class="text-sm font-medium">Token</label>
                 <textarea
                   id="jwt"
@@ -247,7 +247,7 @@ export const routeMeta: RouteMeta = {
         <!-- PKCE -->
         <volt-tabs-content value="pkce">
           <volt-card>
-            <volt-card-content class="space-y-5">
+            <volt-card-content class="pt-6 space-y-5">
               <div class="space-y-2">
                 <div class="flex items-center justify-between gap-2">
                   <label for="verifier" class="text-sm font-medium"

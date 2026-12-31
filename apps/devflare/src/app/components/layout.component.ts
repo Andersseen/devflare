@@ -1,11 +1,11 @@
 import { Component, inject, signal } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
-import { VoltSidebarService } from '@voltui/components';
+import { VoltSidebarService } from '@voltui/components/quartz';
 import {
   SplitterContainerDirective,
   SplitterHandleDirective,
   SplitterPanelDirective,
-} from 'quartz-headless';
+} from '@quartz-headless/core';
 import { NavbarComponent } from './navbar.component';
 import { SidebarComponent } from './sidebar.component';
 

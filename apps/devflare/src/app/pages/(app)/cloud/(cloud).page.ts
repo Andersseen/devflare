@@ -15,7 +15,7 @@ import {
   VoltCardContent,
   VoltButton,
   VoltError,
-} from '@voltui/components';
+} from '@voltui/components/quartz';
 import { CloudflareAccount, formatRelative } from '@org/core';
 import { CloudGate } from './cloud-gate';
 import { DeploymentStatus } from './deployment-status';

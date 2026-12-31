@@ -1,7 +1,11 @@
 import type { RouteMeta } from '@analogjs/router';
 import { Component, inject, signal } from '@angular/core';
 import { BgRemover } from '../tools/bg-remover.service';
-import { VoltButton, VoltCard, VoltCardContent } from '@voltui/components';
+import {
+  VoltButton,
+  VoltCard,
+  VoltCardContent,
+} from '@voltui/components/quartz';
 import { LucideAngularModule } from 'lucide-angular';
 
 export const routeMeta: RouteMeta = {

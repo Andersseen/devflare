@@ -15,7 +15,7 @@ import {
   VoltCardTitle,
   VoltCardContent,
   VoltButton,
-} from '@voltui/components';
+} from '@voltui/components/quartz';
 
 export const routeMeta: RouteMeta = {
   title: 'Cinematic Palette · DevTools',
@@ -124,7 +124,7 @@ export const routeMeta: RouteMeta = {
           <!-- Controls -->
           <volt-card>
             <volt-card-content
-              class="flex flex-col sm:flex-row gap-4 items-center"
+              class="pt-6 flex flex-col sm:flex-row gap-4 items-center"
             >
               <label
                 for="paletteCount"

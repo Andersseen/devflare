@@ -24,7 +24,7 @@ export default defineConfig(() => {
     // The app shell's dependencies are only reached after the auth redirect, so
     // a cold dev server discovers them late and force-reloads the page mid-load.
     optimizeDeps: {
-      include: ['@voltui/components', 'quartz-headless'],
+      include: ['@voltui/components/quartz', '@quartz-headless/core'],
     },
     plugins: [
       analog({

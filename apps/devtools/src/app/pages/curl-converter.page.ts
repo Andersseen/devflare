@@ -9,7 +9,7 @@ import {
   VoltTabsList,
   VoltTabsContent,
   VoltTabsTrigger,
-} from '@voltui/components';
+} from '@voltui/components/quartz';
 import { CopyButtonComponent } from '../components/copy-button.component';
 import { SecretNoticeComponent } from '../components/secret-notice.component';
 import {
@@ -74,7 +74,7 @@ export const routeMeta: RouteMeta = {
         <volt-tabs-content [value]="direction()">
           <div class="grid grid-cols-1 gap-6 xl:grid-cols-2">
             <volt-card>
-              <volt-card-content class="space-y-3">
+              <volt-card-content class="pt-6 space-y-3">
                 <label for="source" class="text-sm font-medium">
                   {{
                     direction() === 'curl-to-fetch'
@@ -98,7 +98,7 @@ export const routeMeta: RouteMeta = {
             </volt-card>
 
             <volt-card>
-              <volt-card-content class="space-y-3">
+              <volt-card-content class="pt-6 space-y-3">
                 <div class="flex items-center justify-between">
                   <span class="text-sm font-medium">
                     {{ direction() === 'curl-to-fetch' ? 'fetch()' : 'curl' }}

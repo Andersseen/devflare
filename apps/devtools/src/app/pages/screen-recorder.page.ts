@@ -15,7 +15,7 @@ import {
   VoltButton,
   VoltSwitch,
   VoltBadge,
-} from '@voltui/components';
+} from '@voltui/components/quartz';
 
 export const routeMeta: RouteMeta = {
   title: 'Screen Recorder · DevTools',
@@ -43,7 +43,7 @@ export const routeMeta: RouteMeta = {
 
       <!-- Controls -->
       <volt-card>
-        <volt-card-content>
+        <volt-card-content class="pt-6">
           <div
             class="flex flex-col md:flex-row items-center justify-between gap-4"
           >

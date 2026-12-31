@@ -10,7 +10,7 @@ import {
   VoltInput,
   VoltButton,
   VoltError,
-} from '@voltui/components';
+} from '@voltui/components/quartz';
 import { DevAuthAdminService, type AdminUser } from '@org/core';
 
 /**

@@ -7,7 +7,7 @@ import {
   VoltCardContent,
   VoltButton,
   VoltError,
-} from '@voltui/components';
+} from '@voltui/components/quartz';
 import { CloudflareAccount, formatRelative, type CloudBucket } from '@org/core';
 import { CloudGate } from './cloud-gate';
 import { ResourceOwner } from './resource-owner';

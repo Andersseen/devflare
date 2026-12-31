@@ -15,7 +15,7 @@ import {
   VoltCardContent,
   VoltCardHeader,
   VoltCardTitle,
-} from '@voltui/components';
+} from '@voltui/components/quartz';
 import { DOMAIN_EVENT_LABEL } from '../../../shared/domain-events';
 import type {
   AutomationDetailDto,

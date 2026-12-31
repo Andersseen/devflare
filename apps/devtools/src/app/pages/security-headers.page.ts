@@ -7,7 +7,7 @@ import {
   VoltCardContent,
   VoltCardHeader,
   VoltCardTitle,
-} from '@voltui/components';
+} from '@voltui/components/quartz';
 import { HeaderFindingsComponent } from '../components/header-findings.component';
 import { SecretNoticeComponent } from '../components/secret-notice.component';
 import { SecurityHeaders } from '../tools/security-headers.service';

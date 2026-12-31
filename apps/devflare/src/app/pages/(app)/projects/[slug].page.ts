@@ -21,7 +21,7 @@ import {
   VoltFormField,
   VoltInput,
   VoltLabel,
-} from '@voltui/components';
+} from '@voltui/components/quartz';
 import {
   CloudflareAccount,
   DashboardCustomization,
@@ -255,8 +255,8 @@ export const routeMeta: RouteMeta = {
                 size="sm"
                 variant="outline"
                 [disabled]="!hub.canLink()"
-                [attr.aria-expanded]="linking()"
-                aria-controls="link-resources"
+                [aria-expanded]="linking()"
+                [aria-controls]="linking() ? 'link-resources' : ''"
                 (click)="linking.set(!linking())"
               >
                 <lucide-icon name="plus" class="mr-1 h-4 w-4" />

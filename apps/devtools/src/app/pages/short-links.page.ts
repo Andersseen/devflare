@@ -9,7 +9,7 @@ import {
   VoltCardContent,
   VoltCardHeader,
   VoltCardTitle,
-} from '@voltui/components';
+} from '@voltui/components/quartz';
 import { ConnectedGateComponent } from '../components/connected-gate.component';
 import { CopyButtonComponent } from '../components/copy-button.component';
 import { ConnectedAccess } from '../connected/connected-access.service';

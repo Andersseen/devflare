@@ -11,7 +11,7 @@ import {
   VoltTextarea,
   VoltButton,
   VoltError,
-} from '@voltui/components';
+} from '@voltui/components/quartz';
 import { DevAuthAdminService, type AdminClient } from '@org/core';
 
 /**

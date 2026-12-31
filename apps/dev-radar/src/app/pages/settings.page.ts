@@ -12,7 +12,7 @@ import {
   VoltCardContent,
   VoltCardHeader,
   VoltCardTitle,
-} from '@voltui/components';
+} from '@voltui/components/quartz';
 import type { SettingsDto, SyncResultDto } from '../../shared/dto';
 import { PageStateComponent } from '../components/page-state.component';
 import { WebhookStatusComponent } from '../components/webhook-status.component';

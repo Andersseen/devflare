@@ -19,7 +19,7 @@ import {
   VoltFormField,
   VoltInput,
   VoltLabel,
-} from '@voltui/components';
+} from '@voltui/components/quartz';
 import {
   DashboardBoard,
   LayoutEditor,

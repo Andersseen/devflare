@@ -9,7 +9,7 @@ import {
   VoltCardHeader,
   VoltCardTitle,
   VoltTextarea,
-} from '@voltui/components';
+} from '@voltui/components/quartz';
 import { LucideAngularModule } from 'lucide-angular';
 
 export const routeMeta: RouteMeta = {

@@ -18,7 +18,7 @@ import {
   VoltTextarea,
   VoltButton,
   VoltSwitch,
-} from '@voltui/components';
+} from '@voltui/components/quartz';
 
 export const routeMeta: RouteMeta = {
   title: 'Social Card Designer · DevTools',

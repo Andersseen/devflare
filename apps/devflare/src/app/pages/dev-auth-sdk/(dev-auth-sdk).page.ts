@@ -1,6 +1,10 @@
 import type { RouteMeta } from '@analogjs/router';
 import { Component, CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
-import { VoltBadge, VoltCard, VoltCardContent } from '@voltui/components';
+import {
+  VoltBadge,
+  VoltCard,
+  VoltCardContent,
+} from '@voltui/components/quartz';
 import type {
   AuthController,
   AuthControllerState,

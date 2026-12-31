@@ -7,7 +7,7 @@ import {
   VoltCardContent,
   VoltCardHeader,
   VoltCardTitle,
-} from '@voltui/components';
+} from '@voltui/components/quartz';
 import { CopyButtonComponent } from '../components/copy-button.component';
 import { SecretNoticeComponent } from '../components/secret-notice.component';
 import {
@@ -110,7 +110,7 @@ export const routeMeta: RouteMeta = {
           @if (result(); as r) {
             @if (r.error) {
               <volt-card>
-                <volt-card-content>
+                <volt-card-content class="pt-6">
                   <p class="text-sm text-red-700 dark:text-red-400" role="alert">
                     {{ r.error.message }}
                   </p>
@@ -197,7 +197,7 @@ export const routeMeta: RouteMeta = {
             }
           } @else {
             <volt-card>
-              <volt-card-content>
+              <volt-card-content class="pt-6">
                 <p class="text-sm text-muted-foreground">Paste a configuration to inspect it.</p>
               </volt-card-content>
             </volt-card>

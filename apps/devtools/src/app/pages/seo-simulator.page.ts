@@ -13,7 +13,7 @@ import {
   VoltTabsList,
   VoltTabsTrigger,
   VoltTabsContent,
-} from '@voltui/components';
+} from '@voltui/components/quartz';
 
 export const routeMeta: RouteMeta = {
   title: 'SEO Simulator · DevTools',
@@ -47,7 +47,7 @@ export const routeMeta: RouteMeta = {
         <!-- Input Panel -->
         <div class="space-y-4">
           <volt-card>
-            <volt-card-content class="space-y-4">
+            <volt-card-content class="pt-6 space-y-4">
               <div>
                 <div class="flex justify-between mb-1">
                   <label for="metaTitle" class="text-sm font-medium"

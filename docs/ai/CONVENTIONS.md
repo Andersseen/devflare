@@ -25,7 +25,7 @@
 - **Two-way binding**: Volt components support `[(value)]="mySignal"`. Native
   elements use `[ngModel]="sig()"` + `(ngModelChange)="sig.set($event)"`
   (import `FormsModule`).
-- **UI kit**: use `@voltui/components` (`VoltCard`, `VoltButton`, `VoltInput`,
+- **UI kit**: use `@voltui/components/quartz` (`VoltCard`, `VoltButton`, `VoltInput`,
   `VoltTabs`, …) before writing custom markup; icons via `lucide-angular`
   (`<lucide-icon name="download" />`). Shared in-repo pieces go to `@org/ui`.
 - **Services**: `@Injectable({ providedIn: 'root' })`.
