@@ -235,6 +235,12 @@ import { CloudflareAccount, formatRelative } from '@org/core';
             </p>
           </volt-card-content>
         </volt-card>
+      } @else {
+        <p
+          class="rounded-md border border-border p-4 text-sm text-muted-foreground"
+        >
+          Only administrators can connect a Cloudflare account.
+        </p>
       }
     }
   `,

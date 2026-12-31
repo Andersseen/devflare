@@ -185,7 +185,7 @@ describe('grouping and counts', () => {
       link('d1', 'f'),
     ]);
     expect(counts.map((c) => countLabel(c.type, c.count))).toEqual([
-      '1 Pages',
+      '1 Pages project',
       '2 Workers',
       '1 D1',
       '2 R2',
