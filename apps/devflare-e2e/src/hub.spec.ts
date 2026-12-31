@@ -248,8 +248,6 @@ test('Cloud: search, only without a project, order; Back undoes them', async ({
   await expect(names).toHaveText(['blog']);
   await expect(page).toHaveURL(/unassigned=1&sort=name&q=blog\.example$/);
 
-  await page.reload();
-  await expect(names).toHaveText(['blog']);
   await expect(page.getByText('No Worker matches.')).toBeVisible();
 
   await page.goBack();
@@ -260,6 +258,17 @@ test('Cloud: search, only without a project, order; Back undoes them', async ({
   await expect(names).toHaveText(['zeta', 'alpha', 'blog']);
   await page.goForward();
   await expect(names).toHaveText(['alpha', 'zeta', 'blog']);
+  await page.goForward();
+  await expect(names).toHaveText(['blog']);
+
+  // Last, because Playwright's Firefox adds a history entry on every reload
+  // (https://bugzilla.mozilla.org/show_bug.cgi?id=1832341), so Back would land
+  // on the same address.
+  await page.reload();
+  await expect(names).toHaveText(['blog']);
+  await expect(page.getByLabel('Search by name or domain')).toHaveValue(
+    'blog.example',
+  );
 });
 
 test('a project shows its main address and its deployments with the resource', async ({
