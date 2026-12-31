@@ -95,8 +95,15 @@ test.describe('DevTools home', () => {
     await page.waitForURL('**/short-links');
   });
 
-  test('an unknown path lands on the home page', async ({ page }) => {
-    await page.goto('/does-not-exist');
+  test('an unknown path is a 404 with a way back to the tools', async ({
+    page,
+  }) => {
+    const response = await page.goto('/does-not-exist');
+    expect(response?.status()).toBe(404);
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Page not found' }),
+    ).toBeVisible();
+    await page.getByRole('main').getByRole('link').click();
     await page.waitForURL((url) => url.pathname === '/');
     await expect(
       page.getByRole('heading', { level: 1, name: /Small utilities/ }),
