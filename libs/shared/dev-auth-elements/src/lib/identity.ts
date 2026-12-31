@@ -22,7 +22,7 @@ export function displayIdentity(
 
 /**
  * Initials for an avatar fallback. A multi-word name uses its first and last
- * word's initials ("Andrii Pap" -> "AP"); a single-word name or an email-only
+ * word's initials ("Ada Price" -> "AP"); a single-word name or an email-only
  * identity uses just the first character; an empty identity returns ''.
  */
 export function initials(

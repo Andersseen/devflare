@@ -7,6 +7,7 @@ import {
   signal,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { VoltNativeButton } from '@voltui/components/quartz';
 import { LucideAngularModule } from 'lucide-angular';
 import { ApiError } from '../radar/api';
 import { RadarApi } from '../radar/radar-api.service';
@@ -19,13 +20,13 @@ import { RadarApi } from '../radar/radar-api.service';
 @Component({
   selector: 'app-prepare-prompt',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, LucideAngularModule],
+  imports: [RouterLink, LucideAngularModule, VoltNativeButton],
   template: `
     <div class="space-y-3" data-testid="prepare-prompt">
       <div class="flex flex-wrap items-center gap-2">
         <button
           type="button"
-          class="inline-flex h-9 items-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground disabled:opacity-50"
+          voltButton
           [disabled]="busy()"
           (click)="prepare(false)"
           data-testid="prepare-button"
@@ -40,7 +41,8 @@ import { RadarApi } from '../radar/radar-api.service';
         @if (blocked()) {
           <button
             type="button"
-            class="h-9 rounded-md border border-border px-3 text-sm hover:bg-muted disabled:opacity-50"
+            voltButton
+            variant="outline"
             [disabled]="busy()"
             (click)="prepare(true)"
             data-testid="prepare-bypass"

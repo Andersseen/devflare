@@ -1,4 +1,5 @@
 import { test, expect, type APIRequestContext } from '@playwright/test';
+import { setChecked } from './support';
 import { OWNER_SESSION_TOKEN, SESSION_COOKIE } from '../fixtures/constants';
 
 /**
@@ -107,11 +108,14 @@ test('Manage repositories: search, select, save, and it survives a reload', asyn
   await page.getByTestId('select-repositories').click();
 
   const manage = page.getByTestId('manage-repositories');
-  await manage.getByTestId('manage-search').fill('billing');
+  await manage.getByRole('searchbox').fill('billing');
   await expect(manage.getByTestId('manage-list').locator('li')).toHaveCount(1);
-  await manage.getByTestId('manage-list').getByRole('checkbox').check();
-  await manage.getByTestId('manage-search').fill('');
-  await manage.locator('input[data-repo="e2e-org/web"]').check();
+  await setChecked(
+    manage.getByTestId('manage-list').getByRole('checkbox'),
+    true,
+  );
+  await manage.getByRole('searchbox').fill('');
+  await setChecked(manage.getByRole('checkbox', { name: 'e2e-org/web' }), true);
   await expect(manage.getByTestId('selected-count')).toHaveText('2');
   await manage.getByTestId('manage-save').click();
 

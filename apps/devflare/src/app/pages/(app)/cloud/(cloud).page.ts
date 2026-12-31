@@ -1,3 +1,4 @@
+import type { RouteMeta } from '@analogjs/router';
 import {
   Component,
   afterNextRender,
@@ -14,11 +15,18 @@ import {
   VoltCardContent,
   VoltButton,
   VoltError,
-} from '@voltui/components';
+} from '@voltui/components/quartz';
 import { CloudflareAccount, formatRelative } from '@org/core';
+import { CloudFilters, injectCloudFilter } from './cloud-filters';
 import { CloudGate } from './cloud-gate';
 import { DeploymentStatus } from './deployment-status';
+import { ListSkeleton } from './list-skeleton';
 import { ResourceOwner } from './resource-owner';
+import { TruncatedNotice } from './truncated-notice';
+
+export const routeMeta: RouteMeta = {
+  title: 'Cloud · DevFlare',
+};
 
 /**
  * What is actually running on the account: every Worker and every Pages
@@ -32,6 +40,7 @@ import { ResourceOwner } from './resource-owner';
 @Component({
   selector: 'app-cloud-page',
   imports: [
+    TruncatedNotice,
     ResourceOwner,
     RouterLink,
     LucideAngularModule,
@@ -41,22 +50,21 @@ import { ResourceOwner } from './resource-owner';
     VoltCardContent,
     VoltButton,
     VoltError,
+    CloudFilters,
     CloudGate,
     DeploymentStatus,
+    ListSkeleton,
   ],
   template: `
     <div class="space-y-6">
-      <div class="flex items-start justify-between gap-4">
+      <div
+        class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between"
+      >
         <div>
-          <h1 class="text-3xl font-bold tracking-tight">Cloud</h1>
+          <h1 class="text-3xl font-bold tracking-tight">Workers and Pages</h1>
           <p class="text-muted-foreground mt-1">
-            @if (connectedAccount(); as account) {
-              All infrastructure on {{ account }}, unsorted.
-            } @else {
-              All infrastructure on your Cloudflare account, unsorted.
-            }
-            <a routerLink="/" class="text-primary hover:underline">Projects</a>
-            groups it by application.
+            Everything that runs on
+            {{ connectedAccount() ?? 'your Cloudflare account' }}
           </p>
         </div>
         <div class="flex items-center gap-2">
@@ -113,14 +121,10 @@ import { ResourceOwner } from './resource-owner';
           <volt-error class="mb-4">{{ error() }}</volt-error>
         }
 
-        @if (loading() && !workers().length && !projects().length) {
-          <div class="flex items-center justify-center py-12">
-            <lucide-icon
-              name="loader"
-              class="animate-spin w-8 h-8 text-muted-foreground"
-            />
-          </div>
+        @if (!settled() && !workers().length && !projects().length) {
+          <app-list-skeleton />
         } @else {
+          <app-cloud-filters class="mb-6 block" [filter]="filter" />
           <div class="space-y-6">
             <!-- Workers -->
             <volt-card>
@@ -131,18 +135,22 @@ import { ResourceOwner } from './resource-owner';
                   <lucide-icon name="zap" class="w-5 h-5 text-amber-500" />
                   Workers
                 </volt-card-title>
-                <span class="text-sm text-muted-foreground"
-                  >{{ workers().length }} total</span
-                >
+                <span class="text-sm text-muted-foreground">{{
+                  countOf(shownWorkers().length, workers().length)
+                }}</span>
               </volt-card-header>
               <volt-card-content>
-                @if (workers().length === 0) {
+                @if (shownWorkers().length === 0) {
                   <p class="text-muted-foreground py-6 text-center">
-                    No Workers on this account yet.
+                    {{
+                      workers().length
+                        ? 'No Worker matches.'
+                        : 'No Workers on this account yet.'
+                    }}
                   </p>
                 } @else {
                   <ul class="divide-y divide-border">
-                    @for (worker of workers(); track worker.name) {
+                    @for (worker of shownWorkers(); track worker.name) {
                       <li
                         class="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
                       >
@@ -193,18 +201,26 @@ import { ResourceOwner } from './resource-owner';
                   <lucide-icon name="globe" class="w-5 h-5 text-sky-500" />
                   Pages
                 </volt-card-title>
-                <span class="text-sm text-muted-foreground"
-                  >{{ projects().length }} total</span
-                >
+                <span class="text-sm text-muted-foreground">{{
+                  countOf(shownProjects().length, projects().length)
+                }}</span>
               </volt-card-header>
               <volt-card-content>
-                @if (projects().length === 0) {
+                <app-truncated-notice
+                  [truncated]="projectsTruncated()"
+                  what="Pages projects"
+                />
+                @if (shownProjects().length === 0) {
                   <p class="text-muted-foreground py-6 text-center">
-                    No Pages projects on this account yet.
+                    {{
+                      projects().length
+                        ? 'No Pages project matches.'
+                        : 'No Pages projects on this account yet.'
+                    }}
                   </p>
                 } @else {
                   <ul class="divide-y divide-border">
-                    @for (project of projects(); track project.name) {
+                    @for (project of shownProjects(); track project.name) {
                       <li
                         class="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
                       >
@@ -279,10 +295,37 @@ export default class CloudPage {
   status = this.#cloud.status;
   workers = this.#cloud.workers;
   projects = this.#cloud.projects;
+  projectsTruncated = this.#cloud.projectsTruncated;
   loading = this.#cloud.loading;
   error = this.#cloud.error;
 
   protected readonly relative = formatRelative;
+
+  protected readonly filter = injectCloudFilter();
+  protected readonly shownWorkers = computed(() =>
+    this.filter.apply(this.workers(), (worker) => ({
+      type: 'worker',
+      id: worker.name,
+      name: worker.name,
+      date: worker.modifiedOn,
+      keywords: worker.domains,
+    })),
+  );
+  protected readonly shownProjects = computed(() =>
+    this.filter.apply(this.projects(), (project) => ({
+      type: 'pages',
+      id: project.name,
+      name: project.name,
+      date: project.latestDeployment?.createdOn ?? project.createdOn,
+      keywords: [...project.domains, project.repo ?? ''],
+    })),
+  );
+  /** The account answered, so an empty list means an empty account. */
+  protected readonly settled = signal(false);
+
+  protected countOf(shown: number, total: number): string {
+    return shown === total ? `${total} total` : `${shown} of ${total}`;
+  }
 
   /** Only for a failure to even ask — the service owns per-resource errors. */
   statusError = signal('');
@@ -379,6 +422,8 @@ export default class CloudPage {
         error instanceof Error ? error.message : 'Could not reach the server',
       );
       console.error('Failed to load the Cloud section', error);
+    } finally {
+      this.settled.set(true);
     }
   }
 }

@@ -1,11 +1,13 @@
 import {
   computeCiState,
+  runsToLookAt,
   ciNeedsAttention,
   type CiState,
 } from '../../../shared/ci-state';
 import type { DomainEventType } from '../../../shared/domain-events';
 import type {
   ActivityDto,
+  AttentionDto,
   ConnectionDto,
   InstallationDto,
   OverviewDto,
@@ -19,6 +21,7 @@ import type {
 import { releaseHint } from '../../../shared/release-hint';
 import type { Rows, SqlDatabase } from '../../db';
 import { countFollowed } from './dashboard';
+import { lastDeliveryAt } from './deliveries';
 import { listEvents, type EventRow } from './events';
 import { listInstallations } from './installations';
 import { listPullRequestRows, type PullRequestRow } from './pulls';
@@ -29,8 +32,10 @@ import {
 } from './releases';
 import type { RepositoryRow } from './repositories';
 import {
+  listCiRuns,
   listRunSummariesForShas,
   listWorkflowRunRows,
+  toSummary,
   type WorkflowRunRow,
 } from './runs';
 
@@ -270,11 +275,14 @@ export async function getOverview(
     toRepositoryDto(row, true),
   );
   const synced = repositories
-    .map((r) => r.lastSyncedAt)
-    .filter((v): v is string => v !== null)
-    .sort();
+    .flatMap((r) =>
+      r.lastSyncedAt
+        ? [{ repositoryId: r.id, fullName: r.fullName, at: r.lastSyncedAt }]
+        : [],
+    )
+    .sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
 
-  const attention = repositories
+  const red = repositories
     .filter((r) => !r.archived && ciNeedsAttention(r.ci.state))
     // Failing before running.
     .sort(
@@ -282,6 +290,23 @@ export async function getOverview(
         Number(b.ci.state === 'failure') - Number(a.ci.state === 'failure'),
     )
     .slice(0, 6);
+  const ciRuns = await listCiRuns(
+    db,
+    red.map((r) => r.id),
+  );
+  const attention = red.map(
+    (r): AttentionDto => ({
+      ...r,
+      runs: runsToLookAt(
+        (ciRuns.get(r.id) ?? []).map((row) => ({ ...toSummary(row), row })),
+      ).map(({ row }) => ({
+        id: row.id,
+        name: row.name,
+        runNumber: row.run_number,
+        htmlUrl: row.html_url,
+      })),
+    }),
+  );
 
   return {
     connection,
@@ -303,7 +328,9 @@ export async function getOverview(
     recentActivity: (await listEvents(db, { userId, limit: 8 })).map(
       toActivityDto,
     ),
-    lastSyncedAt: synced.at(-1) ?? null,
+    lastSyncedAt: synced.at(-1)?.at ?? null,
+    oldestSync: synced[0] ?? null,
+    neverSynced: repositories.length - synced.length,
   };
 }
 
@@ -344,6 +371,7 @@ export async function getSettings(
     repositories: dtos.reduce((n, i) => n + i.repositories, 0),
     followedRepositories: await countFollowed(db, userId),
     lastSyncedAt: stamps.at(-1) ?? null,
+    lastWebhookAt: await lastDeliveryAt(db),
     setup: {
       webhookUrl,
       callbackNote:

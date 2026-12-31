@@ -3,7 +3,7 @@ import { displayIdentity, initials } from './identity';
 
 describe('displayIdentity', () => {
   it('prefers the name', () => {
-    expect(displayIdentity('Andrii Pap', 'a@b.com')).toBe('Andrii Pap');
+    expect(displayIdentity('Ada Price', 'a@b.com')).toBe('Ada Price');
   });
 
   it('falls back to email when the name is missing', () => {
@@ -27,15 +27,15 @@ describe('displayIdentity', () => {
 
 describe('initials', () => {
   it('uses first and last initials for a multi-word name', () => {
-    expect(initials('Andrii Pap', 'a@b.com')).toBe('AP');
+    expect(initials('Ada Price', 'a@b.com')).toBe('AP');
   });
 
   it('uses first and last initials for a name with more than two words', () => {
-    expect(initials('Andrii Mykola Pap', 'a@b.com')).toBe('AP');
+    expect(initials('Ada Mary Price', 'a@b.com')).toBe('AP');
   });
 
   it('uses a single initial for a one-word name', () => {
-    expect(initials('Andrii', 'a@b.com')).toBe('A');
+    expect(initials('Ada', 'a@b.com')).toBe('A');
   });
 
   it('falls back to the email initial when no name is present', () => {

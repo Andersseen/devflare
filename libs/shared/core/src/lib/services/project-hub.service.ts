@@ -16,6 +16,7 @@ export class ProjectHub {
   readonly #cloud = inject(CloudflareAccount);
 
   readonly #loading = signal(false);
+  readonly #answered = signal(false);
   readonly #error = signal('');
 
   readonly projects = this.#projects.list;
@@ -46,6 +47,14 @@ export class ProjectHub {
       : 'No Cloudflare account is connected';
   });
 
+  /**
+   * The Cloudflare answer has not arrived yet. Until it has, nothing can be
+   * said about a link: not that it is fine, and not that it needs attention.
+   */
+  readonly checking = computed(
+    () => !this.inventory() && (this.loading() || !this.#answered()),
+  );
+
   /** True when links can be verified and new ones made. */
   readonly canLink = computed(() => {
     const status = this.status();
@@ -70,6 +79,7 @@ export class ProjectHub {
     }
 
     await projects;
+    this.#answered.set(true);
     this.#loading.set(false);
   }
 }

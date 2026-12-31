@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a vulnerability
+    url: https://github.com/Andersseen/devflare/security/advisories/new
+    about: In private, please. Never in a public issue.

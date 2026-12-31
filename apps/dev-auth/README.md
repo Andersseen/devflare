@@ -46,7 +46,7 @@ talks to GitHub.
 - 📄 **Standards discovery** — OpenID configuration and OAuth authorization-server
   metadata at the issuer root, so any client library configures itself
 - 🗄️ **Cloudflare D1** — serverless SQLite for users, sessions and issued tokens
-- 🎨 **Web Components UI** — auth pages built with `@andersseen/web-components`
+- 🎨 **Self-contained pages** — native forms, no file from another site
 - 🔒 **Rate limiting** — brute-force protection on the credential endpoints
 - 🚀 **Framework agnostic** — any OIDC client library can consume it
 
@@ -57,7 +57,7 @@ talks to GitHub.
 | Framework | Hono                                                    |
 | Auth      | Better Auth 1.6 (`@better-auth/oauth-provider` + `jwt`) |
 | Database  | Cloudflare D1 (SQLite) via Drizzle                      |
-| UI        | `@andersseen/web-components`, Flowview                  |
+| UI        | Flowview, `@andersseen/{layout,motion,icon}`            |
 | Deploy    | Cloudflare Workers                                      |
 
 ## Quick Start
@@ -73,7 +73,7 @@ talks to GitHub.
 pnpm install
 
 # Apply migrations to the local (miniflare) D1
-pnpm cf:auth d1 migrations apply DB --local
+pnpm db:migrate:auth:local
 
 # Start the service
 pnpm dev:auth          # or: nx serve dev-auth
@@ -84,7 +84,7 @@ the DevFlare app on `:4200`.
 
 ### Local secrets
 
-`apps/dev-auth/.dev.vars` — gitignored and untracked; keep it that way, and see
+`pnpm local:setup` writes them. They live in `apps/dev-auth/.dev.vars` — gitignored and untracked; keep it that way, and see
 [Secret rotation still owed](#secret-rotation-still-owed) for the value that was
 committed before it was:
 
@@ -102,9 +102,9 @@ it in `apps/devflare/.dev.vars` as `DEV_AUTH_CLIENT_SECRET`.
 For deployed environments:
 
 ```bash
-wrangler secret put BETTER_AUTH_SECRET
-wrangler secret put OAUTH_CLIENT_SECRETS
-wrangler secret put GITHUB_CLIENT_SECRET
+pnpm cf:auth secret put BETTER_AUTH_SECRET
+pnpm cf:auth secret put OAUTH_CLIENT_SECRETS
+pnpm cf:auth secret put GITHUB_CLIENT_SECRET
 ```
 
 ### Flowview templates
@@ -131,12 +131,13 @@ Two values, split by whether they are secret:
 
 | Value                  | Where                                 | Contains                               |
 | ---------------------- | ------------------------------------- | -------------------------------------- |
-| `OAUTH_CLIENTS`        | `wrangler.toml` `[vars]` (in git)     | client id, name, type, redirect URIs   |
+| `OAUTH_CLIENTS`        | `wrangler.toml`; deployed: generated  | client id, name, type, redirect URIs   |
 | `OAUTH_CLIENT_SECRETS` | Worker secret / `.dev.vars` (not git) | `{ "<client id>": "<client secret>" }` |
 
-Keeping the definitions in version control is deliberate: the redirect URIs
-decide where an authorization code may be delivered, so changing one should show
-up in a diff.
+In a deployment, `pnpm deploy:configure` writes `OAUTH_CLIENTS` from
+`deploy/config.json`: this repository's apps from their domains, and your other
+applications from `extraClients`. The redirect URIs decide where an authorization
+code may be delivered, so read that list before deploying.
 
 ```toml
 OAUTH_CLIENTS = '''[
@@ -144,7 +145,7 @@ OAUTH_CLIENTS = '''[
     "clientId": "devflare",
     "name": "DevFlare",
     "type": "web",
-    "redirectURIs": ["https://devflare.andersseen.dev/api/auth/callback"]
+    "redirectURIs": ["https://devflare.example.com/api/auth/callback"]
   },
   {
     "clientId": "imaginaryx",
@@ -201,11 +202,11 @@ Both discovery documents live at the issuer root, which is where a generic
 client library looks for them:
 
 ```
-https://auth-devflare.andersseen.dev/.well-known/openid-configuration
-https://auth-devflare.andersseen.dev/.well-known/oauth-authorization-server
+https://auth.example.com/.well-known/openid-configuration
+https://auth.example.com/.well-known/oauth-authorization-server
 ```
 
-Point an OIDC client library at the issuer (`https://auth-devflare.andersseen.dev`)
+Point an OIDC client library at the issuer (`https://auth.example.com`)
 and everything else — endpoints, supported algorithms, JWKS location — comes from
 there. A consumer needs no code from this repository, no better-auth dependency,
 no access to this service's D1 and no cookie from it.
@@ -255,8 +256,8 @@ consumer, in about 200 lines and with no auth SDK.
 | `/api/auth/get-session`                   | GET    | The provider's own session              |
 | `/api/setup/d1`                           | POST   | Create D1 database (setup wizard)       |
 
-`/`, `/login`, `/signup`, `/forgot`, `/consent`, `/verify` and `/setup` serve the
-HTML pages. `/` is the provider's own signed-in page (or a redirect to `/login`).
+`/`, `/login`, `/signup`, `/consent`, `/verify` and `/setup` serve the HTML
+pages; `/setup` answers 404 once an administrator exists. `/` is the provider's own signed-in page (or a redirect to `/login`).
 
 **Permanently 404, by design:** `/api/auth/oauth2/register`, `.../create-client`,
 `.../update-client`, `.../delete-client` and `.../client/rotate-secret`. Clients
@@ -265,20 +266,8 @@ three independent locks that keep those closed.
 
 ## Deployment
 
-```bash
-# 1. Create the D1 database
-wrangler d1 create dev-auth-db
-
-# 2. Apply migrations
-pnpm db:migrate:auth
-
-# 3. Set secrets
-wrangler secret put BETTER_AUTH_SECRET
-wrangler secret put OAUTH_CLIENT_SECRETS
-
-# 4. Deploy
-pnpm deploy:auth
-```
+See [DEPLOY.md](../../DEPLOY.md): one configuration file for the domain, the
+database and the people, then `pnpm deploy:auth`.
 
 The `/setup` page also walks through creating the D1 database from a browser.
 
@@ -303,7 +292,7 @@ apps/dev-auth/
 │   │   ├── schema.ts         # Drizzle schema (core + provider tables)
 │   │   ├── index.ts          # Database connection
 │   │   └── migrations/       # D1 migrations
-│   ├── routes/               # better-auth mount, setup, admin, analytics
+│   ├── routes/               # better-auth mount, setup, admin
 │   ├── pages/                # Flowview auth pages
 │   ├── middleware/           # CORS, session, rate limiting, headers
 │   └── lib/                  # Client-secret hashing, validation helpers
@@ -348,7 +337,7 @@ Whether the deployed secret was ever rotated cannot be established from this
 repository. Treat that value as compromised until rotated by hand:
 
 ```bash
-wrangler secret put BETTER_AUTH_SECRET --env production   # apps/dev-auth
+pnpm cf:auth secret put BETTER_AUTH_SECRET
 ```
 
 Rotating it invalidates the encrypted private keys in the `jwks` table, so clear
@@ -363,7 +352,7 @@ There is no transactional email provider wired up, and none is being added yet.
 
 - `requireEmailVerification` is **off** — requiring a mail nobody can receive
   would create accounts that can never sign in;
-- password recovery is **not** functional end to end, whatever `/forgot` implies;
+- there is **no** password recovery, and no page that suggests otherwise;
 - access is gated by `SIGNUP_ALLOWLIST` instead, which applies to GitHub sign-up
   as well as to email — the address GitHub returns has to be on the list.
 

@@ -1,3 +1,4 @@
+import type { RouteMeta } from '@analogjs/router';
 import {
   Component,
   afterNextRender,
@@ -7,6 +8,7 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { LucideAngularModule } from 'lucide-angular';
+import { ListSkeleton } from '../list-skeleton';
 import {
   VoltCard,
   VoltCardHeader,
@@ -14,13 +16,18 @@ import {
   VoltCardContent,
   VoltButton,
   VoltError,
-} from '@voltui/components';
+} from '@voltui/components/quartz';
 import {
   CloudflareAccount,
   formatRelative,
   type CloudWorkerDetail,
 } from '@org/core';
 import { ResourceOwner } from '../resource-owner';
+import { TruncatedNotice } from '../truncated-notice';
+
+export const routeMeta: RouteMeta = {
+  title: (route) => `${route.paramMap.get('name')} · DevFlare`,
+};
 
 /**
  * One Worker: its domains and the versions uploaded to it.
@@ -31,6 +38,8 @@ import { ResourceOwner } from '../resource-owner';
 @Component({
   selector: 'app-cloud-worker-detail-page',
   imports: [
+    ListSkeleton,
+    TruncatedNotice,
     ResourceOwner,
     RouterLink,
     LucideAngularModule,
@@ -93,18 +102,17 @@ import { ResourceOwner } from '../resource-owner';
       }
 
       @if (loading() && !detail()) {
-        <div class="flex items-center justify-center py-12">
-          <lucide-icon
-            name="loader"
-            class="animate-spin w-8 h-8 text-muted-foreground"
-          />
-        </div>
+        <app-list-skeleton />
       } @else if (detail(); as loaded) {
         <volt-card>
           <volt-card-header>
             <volt-card-title>Versions</volt-card-title>
           </volt-card-header>
           <volt-card-content>
+            <app-truncated-notice
+              [truncated]="loaded.versionsTruncated"
+              what="versions"
+            />
             @if (loaded.versions.length === 0) {
               <p class="text-muted-foreground py-6 text-center">
                 No version history — this Worker predates versioning, or the

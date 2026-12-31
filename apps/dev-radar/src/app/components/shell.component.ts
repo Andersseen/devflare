@@ -6,6 +6,7 @@ import {
   inject,
 } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
+import { VoltNativeButton } from '@voltui/components/quartz';
 import { LucideAngularModule } from 'lucide-angular';
 import { RadarAccess } from '../radar/radar-access.service';
 
@@ -52,7 +53,12 @@ export const NAV: readonly NavItem[] = [
 @Component({
   selector: 'app-shell',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, RouterLinkActive, LucideAngularModule],
+  imports: [
+    RouterLink,
+    RouterLinkActive,
+    LucideAngularModule,
+    VoltNativeButton,
+  ],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   template: `
     <div class="flex min-h-screen flex-col bg-background">
@@ -103,10 +109,10 @@ export const NAV: readonly NavItem[] = [
             @for (item of nav; track item.path) {
               <a
                 [routerLink]="item.path"
-                routerLinkActive="bg-primary/10 text-primary"
+                routerLinkActive="bg-primary/10"
                 [routerLinkActiveOptions]="{ exact: item.exact }"
                 ariaCurrentWhenActive="page"
-                class="inline-flex shrink-0 items-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                class="inline-flex shrink-0 items-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground aria-[current=page]:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <lucide-icon
                   [name]="item.icon"
@@ -163,7 +169,9 @@ export const NAV: readonly NavItem[] = [
                 </p>
                 <button
                   type="button"
-                  class="rounded-md border border-border px-3 py-1.5 text-sm hover:bg-accent"
+                  voltButton
+                  variant="outline"
+                  size="sm"
                   (click)="access.refresh()"
                 >
                   Try again

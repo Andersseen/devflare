@@ -1,12 +1,20 @@
+import type { RouteMeta } from '@analogjs/router';
 import {
   ChangeDetectionStrategy,
   Component,
+  PLATFORM_ID,
   computed,
   inject,
   signal,
 } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import {
+  VoltCheckbox,
+  VoltInput,
+  VoltNativeSelect,
+} from '@voltui/components/quartz';
 import { LucideAngularModule } from 'lucide-angular';
 import type { PullRequestDto } from '../../shared/dto';
 import { CiBadgeComponent } from '../components/ci-badge.component';
@@ -20,8 +28,11 @@ import { timeAgo } from '../radar/format';
 import { RadarApi } from '../radar/radar-api.service';
 import { Remote } from '../radar/remote';
 
-const FIELD =
-  'h-9 rounded-md border border-border bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
+const HIDE_BOTS_KEY = 'devradar.pull-requests.hide-bots';
+
+export const routeMeta: RouteMeta = {
+  title: 'Pull Requests · DevRadar',
+};
 
 @Component({
   selector: 'app-pull-requests-page',
@@ -30,6 +41,9 @@ const FIELD =
     FormsModule,
     RouterLink,
     LucideAngularModule,
+    VoltCheckbox,
+    VoltInput,
+    VoltNativeSelect,
     CiBadgeComponent,
     PageStateComponent,
   ],
@@ -70,14 +84,12 @@ const FIELD =
               class="flex min-w-48 flex-1 flex-col gap-1 text-xs font-medium text-muted-foreground"
             >
               Search
-              <input
+              <volt-input
                 type="search"
-                [class]="field"
                 placeholder="Title, repository, author or #number"
-                [ngModel]="filter().query"
-                (ngModelChange)="patch({ query: $event })"
-                name="query"
-                aria-label="Search pull requests"
+                [value]="filter().query"
+                (valueChange)="patch({ query: $event })"
+                ariaLabel="Search pull requests"
               />
             </label>
             <label
@@ -85,7 +97,7 @@ const FIELD =
             >
               Repository
               <select
-                [class]="field"
+                voltNativeSelect
                 [ngModel]="filter().repositoryId"
                 (ngModelChange)="patch({ repositoryId: $event })"
                 name="repo"
@@ -97,21 +109,24 @@ const FIELD =
                 }
               </select>
             </label>
-            <label class="flex items-center gap-2 pb-2 text-sm">
-              <input
-                type="checkbox"
-                [ngModel]="filter().hideDrafts"
-                (ngModelChange)="patch({ hideDrafts: $event })"
-                name="drafts"
+            <label class="flex h-control-md items-center gap-2 text-sm">
+              <volt-checkbox
+                [checked]="filter().hideDrafts"
+                (checkedChange)="patch({ hideDrafts: $event })"
               />
               Hide drafts
             </label>
-            <label class="flex items-center gap-2 pb-2 text-sm">
-              <input
-                type="checkbox"
-                [ngModel]="filter().releaseOnly"
-                (ngModelChange)="patch({ releaseOnly: $event })"
-                name="release"
+            <label class="flex h-control-md items-center gap-2 text-sm">
+              <volt-checkbox
+                [checked]="filter().hideBots"
+                (checkedChange)="setHideBots($event)"
+              />
+              Hide bots
+            </label>
+            <label class="flex h-control-md items-center gap-2 text-sm">
+              <volt-checkbox
+                [checked]="filter().releaseOnly"
+                (checkedChange)="patch({ releaseOnly: $event })"
               />
               Release PRs only
             </label>
@@ -197,14 +212,17 @@ const FIELD =
 })
 export default class PullRequestsPage {
   readonly #api = inject(RadarApi);
+  readonly #storage = isPlatformBrowser(inject(PLATFORM_ID))
+    ? localStorage
+    : null;
   protected readonly pulls = new Remote<{ pullRequests: PullRequestDto[] }>(
     () => this.#api.pullRequests(),
   );
 
-  protected readonly field = FIELD;
-  protected readonly filter = signal<PullRequestFilter>(
-    DEFAULT_PULL_REQUEST_FILTER,
-  );
+  protected readonly filter = signal<PullRequestFilter>({
+    ...DEFAULT_PULL_REQUEST_FILTER,
+    hideBots: this.#storage?.getItem(HIDE_BOTS_KEY) === '1',
+  });
   protected readonly ago = (iso: string | null) => timeAgo(iso);
 
   protected readonly visible = computed(() =>
@@ -221,6 +239,12 @@ export default class PullRequestsPage {
 
   constructor() {
     void this.pulls.load();
+  }
+
+  /** Remembered on this device; the other filters start clean every visit. */
+  protected setHideBots(hideBots: boolean): void {
+    this.patch({ hideBots });
+    this.#storage?.setItem(HIDE_BOTS_KEY, hideBots ? '1' : '0');
   }
 
   protected patch(change: Partial<PullRequestFilter>): void {

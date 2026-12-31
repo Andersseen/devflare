@@ -6,9 +6,8 @@
 # deterministic, the same way block-protected-edits.sh made rule #1
 # deterministic.
 #
-# STATE.md is ~230 lines and most of it is the append-only session log, so
-# dumping the whole file would spend tokens every session on history nobody
-# asked for. Only the two orienting sections are injected; the pointer below
+# Dumping the whole file would spend tokens every session on detail most tasks
+# do not need. Only the two orienting sections are injected; the pointer below
 # tells the model where to read the rest when a task actually needs it.
 #
 # Exit 0 always: stdout becomes session context, and a missing or malformed

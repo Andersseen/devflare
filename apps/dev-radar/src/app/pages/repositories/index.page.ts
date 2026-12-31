@@ -1,3 +1,4 @@
+import type { RouteMeta } from '@analogjs/router';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -9,6 +10,12 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import {
+  VoltNativeButton,
+  VoltCheckbox,
+  VoltInput,
+  VoltNativeSelect,
+} from '@voltui/components/quartz';
 import { LucideAngularModule } from 'lucide-angular';
 import {
   DashboardBoard,
@@ -27,7 +34,7 @@ import {
   filterRepositories,
   type RepositoryFilter,
 } from '../../radar/filters';
-import { shortSha, timeAgo } from '../../radar/format';
+import { isStale, shortSha, timeAgo } from '../../radar/format';
 import { RadarApi } from '../../radar/radar-api.service';
 import { Remote } from '../../radar/remote';
 
@@ -38,8 +45,10 @@ const CI_VALUES: readonly string[] = [
   'success',
   'failure',
 ];
-const FIELD =
-  'h-9 rounded-md border border-border bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
+
+export const routeMeta: RouteMeta = {
+  title: 'Repositories · DevRadar',
+};
 
 @Component({
   selector: 'app-repositories-page',
@@ -48,6 +57,10 @@ const FIELD =
     FormsModule,
     RouterLink,
     LucideAngularModule,
+    VoltNativeButton,
+    VoltCheckbox,
+    VoltInput,
+    VoltNativeSelect,
     CiBadgeComponent,
     DashboardBoard,
     ManageRepositoriesComponent,
@@ -74,7 +87,7 @@ const FIELD =
             @if (editor.editing()) {
               <button
                 type="button"
-                class="inline-flex h-9 items-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground disabled:opacity-50"
+                voltButton
                 [disabled]="editor.saving()"
                 (click)="saveEdit()"
                 data-testid="save-layout"
@@ -86,7 +99,8 @@ const FIELD =
               </button>
               <button
                 type="button"
-                class="h-9 rounded-md border border-border px-3 text-sm hover:bg-muted"
+                voltButton
+                variant="outline"
                 [disabled]="editor.saving()"
                 (click)="editor.cancel(); confirmingReset.set(false)"
                 data-testid="cancel-layout"
@@ -95,7 +109,8 @@ const FIELD =
               </button>
               <button
                 type="button"
-                class="h-9 rounded-md border border-border px-3 text-sm hover:bg-muted"
+                voltButton
+                variant="outline"
                 [class.border-red-500]="confirmingReset()"
                 [disabled]="editor.saving()"
                 (click)="resetLayout()"
@@ -110,7 +125,9 @@ const FIELD =
             } @else {
               <button
                 type="button"
-                class="inline-flex h-9 items-center gap-2 rounded-md border border-border px-3 text-sm hover:bg-muted"
+                voltButton
+                variant="outline"
+                class="px-3"
                 (click)="managing.set(true)"
                 data-testid="manage-button"
               >
@@ -120,7 +137,9 @@ const FIELD =
               @if (followed().length > 0) {
                 <button
                   type="button"
-                  class="inline-flex h-9 items-center gap-2 rounded-md border border-border px-3 text-sm hover:bg-muted"
+                  voltButton
+                  variant="outline"
+                  class="px-3"
                   (click)="startEdit()"
                   data-testid="edit-dashboard"
                 >
@@ -208,7 +227,7 @@ const FIELD =
               </p>
               <button
                 type="button"
-                class="h-9 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground"
+                voltButton
                 (click)="managing.set(true)"
                 data-testid="select-repositories"
               >
@@ -227,14 +246,12 @@ const FIELD =
                 class="flex min-w-48 flex-1 flex-col gap-1 text-xs font-medium text-muted-foreground"
               >
                 Search
-                <input
+                <volt-input
                   type="search"
-                  [class]="field"
                   placeholder="Name or description"
-                  [ngModel]="effectiveFilter().query"
-                  (ngModelChange)="patch({ query: $event })"
-                  name="query"
-                  aria-label="Search repositories"
+                  [value]="effectiveFilter().query"
+                  (valueChange)="patch({ query: $event })"
+                  ariaLabel="Search repositories"
                 />
               </label>
               <label
@@ -242,7 +259,7 @@ const FIELD =
               >
                 CI
                 <select
-                  [class]="field"
+                  voltNativeSelect
                   [ngModel]="effectiveFilter().ci"
                   (ngModelChange)="setCi($event)"
                   name="ci"
@@ -261,7 +278,7 @@ const FIELD =
               >
                 Visibility
                 <select
-                  [class]="field"
+                  voltNativeSelect
                   [ngModel]="effectiveFilter().visibility"
                   (ngModelChange)="patch({ visibility: $event })"
                   name="visibility"
@@ -272,21 +289,17 @@ const FIELD =
                   <option value="private">Private</option>
                 </select>
               </label>
-              <label class="flex items-center gap-2 pb-2 text-sm">
-                <input
-                  type="checkbox"
-                  [ngModel]="effectiveFilter().withOpenPullRequests"
-                  (ngModelChange)="patch({ withOpenPullRequests: $event })"
-                  name="withPrs"
+              <label class="flex h-control-md items-center gap-2 text-sm">
+                <volt-checkbox
+                  [checked]="effectiveFilter().withOpenPullRequests"
+                  (checkedChange)="patch({ withOpenPullRequests: $event })"
                 />
                 Open PRs only
               </label>
-              <label class="flex items-center gap-2 pb-2 text-sm">
-                <input
-                  type="checkbox"
-                  [ngModel]="effectiveFilter().showArchived"
-                  (ngModelChange)="patch({ showArchived: $event })"
-                  name="archived"
+              <label class="flex h-control-md items-center gap-2 text-sm">
+                <volt-checkbox
+                  [checked]="effectiveFilter().showArchived"
+                  (checkedChange)="patch({ showArchived: $event })"
                 />
                 Show archived
               </label>
@@ -333,7 +346,7 @@ const FIELD =
                   [attr.data-repo]="repo.fullName"
                   data-testid="repository-card"
                 >
-                  <div class="flex flex-wrap items-start justify-between gap-3">
+                  <div class="flex items-start justify-between gap-3">
                     <div class="min-w-0 space-y-1">
                       <div class="flex flex-wrap items-center gap-2">
                         @if (editing) {
@@ -386,10 +399,11 @@ const FIELD =
                         </p>
                       }
                     </div>
-                    <div class="flex flex-col items-end gap-1">
+                    <div class="flex shrink-0 flex-col items-end gap-1">
                       <app-ci-badge [state]="repo.ci.state" />
                       @if (repo.ciStale) {
-                        <span class="text-xs text-muted-foreground"
+                        <span
+                          class="max-w-28 text-right text-xs text-muted-foreground sm:max-w-none"
                           >for {{ sha(repo.ci.sha) }}, not the latest
                           commit</span
                         >
@@ -460,7 +474,26 @@ const FIELD =
                     </div>
                     <div>
                       <dt class="text-xs text-muted-foreground">Synced</dt>
-                      <dd>{{ ago(repo.lastSyncedAt) }}</dd>
+                      <dd class="flex flex-wrap items-center gap-2">
+                        {{ ago(repo.lastSyncedAt) }}
+                        @if (stale(repo.lastSyncedAt)) {
+                          <span
+                            class="inline-flex items-center gap-1 rounded-full border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-xs font-medium"
+                            data-testid="stale"
+                          >
+                            <lucide-icon
+                              name="triangle-alert"
+                              class="h-3 w-3"
+                              aria-hidden="true"
+                            />
+                            {{
+                              repo.lastSyncedAt
+                                ? 'More than 24 h old'
+                                : 'Never synced'
+                            }}
+                          </span>
+                        }
+                      </dd>
                     </div>
                   </dl>
                 </div>
@@ -496,7 +529,6 @@ export default class RepositoriesPage {
   /** `?manage=1`, from the Overview's "Select repositories". */
   readonly manage = input<string>();
 
-  protected readonly field = FIELD;
   protected readonly filter = signal<RepositoryFilter>(
     DEFAULT_REPOSITORY_FILTER,
   );
@@ -541,6 +573,7 @@ export default class RepositoriesPage {
   };
 
   protected readonly sha = shortSha;
+  protected readonly stale = (iso: string | null) => isStale(iso);
   protected readonly ago = (iso: string | null) => timeAgo(iso);
 
   constructor() {

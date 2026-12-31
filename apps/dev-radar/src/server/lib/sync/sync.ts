@@ -33,6 +33,7 @@ import {
   applyVersion,
   deleteRepository,
   listRepositoryIds,
+  getRepository,
   listSyncOrder,
   markRepositorySynced,
   recountOpenPullRequests,
@@ -242,6 +243,7 @@ async function syncRepository(
 
   // Reads first, writes after: a budget or rate-limit stop mid-repository
   // leaves its stored state exactly as it was.
+  const headBefore = (await getRepository(db, repo.id))?.head_sha ?? null;
   const head = await api.getHeadCommit(
     token,
     repo.full_name,
@@ -257,7 +259,9 @@ async function syncRepository(
 
   const stamp = now().toISOString();
 
-  if (head) await applyHead(db, repo.id, mapCommit(head), null);
+  if (head) {
+    await applyHead(db, repo.id, mapCommit(head), null, { headBefore });
+  }
 
   await replaceOpenPullRequests(
     db,

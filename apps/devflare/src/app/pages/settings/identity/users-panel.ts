@@ -10,7 +10,7 @@ import {
   VoltInput,
   VoltButton,
   VoltError,
-} from '@voltui/components';
+} from '@voltui/components/quartz';
 import { DevAuthAdminService, type AdminUser } from '@org/core';
 
 /**
@@ -41,6 +41,7 @@ import { DevAuthAdminService, type AdminUser } from '@org/core';
           <volt-input
             [(value)]="query"
             placeholder="Search by name or email…"
+            ariaLabel="Search users by name or email"
             (keyup.enter)="search()"
             class="flex-1"
           />
@@ -66,7 +67,7 @@ import { DevAuthAdminService, type AdminUser } from '@org/core';
                     [class]="
                       user.banned
                         ? 'bg-destructive/10 text-destructive'
-                        : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+                        : 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
                     "
                     >{{ user.banned ? 'banned' : 'active' }}</span
                   >
@@ -79,6 +80,10 @@ import { DevAuthAdminService, type AdminUser } from '@org/core';
                 </div>
                 <p class="text-sm text-muted-foreground truncate">
                   {{ user.email }}
+                </p>
+                <!-- The id is what the apps' allowlists take. -->
+                <p class="text-xs text-muted-foreground font-mono break-all">
+                  {{ user.id }}
                 </p>
                 <p class="mt-1 text-xs text-muted-foreground">
                   Providers: {{ user.providers.join(', ') || 'none' }} ·

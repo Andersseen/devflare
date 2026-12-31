@@ -1,3 +1,4 @@
+import type { RouteMeta } from '@analogjs/router';
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { LucideAngularModule } from 'lucide-angular';
@@ -6,8 +7,9 @@ import {
   VoltCardHeader,
   VoltCardTitle,
   VoltCardContent,
+  VoltFormField,
   VoltInput,
-  VoltTextarea,
+  VoltLabel,
   VoltButton,
   VoltAvatar,
   VoltAvatarFallback,
@@ -16,13 +18,15 @@ import {
   VoltTabsTrigger,
   VoltTabsContent,
   VoltError,
-} from '@voltui/components';
+} from '@voltui/components/quartz';
 import { DevAuth } from '@dev-auth/angular';
 import { DevAuthAdminService } from '@org/core';
 import { CloudflareSection } from '../settings/cloudflare-section';
 import { IdentitySection } from '../settings/identity/identity-section';
 
-const BIO_STORAGE_KEY = 'devflare_user_bio';
+export const routeMeta: RouteMeta = {
+  title: 'Settings · DevFlare',
+};
 
 @Component({
   selector: 'app-settings-page',
@@ -33,8 +37,9 @@ const BIO_STORAGE_KEY = 'devflare_user_bio';
     VoltCardHeader,
     VoltCardTitle,
     VoltCardContent,
+    VoltFormField,
     VoltInput,
-    VoltTextarea,
+    VoltLabel,
     VoltButton,
     VoltAvatar,
     VoltAvatarFallback,
@@ -75,47 +80,43 @@ const BIO_STORAGE_KEY = 'devflare_user_bio';
             </volt-card-header>
             <volt-card-content class="space-y-6">
               <div class="flex items-center gap-6">
-                <div class="relative group cursor-pointer">
-                  <volt-avatar class="w-20 h-20 text-2xl">
-                    @if (auth.user()?.image) {
-                      <img
-                        [src]="auth.user()?.image"
-                        class="w-full h-full object-cover"
-                        alt="Profile picture"
-                      />
-                    } @else {
-                      <volt-avatar-fallback>{{
-                        (auth.user()?.name || auth.user()?.email || '?').charAt(
-                          0
-                        )
-                      }}</volt-avatar-fallback>
-                    }
-                  </volt-avatar>
-                  <div
-                    class="absolute inset-0 bg-black/50 rounded-full opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity"
-                  >
-                    <lucide-icon name="upload" class="text-white w-5 h-5" />
-                  </div>
-                </div>
-                <div>
-                  <h4 class="font-medium">Profile Picture</h4>
-                  <p class="text-sm text-muted-foreground">
-                    JPG, GIF or PNG. Max size of 800K
-                  </p>
-                </div>
+                <volt-avatar class="w-16 h-16 text-2xl">
+                  @if (auth.user()?.image) {
+                    <img
+                      [src]="auth.user()?.image"
+                      class="w-full h-full object-cover"
+                      alt=""
+                    />
+                  } @else {
+                    <volt-avatar-fallback>{{
+                      (auth.user()?.name || auth.user()?.email || '?').charAt(0)
+                    }}</volt-avatar-fallback>
+                  }
+                </volt-avatar>
+                <p class="text-sm text-muted-foreground">
+                  Your picture and email come from the account you sign in with.
+                </p>
               </div>
 
               <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <volt-input label="Full Name" [(value)]="userName" />
-                <volt-input
-                  label="Email Address"
-                  type="email"
-                  [(value)]="userEmail"
-                  [disabled]="true"
-                />
+                <volt-form-field>
+                  <volt-label>Full name</volt-label>
+                  <volt-input
+                    [(value)]="userName"
+                    autocomplete="name"
+                    ariaLabel="Full name"
+                  />
+                </volt-form-field>
+                <volt-form-field>
+                  <volt-label>Email address</volt-label>
+                  <volt-input
+                    type="email"
+                    [(value)]="userEmail"
+                    [disabled]="true"
+                    ariaLabel="Email address"
+                  />
+                </volt-form-field>
               </div>
-
-              <volt-textarea label="Bio" [(value)]="userBio" [rows]="4" />
 
               @if (saveError()) {
                 <volt-error>{{ saveError() }}</volt-error>
@@ -147,32 +148,8 @@ const BIO_STORAGE_KEY = 'devflare_user_bio';
 
         <volt-tabs-content value="integrations">
           <div class="space-y-4">
-            <!-- Renders only for administrators, which the server decides;
-                 everyone else sees the placeholders below. -->
+            <!-- Its content is for administrators, which the server decides. -->
             <app-cloudflare-section />
-
-            <volt-card>
-              <volt-card-content
-                class="flex items-center justify-between py-4 opacity-60"
-              >
-                <div class="flex items-center gap-4">
-                  <div
-                    class="w-10 h-10 rounded-md bg-muted flex items-center justify-center"
-                  >
-                    <lucide-icon name="github" class="w-5 h-5" />
-                  </div>
-                  <div>
-                    <h4 class="font-medium">GitHub Enterprise</h4>
-                    <p class="text-sm text-muted-foreground">
-                      Connect your repositories
-                    </p>
-                  </div>
-                </div>
-                <volt-button variant="ghost" size="sm" [disabled]="true"
-                  >Coming Soon</volt-button
-                >
-              </volt-card-content>
-            </volt-card>
           </div>
         </volt-tabs-content>
 
@@ -204,7 +181,6 @@ export default class SettingsPage {
 
   userName = signal('');
   userEmail = signal('');
-  userBio = signal('');
 
   constructor() {
     const u = this.auth.user();
@@ -213,11 +189,7 @@ export default class SettingsPage {
       this.userEmail.set(u.email || '');
     }
 
-    // Load bio from localStorage
     if (typeof window !== 'undefined') {
-      const stored = localStorage.getItem(BIO_STORAGE_KEY);
-      if (stored) this.userBio.set(stored);
-
       // Not awaited: the rest of the page must not wait on the provider, and a
       // failure here simply means the tab stays hidden.
       void this.devAuthAdmin
@@ -235,11 +207,6 @@ export default class SettingsPage {
     try {
       if (this.userName()) {
         await this.auth.updateName(this.userName());
-      }
-
-      // Persist bio locally
-      if (typeof window !== 'undefined') {
-        localStorage.setItem(BIO_STORAGE_KEY, this.userBio());
       }
 
       this.saved.set(true);

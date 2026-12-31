@@ -1,7 +1,8 @@
 import {
   DEVRADAR_LINK,
-  SETTINGS_ITEM,
+  CLOUD_TABS,
   SHELL_SECTIONS,
+  isTabActive,
   sectionForUrl,
 } from './shell-navigation';
 
@@ -19,6 +20,19 @@ describe('shell navigation', () => {
     expect(sectionForUrl('/cloud/workers/devflare').id).toBe('cloud');
   });
 
+  it('keeps exactly one Cloud tab active, on lists and on details', () => {
+    const active = (path: string) =>
+      CLOUD_TABS.filter((tab) => isTabActive(tab, path)).map(
+        (tab) => tab.label,
+      );
+    expect(active('/cloud')).toEqual(['Workers and Pages']);
+    expect(active('/cloud/workers/api')).toEqual(['Workers and Pages']);
+    expect(active('/cloud/pages/web')).toEqual(['Workers and Pages']);
+    expect(active('/cloud/buckets')).toEqual(['Buckets']);
+    expect(active('/cloud/buckets/files')).toEqual(['Buckets']);
+    expect(active('/cloud/storage')).toEqual(['Storage']);
+  });
+
   it('exposes no browser utilities or SDK showcase', () => {
     // DevTools is its own app (apps/devtools) and the DevAuth SDK showcase is
     // an internal route; neither belongs in the project hub's navigation.
@@ -26,11 +40,8 @@ describe('shell navigation', () => {
       ...SHELL_SECTIONS.flatMap((section) => [
         section.link,
         ...section.matches,
-        ...section.groups.flatMap((group) =>
-          group.items.map((item) => item.link),
-        ),
       ]),
-      SETTINGS_ITEM.link,
+      ...CLOUD_TABS.map((tab) => tab.link),
     ];
 
     for (const link of links) {

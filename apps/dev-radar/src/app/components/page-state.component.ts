@@ -4,6 +4,7 @@ import {
   input,
   output,
 } from '@angular/core';
+import { VoltNativeButton } from '@voltui/components/quartz';
 import { LucideAngularModule } from 'lucide-angular';
 
 /**
@@ -13,7 +14,7 @@ import { LucideAngularModule } from 'lucide-angular';
 @Component({
   selector: 'app-page-state',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [LucideAngularModule],
+  imports: [LucideAngularModule, VoltNativeButton],
   template: `
     @switch (kind()) {
       @case ('loading') {
@@ -34,7 +35,9 @@ import { LucideAngularModule } from 'lucide-angular';
           <p class="max-w-md text-sm text-muted-foreground">{{ message() }}</p>
           <button
             type="button"
-            class="rounded-md border border-border px-3 py-1.5 text-sm hover:bg-accent"
+            voltButton
+            variant="outline"
+            size="sm"
             (click)="retry.emit()"
           >
             Try again
