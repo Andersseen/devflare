@@ -1,10 +1,13 @@
+import type { RouteMeta } from '@analogjs/router';
 import {
   ChangeDetectionStrategy,
   Component,
+  PLATFORM_ID,
   computed,
   inject,
   signal,
 } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { LucideAngularModule } from 'lucide-angular';
@@ -20,8 +23,14 @@ import { timeAgo } from '../radar/format';
 import { RadarApi } from '../radar/radar-api.service';
 import { Remote } from '../radar/remote';
 
+const HIDE_BOTS_KEY = 'devradar.pull-requests.hide-bots';
+
 const FIELD =
   'h-9 rounded-md border border-border bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
+
+export const routeMeta: RouteMeta = {
+  title: 'Pull Requests · DevRadar',
+};
 
 @Component({
   selector: 'app-pull-requests-page',
@@ -105,6 +114,15 @@ const FIELD =
                 name="drafts"
               />
               Hide drafts
+            </label>
+            <label class="flex items-center gap-2 pb-2 text-sm">
+              <input
+                type="checkbox"
+                [ngModel]="filter().hideBots"
+                (ngModelChange)="setHideBots($event)"
+                name="bots"
+              />
+              Hide bots
             </label>
             <label class="flex items-center gap-2 pb-2 text-sm">
               <input
@@ -197,14 +215,18 @@ const FIELD =
 })
 export default class PullRequestsPage {
   readonly #api = inject(RadarApi);
+  readonly #storage = isPlatformBrowser(inject(PLATFORM_ID))
+    ? localStorage
+    : null;
   protected readonly pulls = new Remote<{ pullRequests: PullRequestDto[] }>(
     () => this.#api.pullRequests(),
   );
 
   protected readonly field = FIELD;
-  protected readonly filter = signal<PullRequestFilter>(
-    DEFAULT_PULL_REQUEST_FILTER,
-  );
+  protected readonly filter = signal<PullRequestFilter>({
+    ...DEFAULT_PULL_REQUEST_FILTER,
+    hideBots: this.#storage?.getItem(HIDE_BOTS_KEY) === '1',
+  });
   protected readonly ago = (iso: string | null) => timeAgo(iso);
 
   protected readonly visible = computed(() =>
@@ -221,6 +243,12 @@ export default class PullRequestsPage {
 
   constructor() {
     void this.pulls.load();
+  }
+
+  /** Remembered on this device; the other filters start clean every visit. */
+  protected setHideBots(hideBots: boolean): void {
+    this.patch({ hideBots });
+    this.#storage?.setItem(HIDE_BOTS_KEY, hideBots ? '1' : '0');
   }
 
   protected patch(change: Partial<PullRequestFilter>): void {

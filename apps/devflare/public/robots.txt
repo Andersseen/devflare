@@ -1,0 +1,3 @@
+# DevFlare is a private dashboard: there is nothing here to index.
+User-agent: *
+Disallow: /

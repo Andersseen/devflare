@@ -133,7 +133,12 @@ export interface OverviewDto {
   attention: RepositoryDto[];
   recentReleases: ReleaseDto[];
   recentActivity: ActivityDto[];
+  /** The most recent sync of a followed repository. */
   lastSyncedAt: string | null;
+  /** The followed repository whose stored state is the oldest. */
+  oldestSync: { repositoryId: number; fullName: string; at: string } | null;
+  /** Followed repositories that have not been synced at all. */
+  neverSynced: number;
 }
 
 export interface RepositoryDetailDto {
@@ -152,6 +157,8 @@ export interface SettingsDto {
   /** Followed by the signed-in user. */
   followedRepositories: number;
   lastSyncedAt: string | null;
+  /** Last webhook GitHub got accepted; null when none ever was. */
+  lastWebhookAt: string | null;
   /** Public, non-secret URLs to paste into the GitHub App settings. */
   setup: { webhookUrl: string; callbackNote: string };
 }
@@ -217,6 +224,7 @@ export interface AutomationRuleDto {
 export interface AutomationsDto {
   /** The GitHub App is configured, so preparation can read repositories. */
   githubConfigured: boolean;
+  webhook: { configured: boolean; lastEventAt: string | null };
   rules: AutomationRuleDto[];
   /** Followed repositories without a rule yet. */
   eligible: {

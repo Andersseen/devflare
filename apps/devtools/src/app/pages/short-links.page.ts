@@ -1,3 +1,4 @@
+import type { RouteMeta } from '@analogjs/router';
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -17,6 +18,10 @@ import { ShortLinks, type ShortLink } from '../tools/short-links.service';
 
 const INPUT =
   'h-10 w-full rounded-md border border-border bg-background px-3 text-sm';
+
+export const routeMeta: RouteMeta = {
+  title: 'Short Links · DevTools',
+};
 
 @Component({
   selector: 'app-short-links-page',
@@ -102,7 +107,10 @@ const INPUT =
                 </p>
               }
               @if (error()) {
-                <p class="mt-3 text-sm text-red-600" role="alert">
+                <p
+                  class="mt-3 text-sm text-red-700 dark:text-red-400"
+                  role="alert"
+                >
                   {{ error() }}
                 </p>
               }
@@ -110,7 +118,7 @@ const INPUT =
           </volt-card>
 
           @if (!baseUrl() && loaded()) {
-            <p class="text-sm text-amber-700" role="status">
+            <p class="text-sm text-amber-700 dark:text-amber-400" role="status">
               SHORT_LINK_BASE_URL is not configured on this deployment, so links
               have no public address yet.
             </p>

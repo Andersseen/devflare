@@ -45,8 +45,9 @@ dev-auth-elements:build:flow` respectively (pure npm — `@flowview/compiler`;
    `requireAuth` (`apps/devflare/src/server/lib/session.ts`), SQL via `db.sql`
    tagged templates (never string concatenation).
 6. **Do not commit secrets**. Local secrets: `.env` (root) and
-   `apps/*/.dev.vars` — now gitignored, but `apps/dev-auth/.dev.vars` was
-   committed before that and is still tracked; untrack it rather than adding to it.
+   `apps/*/.dev.vars` — all gitignored and untracked. An early commit of this
+   public repository did contain `apps/dev-auth/.dev.vars`, so never reuse a
+   value from it.
 7. **Before declaring done**: `pnpm format:check && pnpm lint && pnpm typecheck && pnpm test`
    (or `pnpm check` to also build). Fix what you broke, not unrelated failures.
 8. **Update [docs/ai/STATE.md](docs/ai/STATE.md)** when you finish meaningful work

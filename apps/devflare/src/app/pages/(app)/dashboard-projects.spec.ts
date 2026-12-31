@@ -7,6 +7,7 @@ import type {
   Project,
   ProjectResource,
 } from '@org/core';
+import { GROUPS } from './dashboard-projects.fixture';
 import {
   buildProjectViews,
   findProjectView,
@@ -104,6 +105,7 @@ function build(input: {
   return buildProjectViews({
     saved: input.saved ?? [],
     inventory: inventory(input),
+    identities: GROUPS,
   });
 }
 
@@ -173,12 +175,13 @@ describe('saved projects (explicit ownership)', () => {
       saved: [saved('ally', 'Ally', [link('ally', 'worker', 'ally-api')])],
       inventory: null,
       unavailable: 'Cloudflare is not connected',
+      identities: GROUPS,
     });
     expect(projects[0].resources[0]).toMatchObject({
       state: 'unverifiable',
       reason: 'Cloudflare is not connected',
     });
-    expect(discovered.every((view) => !view.resources.length)).toBe(true);
+    expect(discovered).toEqual([]);
   });
 
   it('gives saved projects distinct slugs even with the same name', () => {
@@ -309,22 +312,22 @@ describe('discovered projects (heuristic, unsaved)', () => {
     ).toBe(true);
   });
 
-  it('keeps verified route-only domains live', () => {
+  it('keeps route-only sites live, by their domain', () => {
     const { discovered } = build({});
     expect(
       discovered
-        .filter((view) => view.verifiedUrls.length)
+        .filter((view) => view.groupUrls.length)
         .map((view) => view.slug)
         .sort(),
     ).toEqual(['ally', 'angular-movement', 'lumen-icons', 'volt-ui']);
   });
 
-  it('shows Ally with its verified public URL', () => {
+  it('shows Ally with its public URL', () => {
     const { discovered } = build({ workers: [worker('ally-audit-worker')] });
 
     expect(discovered.find((view) => view.slug === 'ally')).toMatchObject({
       url: 'https://ally.andersseen.dev',
-      verifiedUrls: ['https://ally.andersseen.dev'],
+      groupUrls: ['https://ally.andersseen.dev'],
       workers: [{ name: 'ally-audit-worker' }],
     });
   });
@@ -352,9 +355,7 @@ describe('discovered projects (heuristic, unsaved)', () => {
   it('drops a route-only placeholder once a saved project represents it', () => {
     const { discovered, projects } = build({ saved: [saved('v', 'Volt UI')] });
     expect(discovered.some((view) => view.slug === 'volt-ui')).toBe(false);
-    expect(projects[0].verifiedUrls).toEqual([
-      'https://volt-ui.andersseen.dev',
-    ]);
+    expect(projects[0].groupUrls).toEqual(['https://volt-ui.andersseen.dev']);
   });
 
   it('integrates the andersseen.dev Pages project under Andersseen Dev', () => {

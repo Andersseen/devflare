@@ -7,3 +7,7 @@ dist/
 
 # Logs
 *.log
+/public/assets
+
+# Playwright
+/test-results
