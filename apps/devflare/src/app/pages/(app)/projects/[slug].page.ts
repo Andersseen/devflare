@@ -1,3 +1,4 @@
+import type { RouteMeta } from '@analogjs/router';
 import {
   Component,
   afterNextRender,
@@ -9,6 +10,7 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
+import { Title } from '@angular/platform-browser';
 import { Router, RouterLink } from '@angular/router';
 import { LucideAngularModule } from 'lucide-angular';
 import {
@@ -19,9 +21,11 @@ import {
   VoltFormField,
   VoltInput,
   VoltLabel,
-} from '@voltui/components';
+  VoltSkeleton,
+} from '@voltui/components/quartz';
 import {
   CloudflareAccount,
+  DashboardCustomization,
   ProjectHub,
   Projects,
   RESOURCE_TYPE_META,
@@ -45,20 +49,15 @@ import {
 import { LinkResourcesPanel } from './link-resources-panel';
 import { ResourceList } from './resource-list';
 
-/** Enough to see what shipped recently; full history is on the Pages page. */
-const MAX_DEPLOYMENTS = 10;
-
-interface ProjectDeployment {
-  pagesProject: string;
-  deployment: CloudDeployment;
-}
+export const routeMeta: RouteMeta = {
+  title: (route) => `${route.paramMap.get('slug')} · DevFlare`,
+};
 
 /**
  * One project — the central surface of DevFlare (spec 019).
  *
  * Overview (where it lives), Resources (what it owns, each resolved against
- * Cloudflare), Deployments (of the Pages projects it owns) and Actions. One
- * page rather than tabs: each section is short, and the inventory is the point.
+ * Cloudflare, with the deployments of each Pages project under it) and Actions.
  *
  * A discovered project (unowned resources grouped by name) renders read-only
  * with a "Save as project" action, which creates the project and links each
@@ -76,6 +75,7 @@ interface ProjectDeployment {
     VoltFormField,
     VoltInput,
     VoltLabel,
+    VoltSkeleton,
     DeploymentStatus,
     LinkResourcesPanel,
     ResourceList,
@@ -107,7 +107,12 @@ interface ProjectDeployment {
           </div>
           @if (view(); as current) {
             <p class="mt-1 text-sm text-muted-foreground">
-              {{ countsLine() || 'No resources linked' }}
+              {{
+                countsLine() ||
+                  (current.kind === 'saved'
+                    ? 'No resources linked'
+                    : 'No Worker or Pages found for its domain')
+              }}
               @if (current.lastActivity; as lastActivity) {
                 · latest activity {{ relative(lastActivity) }}
               }
@@ -158,12 +163,36 @@ interface ProjectDeployment {
         <volt-error>{{ message }}</volt-error>
       }
 
-      @if (hub.loading() && !view()) {
-        <div class="flex items-center justify-center py-12">
-          <lucide-icon
-            name="loader"
-            class="h-8 w-8 animate-spin text-muted-foreground"
-          />
+      @if (loading()) {
+        <div
+          class="space-y-8"
+          role="status"
+          aria-label="Loading the project"
+          data-testid="project-loading"
+        >
+          <div
+            class="grid gap-4 rounded-md border border-border bg-card p-5 md:grid-cols-3"
+          >
+            @for (column of [1, 2, 3]; track column) {
+              <div class="space-y-2">
+                <volt-skeleton class="h-4 w-20" />
+                <volt-skeleton class="h-5 w-44" />
+              </div>
+            }
+          </div>
+          <div
+            class="divide-y divide-border rounded-md border border-border bg-card"
+          >
+            @for (row of [1, 2, 3]; track row) {
+              <div class="flex items-center justify-between gap-4 p-4">
+                <div class="space-y-2">
+                  <volt-skeleton class="h-5 w-40" />
+                  <volt-skeleton class="h-4 w-56" />
+                </div>
+                <volt-skeleton class="h-8 w-20" />
+              </div>
+            }
+          </div>
         </div>
       } @else if (view(); as current) {
         <!-- Overview: where it lives, where the code is, what happened last. -->
@@ -175,17 +204,42 @@ interface ProjectDeployment {
             <p class="text-xs font-medium uppercase text-muted-foreground">
               Live
             </p>
-            @for (url of liveUrls(); track url) {
+            @if (hub.checking()) {
+              <volt-skeleton class="h-5 w-48" />
+            } @else if (liveUrls()[0]; as main) {
               <a
-                [href]="url"
+                [href]="main"
                 target="_blank"
                 rel="noreferrer"
                 class="flex min-w-0 items-center gap-2 text-sm text-primary hover:underline"
               >
                 <lucide-icon name="external-link" class="h-4 w-4 shrink-0" />
-                <span class="truncate">{{ url }}</span>
+                <span class="truncate">{{ main }}</span>
               </a>
-            } @empty {
+              @if (liveUrls().length > 1) {
+                <details class="text-sm" data-testid="other-domains">
+                  <summary
+                    class="cursor-pointer text-muted-foreground hover:text-foreground"
+                  >
+                    {{ liveUrls().length - 1 }} more
+                    {{ liveUrls().length === 2 ? 'address' : 'addresses' }}
+                  </summary>
+                  <ul class="mt-1 space-y-1">
+                    @for (url of liveUrls().slice(1); track url) {
+                      <li>
+                        <a
+                          [href]="url"
+                          target="_blank"
+                          rel="noreferrer"
+                          class="block truncate text-primary hover:underline"
+                          >{{ url }}</a
+                        >
+                      </li>
+                    }
+                  </ul>
+                </details>
+              }
+            } @else {
               <p class="text-sm text-muted-foreground">No public URL yet.</p>
             }
           </div>
@@ -213,7 +267,9 @@ interface ProjectDeployment {
             <p class="text-xs font-medium uppercase text-muted-foreground">
               Latest deployment
             </p>
-            @if (current.latestDeployment; as latest) {
+            @if (hub.checking()) {
+              <volt-skeleton class="h-5 w-40" />
+            } @else if (current.latestDeployment; as latest) {
               <div class="flex flex-wrap items-center gap-2 text-sm">
                 <app-deployment-status
                   [status]="latest.deployment.status"
@@ -243,8 +299,8 @@ interface ProjectDeployment {
                 size="sm"
                 variant="outline"
                 [disabled]="!hub.canLink()"
-                [attr.aria-expanded]="linking()"
-                aria-controls="link-resources"
+                [aria-expanded]="linking()"
+                [aria-controls]="linking() ? 'link-resources' : ''"
                 (click)="linking.set(!linking())"
               >
                 <lucide-icon name="plus" class="mr-1 h-4 w-4" />
@@ -276,7 +332,10 @@ interface ProjectDeployment {
             </p>
           }
 
-          @if (!hub.canLink() && hub.unavailable(); as reason) {
+          @if (
+            !hub.checking() && !hub.canLink() && hub.unavailable();
+            as reason
+          ) {
             <p
               class="flex items-start gap-2 rounded-md bg-muted px-3 py-2 text-sm text-muted-foreground"
             >
@@ -298,10 +357,16 @@ interface ProjectDeployment {
 
           @if (current.resources.length) {
             <app-resource-list
+              class="block"
               [resources]="current.resources"
               [mode]="current.kind === 'saved' ? 'owned' : 'discovered'"
+              [checking]="hub.checking()"
               [busy]="unlinking()"
+              [deployments]="deployments()"
+              [deploymentsLoading]="deploymentsLoading()"
+              [redeploying]="acting()"
               (unlink)="unlink($event)"
+              (redeploy)="redeploy($event)"
             />
           } @else {
             <p
@@ -312,6 +377,10 @@ interface ProjectDeployment {
                 Use “Link resource” to add Workers, Pages, D1, R2 or KV.
               }
             </p>
+          }
+
+          @if (deploymentsError()) {
+            <volt-error>{{ deploymentsError() }}</volt-error>
           }
 
           @if (current.suggestions.length) {
@@ -360,151 +429,6 @@ interface ProjectDeployment {
           }
         </section>
 
-        <!-- Deployments: only the Pages projects this project owns. -->
-        @if (current.pages.length) {
-          <section class="space-y-4" aria-labelledby="deployments-heading">
-            <div class="flex items-center justify-between gap-3">
-              <h2 id="deployments-heading" class="text-lg font-semibold">
-                Deployments
-              </h2>
-              <span class="text-sm text-muted-foreground">
-                Pages · newest first
-              </span>
-            </div>
-
-            <ul class="space-y-2">
-              @for (project of current.pages; track project.name) {
-                <li
-                  class="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border bg-card p-3"
-                >
-                  <span class="flex min-w-0 items-center gap-2 text-sm">
-                    <lucide-icon
-                      name="globe"
-                      class="h-4 w-4 shrink-0 text-muted-foreground"
-                    />
-                    <span class="truncate font-medium">{{ project.name }}</span>
-                    <span class="text-muted-foreground"
-                      >production branch {{ project.productionBranch }}</span
-                    >
-                  </span>
-                  <div class="flex flex-wrap items-center gap-2">
-                    <a [routerLink]="['/cloud/pages', project.name]">
-                      <volt-button size="sm" variant="outline">
-                        <lucide-icon name="activity" class="mr-1 h-4 w-4" />
-                        Deployments &amp; rollback
-                      </volt-button>
-                    </a>
-                    @if (project.gitConnected) {
-                      @if (confirmingDeploy() === project.name) {
-                        <span class="text-sm text-muted-foreground"
-                          >Redeploy?</span
-                        >
-                        <volt-button
-                          size="sm"
-                          [disabled]="acting() === project.name"
-                          (click)="redeploy(project)"
-                        >
-                          Confirm
-                        </volt-button>
-                        <volt-button
-                          size="sm"
-                          variant="ghost"
-                          [disabled]="acting() === project.name"
-                          (click)="confirmingDeploy.set('')"
-                        >
-                          Cancel
-                        </volt-button>
-                      } @else {
-                        <volt-button
-                          size="sm"
-                          [disabled]="acting() === project.name"
-                          (click)="askDeploy(project.name)"
-                        >
-                          <lucide-icon
-                            name="rocket"
-                            class="mr-1 h-4 w-4"
-                            [class.animate-pulse]="acting() === project.name"
-                          />
-                          Redeploy
-                        </volt-button>
-                      }
-                    }
-                  </div>
-                </li>
-              }
-            </ul>
-
-            @if (deploymentsError()) {
-              <volt-error>{{ deploymentsError() }}</volt-error>
-            }
-
-            @if (deploymentsLoading() && !deployments().length) {
-              <div class="flex items-center justify-center py-8">
-                <lucide-icon
-                  name="loader"
-                  class="h-6 w-6 animate-spin text-muted-foreground"
-                />
-              </div>
-            } @else if (deployments().length) {
-              <ul
-                class="divide-y divide-border rounded-md border border-border bg-card"
-              >
-                @for (
-                  item of deployments();
-                  track item.pagesProject + item.deployment.id
-                ) {
-                  <li
-                    class="flex flex-col gap-2 p-4 text-sm sm:flex-row sm:items-center sm:justify-between"
-                  >
-                    <div class="min-w-0 space-y-1">
-                      <div class="flex min-w-0 flex-wrap items-center gap-2">
-                        <app-deployment-status
-                          [status]="item.deployment.status"
-                          [stage]="item.deployment.stage"
-                        />
-                        <span class="font-medium">{{ item.pagesProject }}</span>
-                        <span class="text-muted-foreground">
-                          {{ item.deployment.environment }}
-                        </span>
-                      </div>
-                      <p class="truncate text-muted-foreground">
-                        @if (item.deployment.branch) {
-                          {{ item.deployment.branch }} ·
-                        }
-                        <span class="font-mono">{{
-                          item.deployment.commit?.slice(0, 7) ??
-                            item.deployment.shortId
-                        }}</span>
-                        @if (item.deployment.commitMessage) {
-                          · {{ item.deployment.commitMessage }}
-                        }
-                      </p>
-                    </div>
-                    <div class="flex shrink-0 items-center gap-3">
-                      <span class="text-muted-foreground">
-                        {{ relative(item.deployment.createdOn) }}
-                      </span>
-                      <a
-                        [href]="item.deployment.url"
-                        target="_blank"
-                        rel="noreferrer"
-                        class="text-primary hover:underline"
-                        >Preview</a
-                      >
-                    </div>
-                  </li>
-                }
-              </ul>
-            } @else if (!deploymentsLoading()) {
-              <p
-                class="rounded-md border border-border p-4 text-muted-foreground"
-              >
-                No deployments reported yet.
-              </p>
-            }
-          </section>
-        }
-
         <!-- Actions: the project's own record. -->
         @if (current.project; as project) {
           <section class="space-y-4" aria-labelledby="actions-heading">
@@ -521,7 +445,7 @@ interface ProjectDeployment {
                   type="text"
                   [(value)]="editName"
                   autocomplete="off"
-                  aria-label="Project name"
+                  ariaLabel="Project name"
                 />
               </volt-form-field>
               <volt-form-field>
@@ -531,7 +455,7 @@ interface ProjectDeployment {
                   placeholder="github.com/owner/repo"
                   [(value)]="editRepoUrl"
                   autocomplete="off"
-                  aria-label="Repository URL"
+                  ariaLabel="Repository URL"
                 />
               </volt-form-field>
               <div class="flex items-end">
@@ -594,26 +518,29 @@ export default class ProjectDetailPage {
   protected readonly hub = inject(ProjectHub);
   readonly #cloud = inject(CloudflareAccount);
   readonly #projects = inject(Projects);
+  readonly #custom = inject(DashboardCustomization);
   readonly #router = inject(Router);
 
   protected readonly meta = RESOURCE_TYPE_META;
   protected readonly relative = formatRelative;
   protected readonly repoText = repoLabel;
 
+  readonly #asked = signal(false);
   protected readonly notice = signal('');
   protected readonly errors = signal<string[]>([]);
   protected readonly linking = signal(false);
   protected readonly linkBusy = signal(false);
   protected readonly unlinking = signal<string | null>(null);
   protected readonly saving = signal(false);
-  protected readonly confirmingDeploy = signal('');
   protected readonly acting = signal('');
   protected readonly editName = signal('');
   protected readonly editRepoUrl = signal('');
   protected readonly savingDetails = signal(false);
   protected readonly confirmingDelete = signal(false);
 
-  protected readonly deployments = signal<ProjectDeployment[]>([]);
+  protected readonly deployments = signal<Record<string, CloudDeployment[]>>(
+    {},
+  );
   protected readonly deploymentsLoading = signal(false);
   protected readonly deploymentsError = signal('');
 
@@ -624,11 +551,20 @@ export default class ProjectDetailPage {
       saved: this.hub.projects() ?? [],
       inventory: this.hub.inventory(),
       unavailable: this.hub.unavailable() ?? undefined,
+      identities: this.#custom.identities() ?? [],
     }),
   );
 
   protected readonly view = computed(() =>
     findProjectView(this.slug(), this.views()),
+  );
+
+  /**
+   * A project's own links arrive with it; what is only discovered needs the
+   * Cloudflare inventory, and the groups that decide its name.
+   */
+  protected readonly loading = computed(
+    () => !this.view() && (this.hub.loading() || !this.#asked()),
   );
 
   protected readonly countsLine = computed(() =>
@@ -644,7 +580,7 @@ export default class ProjectDetailPage {
     return [
       ...new Set([
         ...(view.url ? [view.url] : []),
-        ...view.verifiedUrls,
+        ...view.groupUrls,
         ...view.pages.flatMap((project) => resourceUrls(project, null)),
         ...view.workers.flatMap((worker) => resourceUrls(null, worker)),
       ]),
@@ -669,12 +605,26 @@ export default class ProjectDetailPage {
 
   constructor() {
     afterNextRender(() => {
-      if (typeof window !== 'undefined') void this.hub.load();
+      if (typeof window === 'undefined') return;
+      void Promise.all([
+        this.hub.load(),
+        // Names and suggestions depend on the groups; the page works without.
+        this.#custom.identities()
+          ? undefined
+          : this.#custom.load().catch(() => undefined),
+      ]).then(() => this.#asked.set(true));
     });
 
     effect(() => {
       this.#pagesKey();
       untracked(() => void this.loadDeployments(false));
+    });
+
+    // The address has the slug; the tab should have the name.
+    const title = inject(Title);
+    effect(() => {
+      const name = this.view()?.name;
+      if (name) title.setTitle(`${name} · DevFlare`);
     });
 
     // Keep the edit form on the saved values of whichever project is open.
@@ -794,11 +744,6 @@ export default class ProjectDetailPage {
     }
   }
 
-  protected askDeploy(name: string): void {
-    this.confirmingDeploy.set(name);
-    this.clearMessages();
-  }
-
   protected async redeploy(project: CloudPagesProject): Promise<void> {
     this.acting.set(project.name);
     this.clearMessages();
@@ -808,7 +753,6 @@ export default class ProjectDetailPage {
       this.notice.set(
         `Redeploy started for ${project.name}. Cloudflare will update the latest deployment shortly.`,
       );
-      this.confirmingDeploy.set('');
       await this.hub.load(true);
       await this.loadDeployments(true);
     } catch (error: unknown) {
@@ -860,7 +804,7 @@ export default class ProjectDetailPage {
   private async loadDeployments(refresh: boolean): Promise<void> {
     const pages = this.view()?.pages ?? [];
     if (!pages.length) {
-      this.deployments.set([]);
+      this.deployments.set({});
       return;
     }
 
@@ -874,19 +818,12 @@ export default class ProjectDetailPage {
         ),
       );
       this.deployments.set(
-        details
-          .flatMap((detail) =>
-            detail.deployments.map((deployment) => ({
-              pagesProject: detail.project.name,
-              deployment,
-            })),
-          )
-          .sort(
-            (a, b) =>
-              new Date(b.deployment.createdOn).getTime() -
-              new Date(a.deployment.createdOn).getTime(),
-          )
-          .slice(0, MAX_DEPLOYMENTS),
+        Object.fromEntries(
+          details.map(({ project, deployments }) => [
+            project.name,
+            deployments,
+          ]),
+        ),
       );
     } catch (error: unknown) {
       this.deploymentsError.set(messageOf(error, 'Could not load deployments'));

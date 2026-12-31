@@ -112,6 +112,35 @@ export default [
     },
   },
   {
+    // Volt ships every component on two headless engines. The apps use the
+    // Quartz one; mixing them loads both and breaks shared state.
+    files: ['**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {
+              name: '@voltui/components',
+              message: "Import it from '@voltui/components/quartz'.",
+            },
+            {
+              name: 'quartz-headless',
+              message: "Frozen package. Use '@quartz-headless/core'.",
+            },
+          ],
+          patterns: [
+            {
+              group: ['ng-primitives', 'ng-primitives/*'],
+              message:
+                "It is the other engine. Use '@voltui/components/quartz' or '@quartz-headless/*'.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     files: [
       '**/*.ts',
       '**/*.tsx',

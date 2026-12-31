@@ -8,7 +8,7 @@ import {
   VoltCardContent,
   VoltButton,
   VoltError,
-} from '@voltui/components';
+} from '@voltui/components/quartz';
 import { DevAuthAdminService, type AdminSession } from '@org/core';
 
 /**

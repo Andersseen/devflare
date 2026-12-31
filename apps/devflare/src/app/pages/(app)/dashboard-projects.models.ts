@@ -7,15 +7,15 @@ import type {
   ResolvedResource,
 } from '@org/core';
 
-export interface WatchedProject {
+export interface DiscoveryGroup {
   name: string;
   slug: string;
   aliases?: readonly string[];
   /**
-   * Public domains verified in production but not returned by the current
-   * Cloudflare Pages/Workers-domain permissions (for example Worker routes).
+   * Host names the application answers on, as its owner wrote them. Cloudflare
+   * does not report every one (a Worker route, for example).
    */
-  verifiedDomains?: readonly string[];
+  domains?: readonly string[];
 }
 
 export type ProjectViewKind = 'saved' | 'discovered';
@@ -38,8 +38,8 @@ export interface ProjectView {
   workers: CloudWorker[];
   repoUrl: string | null;
   url: string | null;
-  /** Route-only URLs rendered separately from the resource cards. */
-  verifiedUrls: string[];
+  /** The group's own domains, listed besides what Cloudflare reports. */
+  groupUrls: string[];
   lastActivity: string | null;
   /** Newest Pages deployment across the project, with the project it belongs to. */
   latestDeployment: LatestDeployment | null;
@@ -53,4 +53,13 @@ export interface LatestDeployment {
 export interface ProjectViews {
   projects: ProjectView[];
   discovered: ProjectView[];
+}
+
+/** A Pages project whose newest deployment failed, and where to read why. */
+export interface FailedDeployment {
+  pagesProject: string;
+  /** The saved project that owns it, if any. */
+  project: Project | null;
+  deployment: CloudDeployment;
+  logUrl: string;
 }

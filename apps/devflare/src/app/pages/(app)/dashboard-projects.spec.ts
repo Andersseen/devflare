@@ -7,8 +7,11 @@ import type {
   Project,
   ProjectResource,
 } from '@org/core';
+import { GROUPS } from './dashboard-projects.fixture';
 import {
   buildProjectViews,
+  failedDeployments,
+  unassignedCount,
   findProjectView,
   latestDeployment,
   resourceUrl,
@@ -104,6 +107,7 @@ function build(input: {
   return buildProjectViews({
     saved: input.saved ?? [],
     inventory: inventory(input),
+    identities: GROUPS,
   });
 }
 
@@ -173,12 +177,13 @@ describe('saved projects (explicit ownership)', () => {
       saved: [saved('ally', 'Ally', [link('ally', 'worker', 'ally-api')])],
       inventory: null,
       unavailable: 'Cloudflare is not connected',
+      identities: GROUPS,
     });
     expect(projects[0].resources[0]).toMatchObject({
       state: 'unverifiable',
       reason: 'Cloudflare is not connected',
     });
-    expect(discovered.every((view) => !view.resources.length)).toBe(true);
+    expect(discovered).toEqual([]);
   });
 
   it('gives saved projects distinct slugs even with the same name', () => {
@@ -309,22 +314,22 @@ describe('discovered projects (heuristic, unsaved)', () => {
     ).toBe(true);
   });
 
-  it('keeps verified route-only domains live', () => {
+  it('keeps route-only sites live, by their domain', () => {
     const { discovered } = build({});
     expect(
       discovered
-        .filter((view) => view.verifiedUrls.length)
+        .filter((view) => view.groupUrls.length)
         .map((view) => view.slug)
         .sort(),
     ).toEqual(['ally', 'angular-movement', 'lumen-icons', 'volt-ui']);
   });
 
-  it('shows Ally with its verified public URL', () => {
+  it('shows Ally with its public URL', () => {
     const { discovered } = build({ workers: [worker('ally-audit-worker')] });
 
     expect(discovered.find((view) => view.slug === 'ally')).toMatchObject({
-      url: 'https://ally.andersseen.dev',
-      verifiedUrls: ['https://ally.andersseen.dev'],
+      url: 'https://ally.example.com',
+      groupUrls: ['https://ally.example.com'],
       workers: [{ name: 'ally-audit-worker' }],
     });
   });
@@ -352,24 +357,22 @@ describe('discovered projects (heuristic, unsaved)', () => {
   it('drops a route-only placeholder once a saved project represents it', () => {
     const { discovered, projects } = build({ saved: [saved('v', 'Volt UI')] });
     expect(discovered.some((view) => view.slug === 'volt-ui')).toBe(false);
-    expect(projects[0].verifiedUrls).toEqual([
-      'https://volt-ui.andersseen.dev',
-    ]);
+    expect(projects[0].groupUrls).toEqual(['https://volt-ui.example.com']);
   });
 
-  it('integrates the andersseen.dev Pages project under Andersseen Dev', () => {
+  it('integrates the example.com Pages project under Example Site', () => {
     const { discovered } = build({
       pages: [
         {
           ...pages('my-blog'),
-          domains: ['my-blog-6vo.pages.dev', 'andersseen.dev'],
+          domains: ['my-blog-6vo.pages.dev', 'example.com'],
         },
       ],
     });
     expect(
-      discovered.find((view) => view.slug === 'andersseen-dev'),
+      discovered.find((view) => view.slug === 'example-site'),
     ).toMatchObject({
-      url: 'https://andersseen.dev',
+      url: 'https://example.com',
       pages: [{ name: 'my-blog' }],
     });
   });
@@ -431,14 +434,14 @@ describe('resource URLs', () => {
   it('prefers a Pages custom domain but retains the Pages fallback', () => {
     const project = {
       ...pages('my-blog'),
-      domains: ['my-blog.pages.dev', 'andersseen.dev'],
+      domains: ['my-blog.pages.dev', 'example.com'],
     };
 
     expect(resourceUrls(project, null)).toEqual([
-      'https://andersseen.dev',
+      'https://example.com',
       'https://my-blog.pages.dev',
     ]);
-    expect(resourceUrl(project, null)).toBe('https://andersseen.dev');
+    expect(resourceUrl(project, null)).toBe('https://example.com');
   });
 
   it('removes repeated domains and preserves a default-only Pages URL', () => {
@@ -511,5 +514,45 @@ describe('latestDeployment', () => {
 
     expect(view?.latestDeployment?.pagesProject).toBe('imageryx');
     expect(view?.workers).toHaveLength(1);
+  });
+});
+
+describe('what the dashboard says first', () => {
+  const failing = (name: string, status: string, createdOn: string) => ({
+    ...pages(name),
+    latestDeployment: {
+      id: `d-${name}`,
+      status,
+      createdOn,
+    } as CloudPagesProject['latestDeployment'],
+  });
+  const account = inventory({
+    pages: [
+      failing('old', 'failure', '2026-01-01T00:00:00Z'),
+      failing('fine', 'success', '2026-03-01T00:00:00Z'),
+      failing('stopped', 'canceled', '2026-03-01T00:00:00Z'),
+      failing('new', 'failure', '2026-02-01T00:00:00Z'),
+      pages('never-deployed'),
+    ],
+  });
+  const owner = saved('p', 'Mine', [link('p', 'pages', 'new')]);
+
+  it('lists failed deployments, newest first, with owner and log', () => {
+    const failures = failedDeployments(account, [owner], 'acc');
+    expect(failures.map((f) => [f.pagesProject, f.project?.id])).toEqual([
+      ['new', 'p'],
+      ['old', undefined],
+    ]);
+    expect(failures[0].logUrl).toBe(
+      'https://dash.cloudflare.com/?to=/acc/pages/view/new/d-new',
+    );
+    expect(failedDeployments(account, [], null)[0].logUrl).toContain(
+      '?to=/:account/',
+    );
+    expect(failedDeployments(null, [owner], 'acc')).toEqual([]);
+  });
+
+  it('counts what no project owns', () => {
+    expect(unassignedCount(account, [owner])).toBe(4);
   });
 });

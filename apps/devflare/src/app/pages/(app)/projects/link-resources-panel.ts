@@ -7,7 +7,7 @@ import {
   signal,
 } from '@angular/core';
 import { LucideAngularModule } from 'lucide-angular';
-import { VoltButton } from '@voltui/components';
+import { VoltButton } from '@voltui/components/quartz';
 import {
   RESOURCE_GROUPS,
   RESOURCE_TYPE_META,

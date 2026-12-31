@@ -3,7 +3,7 @@
 -- Added when dev-auth became an OAuth 2.1 / OIDC provider. DevFlare used to have
 -- no session of its own: it forwarded the browser's dev-auth cookie to
 -- /api/auth/get-session on every request, which only worked because both live on
--- subdomains of andersseen.dev. That does not generalise to apps on unrelated
+-- subdomains of one domain. That does not generalise to apps on unrelated
 -- domains, so DevFlare now completes the authorization code flow and keeps its
 -- own session instead.
 --

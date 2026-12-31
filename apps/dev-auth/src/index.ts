@@ -3,10 +3,14 @@ import {
   oauthProviderAuthServerMetadata,
   oauthProviderOpenIdConfigMetadata,
 } from '@better-auth/oauth-provider';
+import { hasAdministrator } from './lib/admin';
 import { createAuth } from './auth.config';
 import { withSentry } from './instrument';
 import { createCorsMiddleware } from './middleware/cors';
-import { createRateLimitMiddleware } from './middleware/rate-limit';
+import {
+  createRateLimitMiddleware,
+  type RateLimiter,
+} from './middleware/rate-limit';
 import { securityHeaders } from './middleware/security-headers';
 import authRoutes from './routes/auth';
 import setupRoutes from './routes/setup';
@@ -15,10 +19,8 @@ import adminClientRoutes from './routes/admin-clients';
 import adminSettingsRoutes from './routes/admin-settings';
 import adminUserRoutes from './routes/admin-users';
 import adminSessionRoutes from './routes/admin-sessions';
-import analyticsRoutes from './routes/analytics';
 import { renderLoginPage } from './pages/login';
 import { renderSignupPage } from './pages/signup';
-import { renderForgotPage } from './pages/forgot';
 import { renderConsentPage } from './pages/consent';
 import { renderSetupPage } from './pages/setup';
 import { renderNotFoundPage } from './pages/not-found';
@@ -30,7 +32,10 @@ export interface Env {
   BETTER_AUTH_URL: string;
   BETTER_AUTH_SECRET: string;
   DEV_AUTH_CORS_ORIGINS?: string;
-  RATE_LIMIT_KV?: KVNamespace;
+  /** Workers Rate Limiting bindings; see src/middleware/rate-limit.ts. */
+  OAUTH_RATE_LIMITER?: RateLimiter;
+  CREDENTIAL_RATE_LIMITER?: RateLimiter;
+  ADMIN_RATE_LIMITER?: RateLimiter;
   ENVIRONMENT?: string;
   SENTRY_DSN?: string;
   /** Legacy machine token for /api/admin (backup, stats). Not the client API. */
@@ -110,8 +115,8 @@ app.get('/health', (c) => {
 // The OAuth provider endpoints need a looser one: token exchanges and JWKS
 // fetches arrive from a consumer app's *server*, so one IP carries every user's
 // login, and 10/min would throttle real traffic rather than an attacker.
-const oauthLimit = createRateLimitMiddleware(60, 60 * 1000);
-const credentialLimit = createRateLimitMiddleware(10, 60 * 1000);
+const oauthLimit = createRateLimitMiddleware('OAUTH_RATE_LIMITER');
+const credentialLimit = createRateLimitMiddleware('CREDENTIAL_RATE_LIMITER');
 const PROVIDER_PREFIXES = ['/api/auth/oauth2/', '/api/auth/jwks'];
 
 app.use('/api/auth/*', (c, next) =>
@@ -124,7 +129,7 @@ app.use('/api/auth/*', (c, next) =>
 // credential limit (a human loading one page can fire several list calls at
 // once) but tighter than the OAuth-traffic one (this is one person, not a
 // fleet of consumer-app servers).
-app.use('/admin/*', createRateLimitMiddleware(30, 60 * 1000));
+app.use('/admin/*', createRateLimitMiddleware('ADMIN_RATE_LIMITER'));
 
 /**
  * Every way the provider plugin can be asked to write a client. Registration is
@@ -203,9 +208,6 @@ app.route('/admin/settings', adminSettingsRoutes);
 app.route('/admin/users', adminUserRoutes);
 app.route('/admin/sessions', adminSessionRoutes);
 
-// Analytics API
-app.route('/api/analytics', analyticsRoutes);
-
 // Auth pages
 app.get('/login', (c) => {
   return c.html(renderLoginPage());
@@ -213,10 +215,6 @@ app.get('/login', (c) => {
 
 app.get('/signup', (c) => {
   return c.html(renderSignupPage());
-});
-
-app.get('/forgot', (c) => {
-  return c.html(renderForgotPage());
 });
 
 /**
@@ -230,8 +228,9 @@ app.get('/consent', (c) => {
   return c.html(renderConsentPage());
 });
 
-// Setup page
-app.get('/setup', (c) => {
+// Setup wizard: only while there is nobody to administer this provider.
+app.get('/setup', async (c) => {
+  if (await hasAdministrator(c.env)) return c.notFound();
   return c.html(renderSetupPage());
 });
 

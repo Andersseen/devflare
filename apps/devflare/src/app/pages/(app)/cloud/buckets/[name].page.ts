@@ -1,3 +1,4 @@
+import type { RouteMeta } from '@analogjs/router';
 import {
   Component,
   afterNextRender,
@@ -9,12 +10,13 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { LucideAngularModule } from 'lucide-angular';
+import { ListSkeleton } from '../list-skeleton';
 import {
   VoltCard,
   VoltCardContent,
   VoltButton,
   VoltError,
-} from '@voltui/components';
+} from '@voltui/components/quartz';
 import {
   CloudflareAccount,
   formatBytes,
@@ -30,6 +32,10 @@ interface Crumb {
   name: string;
   prefix: string;
 }
+
+export const routeMeta: RouteMeta = {
+  title: (route) => `${route.paramMap.get('name')} · DevFlare`,
+};
 
 /**
  * What is actually inside a bucket, one level at a time.
@@ -47,6 +53,7 @@ interface Crumb {
 @Component({
   selector: 'app-cloud-bucket-page',
   imports: [
+    ListSkeleton,
     ResourceOwner,
     RouterLink,
     LucideAngularModule,
@@ -116,12 +123,7 @@ interface Crumb {
         }
 
         @if (loading() && !folders().length && !objects().length) {
-          <div class="flex items-center justify-center py-12">
-            <lucide-icon
-              name="loader"
-              class="animate-spin w-8 h-8 text-muted-foreground"
-            />
-          </div>
+          <app-list-skeleton />
         } @else {
           <volt-card>
             <volt-card-content class="pt-6">

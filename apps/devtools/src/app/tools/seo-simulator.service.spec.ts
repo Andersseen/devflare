@@ -25,9 +25,29 @@ describe('SeoSimulator', () => {
     );
     expect(tags).toContain('<meta property="og:title" content="Title">');
     expect(tags).toContain(
-      '<meta property="twitter:card" content="summary_large_image">',
+      '<meta name="twitter:card" content="summary_large_image">',
     );
     expect(tags).toContain('<meta property="og:image" content="">');
+  });
+
+  it('escapes what would break the copied HTML', () => {
+    const tags = seo.generateMetaTags(
+      'Q&A: "<b>"',
+      'Tom & "Jerry" </script>',
+      'https://x.dev/?a=1&b="2"',
+      null,
+    );
+    const page = new DOMParser().parseFromString(tags, 'text/html');
+
+    expect(page.title).toBe('Q&A: "<b>"');
+    expect(
+      page.querySelector('meta[name="twitter:description"]'),
+    ).toHaveProperty('content', 'Tom & "Jerry" </script>');
+    expect(page.querySelector('link')?.getAttribute('href')).toBe(
+      'https://x.dev/?a=1&b="2"',
+    );
+    expect(page.querySelector('b')).toBeNull();
+    expect(tags).toContain('<title>Q&amp;A: &quot;&lt;b&gt;&quot;</title>');
   });
 
   it('uses a placeholder rather than inlining an uploaded image', () => {

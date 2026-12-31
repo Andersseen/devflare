@@ -1,3 +1,4 @@
+import type { RouteMeta } from '@analogjs/router';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { LucideAngularModule } from 'lucide-angular';
@@ -6,7 +7,7 @@ import {
   VoltCardContent,
   VoltCardHeader,
   VoltCardTitle,
-} from '@voltui/components';
+} from '@voltui/components/quartz';
 import { CopyButtonComponent } from '../components/copy-button.component';
 import { SecretNoticeComponent } from '../components/secret-notice.component';
 import {
@@ -47,6 +48,10 @@ const LEVEL_STYLE: Record<IssueLevel, string> = {
   error: 'border-red-500/40 bg-red-500/5',
   warning: 'border-amber-500/40 bg-amber-500/5',
   info: 'border-border bg-muted/30',
+};
+
+export const routeMeta: RouteMeta = {
+  title: 'Wrangler Config Doctor · DevTools',
 };
 
 @Component({
@@ -105,8 +110,8 @@ const LEVEL_STYLE: Record<IssueLevel, string> = {
           @if (result(); as r) {
             @if (r.error) {
               <volt-card>
-                <volt-card-content>
-                  <p class="text-sm text-red-600" role="alert">
+                <volt-card-content class="pt-6">
+                  <p class="text-sm text-red-700 dark:text-red-400" role="alert">
                     {{ r.error.message }}
                   </p>
                 </volt-card-content>
@@ -124,7 +129,7 @@ const LEVEL_STYLE: Record<IssueLevel, string> = {
                 </volt-card-header>
                 <volt-card-content class="space-y-2">
                   @if (report.issues.length === 0) {
-                    <p class="text-sm text-green-600">No problems found.</p>
+                    <p class="text-sm text-green-700 dark:text-green-400">No problems found.</p>
                   }
                   <ul class="space-y-2">
                     @for (issue of report.issues; track $index) {
@@ -182,7 +187,7 @@ const LEVEL_STYLE: Record<IssueLevel, string> = {
                   </div>
                 </volt-card-header>
                 <volt-card-content class="space-y-2">
-                  <pre class="overflow-x-auto rounded-md bg-muted/50 p-3 font-mono text-xs">{{ report.envInterface }}</pre>
+                  <pre tabindex="0" class="overflow-x-auto rounded-md bg-muted/50 p-3 font-mono text-xs">{{ report.envInterface }}</pre>
                   <p class="text-xs text-muted-foreground">
                     Types from <code>@cloudflare/workers-types</code>, only for bindings that map
                     one to one. <code>wrangler types</code> generates the complete version.
@@ -192,7 +197,7 @@ const LEVEL_STYLE: Record<IssueLevel, string> = {
             }
           } @else {
             <volt-card>
-              <volt-card-content>
+              <volt-card-content class="pt-6">
                 <p class="text-sm text-muted-foreground">Paste a configuration to inspect it.</p>
               </volt-card-content>
             </volt-card>

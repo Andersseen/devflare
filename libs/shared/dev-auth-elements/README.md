@@ -14,14 +14,25 @@ DevAuth Elements     this package — optional, framework-independent visual Cus
 
 ## Install
 
-**Outside this monorepo:** `pnpm add @dev-auth/client @dev-auth/elements` (or
-npm/yarn). Elements pulls in `@andersseen/web-components` and `@andersseen/icon`
+> The first version on npm is released by hand. While `npm view @dev-auth/elements`
+> answers 404, the install command below does not work yet; inside this
+> repository the packages are used through path aliases.
+
+**Outside this monorepo**:
+`pnpm add @dev-auth/client @dev-auth/elements`. Elements pulls in `@andersseen/web-components` and `@andersseen/icon`
 as real visual dependencies, but no Angular packages.
 
 The stylesheet (`tokens.css`) loads itself automatically the first time you
 call `defineDevAuthSignIn()`/`defineDevAuthUserButton()`/`defineDevAuthElements()`
-in a real browser — a lazy `import()`, which every mainstream bundler (Vite,
-webpack, esbuild-based setups) handles the same as a static CSS import. If
+in a real browser — a lazy `import()` that Vite turns into a loaded stylesheet.
+**The Angular CLI does not**: it compiles the file and never loads it, so add it
+to `styles` in `angular.json` or the elements appear unstyled:
+
+```json
+"styles": ["src/styles.css", "@dev-auth/elements/tokens.css"]
+```
+
+The same goes for any other bundler where they do. If
 your setup has no bundler at all (a bare `<script type="module">` loading
 straight from a CDN/`node_modules`), import the stylesheet yourself instead:
 `import '@dev-auth/elements/tokens.css'`, or a plain `<link rel="stylesheet"

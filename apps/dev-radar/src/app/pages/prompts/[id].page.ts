@@ -1,3 +1,4 @@
+import type { RouteMeta } from '@analogjs/router';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -19,6 +20,10 @@ import { copyText } from '../../radar/clipboard';
 import { shortSha, timeAgo } from '../../radar/format';
 import { RadarApi } from '../../radar/radar-api.service';
 import { Remote } from '../../radar/remote';
+
+export const routeMeta: RouteMeta = {
+  title: 'Prompt · DevRadar',
+};
 
 @Component({
   selector: 'app-prompt-detail-page',
@@ -155,6 +160,7 @@ import { Remote } from '../../radar/remote';
         <section class="space-y-2" aria-labelledby="prompt-heading">
           <h2 id="prompt-heading" class="text-lg font-semibold">Prompt</h2>
           <pre
+            tabindex="0"
             class="max-h-[32rem] overflow-auto whitespace-pre-wrap break-words rounded-lg border border-border bg-muted/30 p-4 text-sm"
             data-testid="prompt-text"
             tabindex="0"
@@ -162,7 +168,7 @@ import { Remote } from '../../radar/remote';
           >
         </section>
 
-        <div class="grid gap-6 lg:grid-cols-2">
+        <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
           <section
             class="space-y-2 rounded-lg border border-border bg-card p-4"
             aria-labelledby="context-heading"

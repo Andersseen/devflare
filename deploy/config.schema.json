@@ -1,0 +1,152 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "DevFlare deployment",
+  "description": "What makes a deployment yours. Copy config.example.json to config.json (ignored by Git), then run `pnpm deploy:configure`. No secret belongs here.",
+  "type": "object",
+  "required": ["cloudflareAccountId", "apps"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "environment": {
+      "enum": ["production", "staging"],
+      "description": "\"production\" (the default) or \"staging\""
+    },
+    "cloudflareAccountId": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{32}$",
+      "description": "the 32-character id of your Cloudflare account"
+    },
+    "apps": {
+      "type": "object",
+      "description": "the apps to deploy; leave out the ones you do not want",
+      "additionalProperties": false,
+      "properties": {
+        "dev-auth": {
+          "type": "object",
+          "required": ["worker", "domain", "database"],
+          "additionalProperties": false,
+          "properties": {
+            "worker": { "$ref": "#/$defs/worker" },
+            "domain": { "$ref": "#/$defs/domain" },
+            "database": { "$ref": "#/$defs/database" },
+            "rateLimitNamespaceStart": { "$ref": "#/$defs/namespace" },
+            "signupAllowlist": {
+              "$ref": "#/$defs/people",
+              "description": "emails that may create an account; an empty list lets anybody in"
+            },
+            "adminEmails": {
+              "$ref": "#/$defs/people",
+              "description": "emails that administer DevAuth; an empty list means nobody"
+            },
+            "githubClientId": {
+              "type": "string",
+              "description": "client id of your GitHub OAuth App, for sign-in with GitHub"
+            },
+            "extraClients": {
+              "type": "array",
+              "description": "OAuth clients besides the apps of this repository",
+              "items": {
+                "type": "object",
+                "required": ["clientId", "name", "redirectURIs"],
+                "additionalProperties": false,
+                "properties": {
+                  "clientId": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+                  "name": { "type": "string" },
+                  "redirectURIs": {
+                    "type": "array",
+                    "items": { "type": "string", "pattern": "^https?://" }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "devflare": {
+          "type": "object",
+          "required": ["worker", "domain", "database"],
+          "additionalProperties": false,
+          "properties": {
+            "worker": { "$ref": "#/$defs/worker" },
+            "domain": { "$ref": "#/$defs/domain" },
+            "database": { "$ref": "#/$defs/database" },
+            "cloudflareOauthClientId": {
+              "type": "string",
+              "description": "client id of the Cloudflare OAuth client that DevFlare connects with"
+            }
+          }
+        },
+        "devtools": {
+          "type": "object",
+          "required": ["worker", "domain"],
+          "additionalProperties": false,
+          "properties": {
+            "worker": { "$ref": "#/$defs/worker" },
+            "domain": { "$ref": "#/$defs/domain" },
+            "shortLinkDomain": {
+              "$ref": "#/$defs/domain",
+              "description": "the domain that serves short links, such as go.example.com"
+            },
+            "database": { "$ref": "#/$defs/database" },
+            "rateLimitNamespaceStart": { "$ref": "#/$defs/namespace" },
+            "allowedUsers": { "$ref": "#/$defs/people" }
+          }
+        },
+        "dev-radar": {
+          "type": "object",
+          "required": ["worker", "domain", "database"],
+          "additionalProperties": false,
+          "properties": {
+            "worker": { "$ref": "#/$defs/worker" },
+            "domain": { "$ref": "#/$defs/domain" },
+            "database": { "$ref": "#/$defs/database" },
+            "rateLimitNamespaceStart": { "$ref": "#/$defs/namespace" },
+            "allowedUsers": { "$ref": "#/$defs/people" },
+            "githubAppId": {
+              "type": "string",
+              "pattern": "^[0-9]+$",
+              "description": "the numeric App ID of your GitHub App, between quotes"
+            },
+            "githubAppSlug": {
+              "type": "string",
+              "description": "the App's name in its URL, github.com/apps/<slug>"
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "worker": {
+      "type": "string",
+      "pattern": "^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$",
+      "description": "the Worker's name: lowercase letters, digits and dashes"
+    },
+    "domain": {
+      "type": "string",
+      "pattern": "^([a-z0-9]([a-z0-9-]*[a-z0-9])?\\.)+[a-z]{2,}$",
+      "description": "a domain without https:// or a path, such as app.example.com"
+    },
+    "database": {
+      "type": "object",
+      "required": ["name", "id"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "string", "description": "the D1 database's name" },
+        "id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$",
+          "description": "the id that `wrangler d1 create` printed"
+        }
+      }
+    },
+    "namespace": {
+      "type": "integer",
+      "description": "first rate limit namespace; the app takes consecutive numbers from here, unique in your account"
+    },
+    "people": {
+      "type": "array",
+      "description": "DevAuth user ids (preferred) or emails that may use the app; an empty list means nobody",
+      "items": { "type": "string", "pattern": "^[^,\\s]+$" }
+    }
+  }
+}

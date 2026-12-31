@@ -117,7 +117,7 @@ describe('admin users API — who may call it', () => {
 
 describe('admin users API — listing and detail', () => {
   it('lists users with their linked providers and session count', async () => {
-    seedUser('u1', 'andrii@devflare.test', { github: true });
+    seedUser('u1', 'ada@devflare.test', { github: true });
     seedSession('s1', 'u1');
     seedSession('s2', 'u1');
 
@@ -135,11 +135,11 @@ describe('admin users API — listing and detail', () => {
   });
 
   it('filters by email/name substring', async () => {
-    seedUser('u1', 'andrii@devflare.test');
+    seedUser('u1', 'ada@devflare.test');
     seedUser('u2', 'someone@else.test', { name: 'Someone Else' });
 
     const request = createApp(createEnv());
-    const body = (await (await request('?q=andrii', asAdmin())).json()) as {
+    const body = (await (await request('?q=ada', asAdmin())).json()) as {
       users: { id: string }[];
     };
 
@@ -152,7 +152,7 @@ describe('admin users API — listing and detail', () => {
   });
 
   it('never includes a password hash or OAuth token', async () => {
-    seedUser('u1', 'andrii@devflare.test', { github: true });
+    seedUser('u1', 'ada@devflare.test', { github: true });
     const request = createApp(createEnv());
     const raw = await (await request('', asAdmin())).text();
 
@@ -164,7 +164,7 @@ describe('admin users API — listing and detail', () => {
 
 describe('admin users API — ban / unban', () => {
   it('bans a user and records who and why', async () => {
-    seedUser('u1', 'andrii@devflare.test');
+    seedUser('u1', 'ada@devflare.test');
     const request = createApp(createEnv());
 
     const response = await request(
@@ -186,7 +186,7 @@ describe('admin users API — ban / unban', () => {
   });
 
   it('reflects the ban in the next detail read', async () => {
-    seedUser('u1', 'andrii@devflare.test');
+    seedUser('u1', 'ada@devflare.test');
     const request = createApp(createEnv());
     await request('/u1/ban', asAdmin({ method: 'POST' }));
 
@@ -197,7 +197,7 @@ describe('admin users API — ban / unban', () => {
   });
 
   it('unban clears the ban', async () => {
-    seedUser('u1', 'andrii@devflare.test');
+    seedUser('u1', 'ada@devflare.test');
     const request = createApp(createEnv());
     await request('/u1/ban', asAdmin({ method: 'POST' }));
 
@@ -225,7 +225,7 @@ describe('admin users API — ban / unban', () => {
   });
 
   it('writes an audit row for ban and unban', async () => {
-    seedUser('u1', 'andrii@devflare.test');
+    seedUser('u1', 'ada@devflare.test');
     const request = createApp(createEnv());
     await request('/u1/ban', asAdmin({ method: 'POST' }));
     await request('/u1/unban', asAdmin({ method: 'POST' }));

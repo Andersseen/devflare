@@ -9,7 +9,7 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { LucideAngularModule } from 'lucide-angular';
-import { VoltButton } from '@voltui/components';
+import { VoltButton } from '@voltui/components/quartz';
 import {
   Projects,
   RESOURCE_TYPE_META,
@@ -46,7 +46,9 @@ let nextId = 0;
           >{{ owned.project.name }}</a
         >
       } @else if (projects.loaded()) {
-        <span class="text-muted-foreground">Not linked to a project</span>
+        @if (!compact()) {
+          <span class="text-muted-foreground">Not linked to a project</span>
+        }
         @if (!choosing()) {
           @if (projects.list()?.length) {
             <volt-button size="sm" variant="ghost" (click)="choosing.set(true)">
@@ -91,7 +93,7 @@ let nextId = 0;
         }
       }
       @if (error()) {
-        <p role="alert" class="basis-full text-red-600 dark:text-red-400">
+        <p role="alert" class="basis-full text-red-700 dark:text-red-400">
           {{ error() }}
         </p>
       }

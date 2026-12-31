@@ -1,4 +1,4 @@
-<and-card variant="elevated" padded
+<div class="card"
   and-layout="vertical gap:md align:center"
   and-motion="fade-in slide-in-up"
   and-motion-trigger="enter"
@@ -14,25 +14,65 @@
     <p and-text="p-sm align:center color:muted">{{ context.email }}</p>
   </div>
 
+  <p id="message" class="message" role="alert"></p>
+
   <p and-text="p-xs align:center color:muted">
     This is the identity provider itself, not an application. Open the app you
     want to use and sign in from there — it will bring you back here only if it
     needs you to authenticate.
   </p>
 
-  <and-button id="signout-btn" variant="outline" data-full>
-    <and-icon slot="start" name="log-out" size="16"></and-icon>
+  <button type="button" class="btn btn-outline btn-full" id="others-btn">
+    <and-icon name="lock" size="16"></and-icon>
+    Close the other sessions
+  </button>
+
+  <button type="button" class="btn btn-outline btn-full" id="signout-btn">
+    <and-icon name="arrow-right" size="16"></and-icon>
     Sign out
-  </and-button>
-</and-card>
+  </button>
+</div>
 
 <script type="module">
   (function() {
+    const { showMessage, setBusy } = window.authPage;
     const button = document.getElementById('signout-btn');
-    const toaster = document.getElementById('toaster');
+
+    const othersBtn = document.getElementById('others-btn');
+
+    // Every session of this account except the one in this browser. The provider
+    // signs a five-minute copy of each session into its cookie, so another
+    // browser can stay signed in here for that long.
+    othersBtn.addEventListener('click', async function() {
+      showMessage('');
+      setBusy(othersBtn, true);
+
+      try {
+        const res = await fetch('/api/auth/revoke-other-sessions', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: '{}'
+        });
+
+        if (!res.ok) {
+          const data = await res.json().catch(function() { return {}; });
+          throw new Error(data.message || data.error || 'Could not close the other sessions');
+        }
+
+        showMessage(
+          'Your other sessions are closed. It can take up to five minutes to reach every browser.',
+          'success'
+        );
+      } catch (err) {
+        showMessage(err.message || 'Could not close the other sessions', 'error');
+      } finally {
+        setBusy(othersBtn, false);
+      }
+    });
 
     button.addEventListener('click', async function() {
-      button.loading = true;
+      setBusy(button, true);
 
       try {
         const res = await fetch('/api/auth/sign-out', {
@@ -49,8 +89,8 @@
 
         window.location.href = '/login';
       } catch (err) {
-        button.loading = false;
-        toaster.present(err.message || 'Could not sign out', 'error');
+        setBusy(button, false);
+        showMessage(err.message || 'Could not sign out', 'error');
       }
     });
   })();

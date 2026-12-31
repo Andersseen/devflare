@@ -98,7 +98,7 @@ requests whose host and path prefix match that base: `302` with
 `Cache-Control: no-store` (editable destinations must not be cached
 permanently), `404` unknown, `410` disabled. Dev base:
 `http://localhost:4300/api/go` (the dev server only forwards `/api/*` to
-Nitro); production: `https://go.andersseen.dev` once the domain is attached.
+Nitro); production: `https://go.example.com` once the domain is attached.
 
 ### Domain Inspector
 
