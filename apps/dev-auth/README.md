@@ -73,7 +73,7 @@ talks to GitHub.
 pnpm install
 
 # Apply migrations to the local (miniflare) D1
-pnpm cf:auth d1 migrations apply DB --local
+pnpm db:migrate:auth:local
 
 # Start the service
 pnpm dev:auth          # or: nx serve dev-auth
@@ -102,9 +102,9 @@ it in `apps/devflare/.dev.vars` as `DEV_AUTH_CLIENT_SECRET`.
 For deployed environments:
 
 ```bash
-wrangler secret put BETTER_AUTH_SECRET
-wrangler secret put OAUTH_CLIENT_SECRETS
-wrangler secret put GITHUB_CLIENT_SECRET
+pnpm cf:auth secret put BETTER_AUTH_SECRET
+pnpm cf:auth secret put OAUTH_CLIENT_SECRETS
+pnpm cf:auth secret put GITHUB_CLIENT_SECRET
 ```
 
 ### Flowview templates
@@ -131,12 +131,13 @@ Two values, split by whether they are secret:
 
 | Value                  | Where                                 | Contains                               |
 | ---------------------- | ------------------------------------- | -------------------------------------- |
-| `OAUTH_CLIENTS`        | `wrangler.toml` `[vars]` (in git)     | client id, name, type, redirect URIs   |
+| `OAUTH_CLIENTS`        | `wrangler.toml`; deployed: generated  | client id, name, type, redirect URIs   |
 | `OAUTH_CLIENT_SECRETS` | Worker secret / `.dev.vars` (not git) | `{ "<client id>": "<client secret>" }` |
 
-Keeping the definitions in version control is deliberate: the redirect URIs
-decide where an authorization code may be delivered, so changing one should show
-up in a diff.
+In a deployment, `pnpm deploy:configure` writes `OAUTH_CLIENTS` from
+`deploy/config.json`: this repository's apps from their domains, and your other
+applications from `extraClients`. The redirect URIs decide where an authorization
+code may be delivered, so read that list before deploying.
 
 ```toml
 OAUTH_CLIENTS = '''[
@@ -144,7 +145,7 @@ OAUTH_CLIENTS = '''[
     "clientId": "devflare",
     "name": "DevFlare",
     "type": "web",
-    "redirectURIs": ["https://devflare.andersseen.dev/api/auth/callback"]
+    "redirectURIs": ["https://devflare.example.com/api/auth/callback"]
   },
   {
     "clientId": "imaginaryx",
@@ -201,11 +202,11 @@ Both discovery documents live at the issuer root, which is where a generic
 client library looks for them:
 
 ```
-https://auth-devflare.andersseen.dev/.well-known/openid-configuration
-https://auth-devflare.andersseen.dev/.well-known/oauth-authorization-server
+https://auth.example.com/.well-known/openid-configuration
+https://auth.example.com/.well-known/oauth-authorization-server
 ```
 
-Point an OIDC client library at the issuer (`https://auth-devflare.andersseen.dev`)
+Point an OIDC client library at the issuer (`https://auth.example.com`)
 and everything else — endpoints, supported algorithms, JWKS location — comes from
 there. A consumer needs no code from this repository, no better-auth dependency,
 no access to this service's D1 and no cookie from it.
@@ -265,20 +266,8 @@ three independent locks that keep those closed.
 
 ## Deployment
 
-```bash
-# 1. Create the D1 database
-wrangler d1 create dev-auth-db
-
-# 2. Apply migrations
-pnpm db:migrate:auth
-
-# 3. Set secrets
-wrangler secret put BETTER_AUTH_SECRET
-wrangler secret put OAUTH_CLIENT_SECRETS
-
-# 4. Deploy
-pnpm deploy:auth
-```
+See [DEPLOY.md](../../DEPLOY.md): one configuration file for the domain, the
+database and the people, then `pnpm deploy:auth`.
 
 The `/setup` page also walks through creating the D1 database from a browser.
 
@@ -348,7 +337,7 @@ Whether the deployed secret was ever rotated cannot be established from this
 repository. Treat that value as compromised until rotated by hand:
 
 ```bash
-wrangler secret put BETTER_AUTH_SECRET --env production   # apps/dev-auth
+pnpm cf:auth secret put BETTER_AUTH_SECRET
 ```
 
 Rotating it invalidates the encrypted private keys in the `jwks` table, so clear

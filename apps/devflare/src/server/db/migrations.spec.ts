@@ -247,39 +247,33 @@ describe('0007_discovery_identity_domains.sql', () => {
       .all(userId)
       .map((row) => ({ ...row }));
 
-  it('keeps what a user had edited and removed, and makes the rest editable', () => {
+  it('keeps every group as its owner left it, with no domains yet', () => {
+    const db = before();
+    const edit = db.prepare(
+      'INSERT INTO discovery_identity (userId, slug, name, aliases, removed, updatedAt) VALUES (?, ?, ?, ?, ?, ?)',
+    );
+    edit.run('ada', 'blog', 'My Blog', '["mine"]', 0, 'now');
+    edit.run('ada', 'shop', 'Shop', '[]', 1, 'now');
+
+    applyMigration(db, FILE);
+
+    expect(identities(db, 'ada')).toEqual([
+      {
+        slug: 'blog',
+        name: 'My Blog',
+        aliases: '["mine"]',
+        domains: '[]',
+        removed: 0,
+      },
+      { slug: 'shop', name: 'Shop', aliases: '[]', domains: '[]', removed: 1 },
+    ]);
+  });
+
+  it('adds no group to anybody', () => {
     const db = before();
     db.prepare(
       'INSERT INTO app_user (id, email, name, createdAt, updatedAt) VALUES (?, ?, ?, ?, ?)',
     ).run('ada', 'ada@example.com', 'Ada', 'now', 'now');
-    const edit = db.prepare(
-      'INSERT INTO discovery_identity (userId, slug, name, aliases, removed, updatedAt) VALUES (?, ?, ?, ?, ?, ?)',
-    );
-    edit.run('ada', 'ally', 'My Ally', '["mine"]', 0, 'now');
-    edit.run('ada', 'etym', 'Etym', '[]', 1, 'now');
-    edit.run('ada', 'own-group', 'Own', '["x-y-z"]', 0, 'now');
-
-    applyMigration(db, FILE);
-
-    const rows = identities(db, 'ada');
-    expect(rows).toHaveLength(13);
-    const find = (slug: string) => rows.find((row) => row['slug'] === slug);
-    expect(find('ally')).toMatchObject({
-      name: 'My Ally',
-      aliases: '["mine"]',
-      domains: '["ally.andersseen.dev"]',
-      removed: 0,
-    });
-    expect(find('etym')).toMatchObject({ removed: 1 });
-    expect(find('own-group')).toMatchObject({ name: 'Own', domains: '[]' });
-    expect(find('duplex')).toMatchObject({
-      aliases: '["duplex-web", "duplex-worker"]',
-      removed: 0,
-    });
-  });
-
-  it('adds nothing to a new installation', () => {
-    const db = before();
     applyMigration(db, FILE);
     expect(
       db.prepare('SELECT slug FROM discovery_identity').all(),

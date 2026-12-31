@@ -69,7 +69,7 @@ describe('same-origin check', () => {
     'refuses $method $path from another origin',
     async ({ method, path }) => {
       const foreign = await send(method, path, {
-        origin: 'https://evil.andersseen.dev',
+        origin: 'https://evil.example.com',
       });
       expect(foreign.status).toBe(403);
       expect(await foreign.text()).not.toContain('reached');

@@ -57,9 +57,8 @@ export default defineConfig(() => {
           },
           // Deliberately NOT using `cloudflare.deployConfig`. That makes Nitro
           // emit a merged wrangler.json plus a .wrangler/deploy/config.json
-          // redirect, and wrangler rejects redirected configs that declare
-          // environments ("Redirected configurations cannot include
-          // environments") — which we need for [env.production].
+          // redirect, which would win over wrangler.deploy.json, the generated
+          // file with the deployment's real domains and ids.
           //
           // Instead apps/devflare/wrangler.toml owns `main` and `[assets]`
           // directly. Node compat still switches on, because Nitro reads

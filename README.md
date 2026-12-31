@@ -196,13 +196,12 @@ Everything runs from the repo root — the Cloudflare scripts wrap
 | `pnpm check`            | format → lint → typecheck → test → build                                        |
 | `pnpm build`            | Build DevFlare, DevTools and DevRadar (`build:app`/`build:tools`/`build:radar`) |
 | `pnpm db:migrate:local` | Apply D1 migrations locally                                                     |
-| `pnpm db:migrate`       | Apply D1 migrations to production                                               |
-| `pnpm deploy:dry`       | Build and validate DevAuth + DevFlare, ship nothing                             |
-| `pnpm deploy:all`       | Deploy DevAuth, then DevFlare                                                   |
+| `pnpm deploy:dry`       | Build and validate every configured app, ship nothing                           |
+| `pnpm deploy:all`       | Deploy DevAuth, then the rest                                                   |
 | `pnpm cf:tail:app`      | Live DevFlare production logs                                                   |
-| `pnpm cf:app <args>`    | Escape hatch → `wrangler --cwd apps/devflare`                                   |
-| `pnpm cf:tools <args>`  | Escape hatch → `wrangler --cwd apps/devtools`                                   |
-| `pnpm cf:radar <args>`  | Escape hatch → `wrangler --cwd apps/dev-radar`                                  |
+| `pnpm cf:app <args>`    | Any Wrangler command on the deployed DevFlare                                   |
+| `pnpm cf:tools <args>`  | The same for DevTools                                                           |
+| `pnpm cf:radar <args>`  | The same for DevRadar                                                           |
 
 Run `pnpm check` before opening a PR — CI runs the same gates plus E2E.
 

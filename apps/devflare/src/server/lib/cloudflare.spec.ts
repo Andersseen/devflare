@@ -350,13 +350,13 @@ describe('listWorkersDevDomains', () => {
 
   it('returns a workers.dev hostname only for scripts enabled by Cloudflare', async () => {
     const fetchMock = stubFetch(
-      ok({ subdomain: 'andriipap01' }),
+      ok({ subdomain: 'my-account' }),
       ok({ enabled: true, previews_enabled: true }),
       ok({ enabled: false, previews_enabled: false }),
     );
 
     await expect(listWorkersDevDomains(CONFIG, SCRIPTS)).resolves.toEqual(
-      new Map([['cv-builder', 'cv-builder.andriipap01.workers.dev']]),
+      new Map([['cv-builder', 'cv-builder.my-account.workers.dev']]),
     );
 
     expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
@@ -368,7 +368,7 @@ describe('listWorkersDevDomains', () => {
 
   it('keeps listing when a script subdomain cannot be read', async () => {
     stubFetch(
-      ok({ subdomain: 'andriipap01' }),
+      ok({ subdomain: 'my-account' }),
       new Response(JSON.stringify({ success: false, errors: [] }), {
         status: 404,
       }),
@@ -376,7 +376,7 @@ describe('listWorkersDevDomains', () => {
     );
 
     await expect(listWorkersDevDomains(CONFIG, SCRIPTS)).resolves.toEqual(
-      new Map([['buck-auth', 'buck-auth.andriipap01.workers.dev']]),
+      new Map([['buck-auth', 'buck-auth.my-account.workers.dev']]),
     );
   });
 });

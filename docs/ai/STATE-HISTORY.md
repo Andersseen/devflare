@@ -90,7 +90,7 @@ production` now reports `CLOUDFLARE_API_TOKEN`, `DEV_AUTH_ADMIN_TOKEN` and
 
 STATE's own "Next steps" from 2026-08-09 said the migrated provider had never
 been walked through a browser. It hadn't — and the first real attempt (by the
-owner, against `auth-devflare.andersseen.dev`) surfaced a genuine bug that made
+owner, against `auth.example.com`) surfaced a genuine bug that made
 **both** GitHub sign-in and email/password sign-in look completely dead in
 production, plus a separate local-only "GitHub gives an error" report and a
 request to stop DevFlare's dashboard from rendering while signed out.
@@ -145,7 +145,7 @@ request to stop DevFlare's dashboard from rendering while signed out.
 ### The real production root cause: `devflare` was never a registered client
 
 The script-ordering fix above did **not** actually fix production sign-in —
-after it shipped, a real browser attempt against `auth-devflare.andersseen.dev`
+after it shipped, a real browser attempt against `auth.example.com`
 still dead-ended (GitHub sign-in landed back on dev-auth's own `/` page
 instead of DevFlare; email sign-in bounced back to `/login`). The first theory
 here — "probably a stale tab replaying a cached `?error=invalid_client`" —
@@ -435,18 +435,18 @@ http://localhost:4200/` renders the literal `<dev-auth-user-button>` tag
 The app and the auth service each run as a Cloudflare Worker, deployed from
 `main` by `.github/workflows/deploy.yml`.
 
-**Provisioned 2026-07-28** (account `c32a93ee83fe9b5d53c63fcc73b90bb9`):
+**Provisioned 2026-07-28** (account `0123456789abcdef0123456789abcdef`):
 
 | Resource | Name                  | ID                                     |
 | -------- | --------------------- | -------------------------------------- |
-| D1       | `devflare-db`         | `399d5c02-d2b0-4537-9899-b28771b2c645` |
-| D1       | `dev-auth-db-prod`    | `6028a3b7-c545-46fb-aba2-b8b444d2dce0` |
-| D1       | `dev-auth-db-staging` | `fccd953b-0780-40d5-80b1-e9444c01cfe7` |
+| D1       | `devflare-db`         | `00000000-0000-0000-0000-000000000000` |
+| D1       | `dev-auth-db-prod`    | `00000000-0000-0000-0000-000000000000` |
+| D1       | `dev-auth-db-staging` | `00000000-0000-0000-0000-000000000000` |
 
 Migrations are already applied to all three D1 databases (remote).
 
-Target domains: app `devflare.andersseen.dev`, auth
-`auth-devflare.andersseen.dev`. They no longer need a shared parent domain: the
+Target domains: app `devflare.example.com`, auth
+`auth.example.com`. They no longer need a shared parent domain: the
 apps authenticate over OAuth and hold their own sessions, so no cookie is shared.
 
 Key decisions and the traps behind them:
@@ -732,7 +732,7 @@ failure only appears when the app is actually run. Hence`project-rows.ts`.
    Confirm migration `0006` (spec 011) actually reached remote D1, since
    that was still unconfirmed as of the last write-up that checked.
 1. **Connect Cloudflare in production.** Everything else is in place: the
-   OAuth client exists (`5246101a…`, both redirect URIs registered), the
+   OAuth client exists (`…`, both redirect URIs registered), the
    client id is in `[env.production.vars]`, and production runs the current
    code. Only the Worker secrets are missing — `wrangler secret put` is the
    one step an agent cannot take here (the permission classifier refuses it),
@@ -843,7 +843,7 @@ failure only appears when the app is actually run. Hence`project-rows.ts`.
 
 - **2026-10-13 — Expanded DevRadar's GitHub repository access.** Reused the
   existing GitHub tab, passed sudo verification, changed the
-  `andersseen-devradar` installation from one selected repository to **All
+  `your-devradar` installation from one selected repository to **All
   repositories**, and saved it. DevRadar's live manual sync then showed 88
   repositories, 1 open PR, and no failing or running CI. The App remains
   read-only.
@@ -871,7 +871,7 @@ failure only appears when the app is actually run. Hence`project-rows.ts`.
 
 - **2026-10-12 — Fixed DevRadar production access policy.** The live browser
   flow authenticated successfully, then rendered the expected no-access page
-  for `andriipap01@gmail.com`. Production `wrangler.toml` still had an empty
+  for `you@example.com`. Production `wrangler.toml` still had an empty
   `DEVRADAR_ALLOWED_USERS`, whose documented fail-closed behavior permits
   nobody. Added the owner's email to the production allowlist on branch
   `feature/devflare-project-grouping`; deployment is still required before the
@@ -892,7 +892,7 @@ failure only appears when the app is actually run. Hence`project-rows.ts`.
 
 - **2026-10-12 — Corrected DevFlare project grouping and public URLs.** Added
   explicit `Duplex` aliases for `duplex-web` and `duplex-worker`, so they form
-  one discovered project, and recorded the verified `https://ally.andersseen.dev`
+  one discovered project, and recorded the verified `https://ally.example.com`
   domain for `Ally`, whose live resource is currently a Worker not reporting a
   domain through the Cloudflare API. Added focused grouping/URL tests. Prettier,
   direct ESLint and the DevFlare app TypeScript check pass; Nx lint/test commands
@@ -900,7 +900,7 @@ failure only appears when the app is actually run. Hence`project-rows.ts`.
   could not resolve the `@org/core` alias outside the Nx/Vite executor.
 
 - **2026-10-12 — Diagnosed DevRadar production sign-in failure.** A live
-  request to `https://devradar.andersseen.dev/api/auth/login` sends the correct
+  request to `https://devradar.example.com/api/auth/login` sends the correct
   `client_id=dev-radar` and exact production callback to DevAuth, but DevAuth
   immediately redirects to `/login?error=invalid_client&error_description=client_id+is+required`.
   This is the provider's misleading response when the configured confidential

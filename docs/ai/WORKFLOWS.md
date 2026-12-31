@@ -72,47 +72,39 @@ Every app that has data uses its own Cloudflare D1. Locally that is wrangler's m
 `apps/<app>/.wrangler/state` — there is no SQLite file to delete any more.
 
 ```bash
-pnpm db:migrate:local    # apply migrations to both local D1s
-pnpm db:migrate          # both, production, remote
+pnpm db:migrate:local    # apply migrations to every local D1
+pnpm db:migrate:app      # one deployed database (also :auth, :tools, :radar)
 ```
 
 - **App DB** (`devflare-db`): migrations in
   `apps/devflare/src/server/db/migrations/`.
 - **Auth DB** (`dev-auth-db*`): migrations in `apps/dev-auth/src/db/migrations/`.
-- **DevTools DB** (`devtools-db`): migrations in
-  `apps/devtools/src/server/db/migrations/`. `pnpm db:migrate:tools:local`
-  locally; `pnpm db:migrate:tools` is production and deliberately **not** part
-  of `db:migrate` until DevTools is deployed.
-- **DevRadar DB** (`dev-radar-db`): migrations in
-  `apps/dev-radar/src/server/db/migrations/`. `pnpm db:migrate:radar:local`
-  locally (part of `db:migrate:local`); `pnpm db:migrate:radar` is production
-  and likewise **not** part of `db:migrate` until DevRadar is deployed.
+- **DevTools DB** (`devtools-db`): `apps/devtools/src/server/db/migrations/`.
+- **DevRadar DB** (`dev-radar-db`): `apps/dev-radar/src/server/db/migrations/`.
 
-Migration commands take the **binding** (`DB`), not a database name — under
-`--env production` the bound database is `dev-auth-db-prod`, so a bare
-`dev-auth-db` will not resolve.
+Migration commands take the **binding** (`DB`), not a database name: the name is
+each deployment's choice.
 
 ## Deploy
 
-Everything is on Cloudflare Workers: the app at `devflare.andersseen.dev`, the
-auth service at `auth-devflare.andersseen.dev`. Push to `main` triggers
-`.github/workflows/deploy.yml`.
-
-All scripts run **from the repo root** (they wrap `wrangler --cwd`, so no `cd`):
+Pushing to `main` runs `.github/workflows/deploy.yml`, which deploys the apps in
+the `DEPLOY_CONFIG` secret. By hand, from the repo root:
 
 ```bash
-pnpm deploy:dry       # build + validate both workers, ships nothing
-pnpm deploy:all       # auth then app, each migrating its D1 first
-pnpm deploy:auth      # just the auth worker
-pnpm deploy:app       # build:prod + migrate + deploy the app worker
-pnpm deploy:staging   # auth service only — the app has no staging env
+pnpm deploy:configure # deploy/config.json → apps/*/wrangler.deploy.json
+pnpm deploy:dry       # build + validate every configured app, ships nothing
+pnpm deploy:all       # auth first; each app: build, migrate, deploy
+pnpm deploy:tools     # one app (also :auth, :app, :radar)
+pnpm deploy:staging   # deploy/config.staging.json
 pnpm cf:tail:app      # live logs
 ```
 
-`deploy:app` builds first on purpose: `apps/devflare/wrangler.toml` points
-`main` and `[assets]` at `dist/`, so deploying without a fresh build ships stale
-output. Full production setup (resources, secrets, domains): see
-[/DEPLOY.md](../../DEPLOY.md).
+`cf:*` commands always mean the **deployed** app (`wrangler.deploy.json`). For
+local D1 or a local Worker call `pnpm exec wrangler --cwd apps/<app> …`.
+
+**Nothing personal goes in the repository**: no domain, id or email of a real
+deployment, not even in a comment or a test. Use `example.com`.
+`scripts/no-personal-data.test.mjs` fails otherwise. Setup: [/DEPLOY.md](../../DEPLOY.md).
 
 ## Agent tooling (Agentyx)
 

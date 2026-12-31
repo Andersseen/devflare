@@ -326,8 +326,8 @@ describe('discovered projects (heuristic, unsaved)', () => {
     const { discovered } = build({ workers: [worker('ally-audit-worker')] });
 
     expect(discovered.find((view) => view.slug === 'ally')).toMatchObject({
-      url: 'https://ally.andersseen.dev',
-      groupUrls: ['https://ally.andersseen.dev'],
+      url: 'https://ally.example.com',
+      groupUrls: ['https://ally.example.com'],
       workers: [{ name: 'ally-audit-worker' }],
     });
   });
@@ -355,22 +355,22 @@ describe('discovered projects (heuristic, unsaved)', () => {
   it('drops a route-only placeholder once a saved project represents it', () => {
     const { discovered, projects } = build({ saved: [saved('v', 'Volt UI')] });
     expect(discovered.some((view) => view.slug === 'volt-ui')).toBe(false);
-    expect(projects[0].groupUrls).toEqual(['https://volt-ui.andersseen.dev']);
+    expect(projects[0].groupUrls).toEqual(['https://volt-ui.example.com']);
   });
 
-  it('integrates the andersseen.dev Pages project under Andersseen Dev', () => {
+  it('integrates the example.com Pages project under Andersseen Dev', () => {
     const { discovered } = build({
       pages: [
         {
           ...pages('my-blog'),
-          domains: ['my-blog-6vo.pages.dev', 'andersseen.dev'],
+          domains: ['my-blog-6vo.pages.dev', 'example.com'],
         },
       ],
     });
     expect(
       discovered.find((view) => view.slug === 'andersseen-dev'),
     ).toMatchObject({
-      url: 'https://andersseen.dev',
+      url: 'https://example.com',
       pages: [{ name: 'my-blog' }],
     });
   });
@@ -432,14 +432,14 @@ describe('resource URLs', () => {
   it('prefers a Pages custom domain but retains the Pages fallback', () => {
     const project = {
       ...pages('my-blog'),
-      domains: ['my-blog.pages.dev', 'andersseen.dev'],
+      domains: ['my-blog.pages.dev', 'example.com'],
     };
 
     expect(resourceUrls(project, null)).toEqual([
-      'https://andersseen.dev',
+      'https://example.com',
       'https://my-blog.pages.dev',
     ]);
-    expect(resourceUrl(project, null)).toBe('https://andersseen.dev');
+    expect(resourceUrl(project, null)).toBe('https://example.com');
   });
 
   it('removes repeated domains and preserves a default-only Pages URL', () => {

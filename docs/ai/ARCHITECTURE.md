@@ -400,26 +400,26 @@ Spec: [021](../specs/021-dev-radar-foundation.md). Operator docs:
   `renderLayout({ title, body: renderBody({}) })`. **Never hand-edit `.flow.js`.**
   Compilation goes through `@flowview/compiler` (the WASM compiler on npm), so
   it works from a plain `pnpm install` — no Rust toolchain anywhere.
-- **Config**: `wrangler.toml` — D1 + KV bindings, `[env.staging]` and
-  `[env.production]` blocks (production/staging D1/KV IDs are placeholders until
-  filled in).
+- **Config**: `wrangler.toml` holds local development and what every deployment
+  shares. Domains, ids and people come from `deploy/config.json` (ignored);
+  `scripts/deploy-config.mjs` merges both into `apps/*/wrangler.deploy.json`.
 
 ## Cross-cutting
 
 - **Env vars**: root `.env` (from `.env.sample`) for the app;
   `apps/dev-auth/.dev.vars` for Worker secrets in local dev; `wrangler secret put`
   in prod. Key vars: `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `DEV_AUTH_URL`,
-  `DEV_AUTH_CORS_ORIGINS`, `COOKIE_DOMAIN`, `ENVIRONMENT`.
+  `DEV_AUTH_CORS_ORIGINS`, `ENVIRONMENT`.
 - **CI/CD**: `.github/workflows/ci.yml` (checks), `staging.yml`, `deploy.yml`
   (push to `main` deploys). Husky pre-commit runs lint-staged
   (Prettier + ESLint on staged files).
 - **Testing**: Vitest (jsdom) with colocated `*.spec.ts`; Playwright in
   `apps/devflare-e2e`, `apps/devtools-e2e`, `apps/dev-radar-e2e` and
   `apps/dev-auth/e2e`.
-- **Deploy targets**: dev-auth → Cloudflare Worker (`auth-devflare.andersseen.dev`);
-  devflare → Cloudflare Worker + Static Assets (`devflare.andersseen.dev`);
-  devtools → Cloudflare Worker + Static Assets (`devtools.andersseen.dev`, short
-  links on `go.andersseen.dev`); dev-radar → Cloudflare Worker + Static Assets +
-  Cron Triggers (`devradar.andersseen.dev`). `deploy.yml` ships all four on every
-  push to `main`.
+- **Deploy targets**: dev-auth → Cloudflare Worker (`auth.example.com`);
+  devflare → Cloudflare Worker + Static Assets (`devflare.example.com`);
+  devtools → Cloudflare Worker + Static Assets (`devtools.example.com`, short
+  links on `go.example.com`); dev-radar → Cloudflare Worker + Static Assets +
+  Cron Triggers (`devradar.example.com`). `deploy.yml` ships the ones in the
+  `DEPLOY_CONFIG` secret on every push to `main`, and nothing without it.
   Full guide: [/DEPLOY.md](../../DEPLOY.md).

@@ -30,15 +30,15 @@ before trusting this section; it has drifted before.
 
 ## Where things run
 
-| App                | Production                     | Local   |
-| ------------------ | ------------------------------ | ------- |
-| DevFlare           | `devflare.andersseen.dev`      | `:4200` |
-| DevTools           | `devtools.andersseen.dev`      | `:4300` |
-| DevRadar           | `devradar.andersseen.dev`      | `:4400` |
-| DevAuth            | `auth-devflare.andersseen.dev` | `:8787` |
-| Cloudflare Connect | not deployed, placeholder      |         |
+| App                | Production                | Local   |
+| ------------------ | ------------------------- | ------- |
+| DevFlare           | `devflare.example.com`    | `:4200` |
+| DevTools           | `devtools.example.com`    | `:4300` |
+| DevRadar           | `devradar.example.com`    | `:4400` |
+| DevAuth            | `auth.example.com`        | `:8787` |
+| Cloudflare Connect | not deployed, placeholder |         |
 
-Short links are served from `go.andersseen.dev` by DevTools. Only DevAuth has a
+Short links are served from `go.example.com` by DevTools. Only DevAuth has a
 staging environment.
 
 ## What works today
@@ -61,9 +61,12 @@ staging environment.
 
 - **DevTools sign-in fails in production** with `invalid_client`: the `devtools`
   client is not registered in DevAuth. `node scripts/check-login.mjs
-https://devtools.andersseen.dev` proves it (PR #56). Owner step.
+https://devtools.example.com` proves it (PR #56). Owner step.
 - `DEVTOOLS_ALLOWED_USERS` is empty in production, so nobody can use the
-  connected tools until it holds the owner's DevAuth user id.
+  connected tools until `allowedUsers` in the owner's deployment configuration
+  holds their DevAuth user id.
+- `deploy.yml` deploys nothing until the `production` environment has a
+  `DEPLOY_CONFIG` secret. Add it before merging the change that introduced it.
 - GitHub does not sign webhooks for DevRadar until the App has the webhook
   secret; until then only **Sync now** and the 6-hourly reconcile update it.
 - No transactional email, so `requireEmailVerification` and `sendOnSignUp` are
@@ -95,8 +98,8 @@ https://devtools.andersseen.dev` proves it (PR #56). Owner step.
 
 ## Next steps
 
-1. Owner: register the `devtools` client, set `DEVTOOLS_ALLOWED_USERS` as a
-   secret, and enter the webhook secret in the GitHub App.
+1. Owner: register the `devtools` client, add the `DEPLOY_CONFIG` secrets (with
+   `allowedUsers` filled in), and enter the webhook secret in the GitHub App.
 2. Owner: approve merging the audit pull requests.
 3. Make the repository deployable by anyone (second audit prompt), then the
    visual and usability pass (third).
@@ -105,6 +108,9 @@ https://devtools.andersseen.dev` proves it (PR #56). Owner step.
 
 ## Session log
 
+- **2026-12-31** — Personal configuration left the repository:
+  `deploy/config.json` (ignored) → `pnpm deploy:configure` → one Wrangler file
+  per app. `scripts/no-personal-data.test.mjs` keeps it out.
 - **2026-12-31** — Audit phases 1 to 8, one pull request each. This file was
   rewritten and its history moved to `STATE-HISTORY.md`.
 - **2026-10-14** — DevRadar 0.2.0: automations and Prompt Inbox (spec 023).

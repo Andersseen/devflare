@@ -113,7 +113,7 @@ describe('dev-auth Hono app', () => {
       const html = await response.text();
 
       expect(response.status).toBe(200);
-      expect(html).not.toContain('devflare.andersseen.dev');
+      expect(html).not.toContain('devflare.example.com');
       expect(html).not.toContain('data-app-url');
     });
 

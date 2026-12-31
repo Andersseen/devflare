@@ -43,8 +43,7 @@ const { seal } = await import('./secret-box');
 
 const KEY = 'dGVzdC1rZXktdGVzdC1rZXktdGVzdC1rZXktMTIzNA==';
 const OTHER_KEY = 'b3RoZXIta2V5LW90aGVyLWtleS1vdGhlci1rZXktMDA=';
-const REDIRECT =
-  'https://devflare.andersseen.dev/api/v1/cloud/connect/callback';
+const REDIRECT = 'https://devflare.example.com/api/v1/cloud/connect/callback';
 
 function context(env: Record<string, string | undefined>) {
   return { cloudflare: { env } };

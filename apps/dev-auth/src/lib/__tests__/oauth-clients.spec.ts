@@ -6,7 +6,7 @@ const DEVFLARE = {
   clientId: 'devflare',
   name: 'DevFlare',
   type: 'web',
-  redirectURIs: ['https://devflare.andersseen.dev/api/auth/callback'],
+  redirectURIs: ['https://devflare.example.com/api/auth/callback'],
 };
 
 const IMAGINARYX = {
@@ -42,7 +42,7 @@ describe('parseOAuthClients', () => {
       disabled: false,
       skipConsent: true,
       requirePKCE: true,
-      redirectUris: ['https://devflare.andersseen.dev/api/auth/callback'],
+      redirectUris: ['https://devflare.example.com/api/auth/callback'],
     });
   });
 
@@ -145,7 +145,7 @@ describe('parseOAuthClients', () => {
   it('rejects http redirect URIs outside loopback', async () => {
     const { clients, errors } = await parseOAuthClients(
       JSON.stringify([
-        { ...DEVFLARE, redirectURIs: ['http://devflare.andersseen.dev/cb'] },
+        { ...DEVFLARE, redirectURIs: ['http://devflare.example.com/cb'] },
       ]),
       secrets,
     );
@@ -171,9 +171,9 @@ describe('parseOAuthClients', () => {
 
   it.each([
     ['a relative path', '/api/auth/callback'],
-    ['a wildcard', 'https://*.andersseen.dev/cb'],
-    ['a fragment', 'https://devflare.andersseen.dev/cb#x'],
-    ['embedded credentials', 'https://user:pass@devflare.andersseen.dev/cb'],
+    ['a wildcard', 'https://*.example.com/cb'],
+    ['a fragment', 'https://devflare.example.com/cb#x'],
+    ['embedded credentials', 'https://user:pass@devflare.example.com/cb'],
   ])('rejects %s as a redirect URI', async (_label, uri) => {
     const { clients, errors } = await parseOAuthClients(
       JSON.stringify([{ ...DEVFLARE, redirectURIs: [uri] }]),
@@ -292,7 +292,7 @@ describe('parseOAuthClients', () => {
           {
             ...DEVFLARE,
             enableEndSession: true,
-            postLogoutRedirectURIs: ['http://devflare.andersseen.dev/bye'],
+            postLogoutRedirectURIs: ['http://devflare.example.com/bye'],
           },
         ]),
         secrets,
@@ -308,7 +308,7 @@ describe('parseOAuthClients', () => {
           {
             ...DEVFLARE,
             enableEndSession: true,
-            postLogoutRedirectURIs: ['https://devflare.andersseen.dev/bye'],
+            postLogoutRedirectURIs: ['https://devflare.example.com/bye'],
           },
         ]),
         secrets,
@@ -317,7 +317,7 @@ describe('parseOAuthClients', () => {
       expect(errors).toEqual([]);
       expect(clients[0].enableEndSession).toBe(true);
       expect(clients[0].postLogoutRedirectUris).toEqual([
-        'https://devflare.andersseen.dev/bye',
+        'https://devflare.example.com/bye',
       ]);
     });
   });
@@ -330,8 +330,8 @@ describe('clientOrigins', () => {
         {
           ...DEVFLARE,
           redirectURIs: [
-            'https://devflare.andersseen.dev/api/auth/callback',
-            'https://devflare.andersseen.dev/other',
+            'https://devflare.example.com/api/auth/callback',
+            'https://devflare.example.com/other',
           ],
         },
         IMAGINARYX,
@@ -340,7 +340,7 @@ describe('clientOrigins', () => {
     );
 
     expect(clientOrigins(clients)).toEqual([
-      'https://devflare.andersseen.dev',
+      'https://devflare.example.com',
       'https://imaginaryx.example.com',
     ]);
   });

@@ -34,7 +34,7 @@ const INVENTORY = {
     {
       name: 'ally-web',
       subdomain: 'ally-web.pages.dev',
-      domains: ['ally.andersseen.dev'],
+      domains: ['ally.example.com'],
       productionBranch: 'main',
       createdOn: NOW,
       repo: null,

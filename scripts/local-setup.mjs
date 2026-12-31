@@ -172,8 +172,8 @@ const authAnswers = () =>
 async function withDevAuth(work) {
   if (await authAnswers()) return work();
 
-  const child = spawn('pnpm', ['cf:auth', 'dev', '--local'], {
-    cwd: ROOT,
+  const child = spawn('pnpm', ['exec', 'wrangler', 'dev', '--local'], {
+    cwd: join(ROOT, 'apps/dev-auth'),
     // Its own process group: wrangler starts workerd, and both have to stop.
     detached: true,
     stdio: ['ignore', 'pipe', 'pipe'],
