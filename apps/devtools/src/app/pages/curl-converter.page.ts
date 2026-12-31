@@ -1,3 +1,4 @@
+import type { RouteMeta } from '@analogjs/router';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { LucideAngularModule } from 'lucide-angular';
@@ -6,6 +7,7 @@ import {
   VoltCardContent,
   VoltTabs,
   VoltTabsList,
+  VoltTabsContent,
   VoltTabsTrigger,
 } from '@voltui/components';
 import { CopyButtonComponent } from '../components/copy-button.component';
@@ -28,6 +30,10 @@ const PLACEHOLDERS: Record<Direction, string> = {
 });`,
 };
 
+export const routeMeta: RouteMeta = {
+  title: 'cURL ↔ Fetch · DevTools',
+};
+
 @Component({
   selector: 'app-curl-converter-page',
   imports: [
@@ -37,6 +43,7 @@ const PLACEHOLDERS: Record<Direction, string> = {
     VoltCardContent,
     VoltTabs,
     VoltTabsList,
+    VoltTabsContent,
     VoltTabsTrigger,
     CopyButtonComponent,
     SecretNoticeComponent,
@@ -64,78 +71,89 @@ const PLACEHOLDERS: Record<Direction, string> = {
             >Fetch → cURL</volt-tabs-trigger
           >
         </volt-tabs-list>
-      </volt-tabs>
+        <volt-tabs-content [value]="direction()">
+          <div class="grid grid-cols-1 gap-6 xl:grid-cols-2">
+            <volt-card>
+              <volt-card-content class="space-y-3">
+                <label for="source" class="text-sm font-medium">
+                  {{
+                    direction() === 'curl-to-fetch'
+                      ? 'curl command'
+                      : 'fetch() call'
+                  }}
+                </label>
+                <textarea
+                  id="source"
+                  rows="14"
+                  spellcheck="false"
+                  autocomplete="off"
+                  autocapitalize="off"
+                  class="w-full rounded-md border border-border bg-background p-3 font-mono text-xs"
+                  [placeholder]="placeholder()"
+                  [ngModel]="source()"
+                  (ngModelChange)="source.set($event)"
+                ></textarea>
+                <app-secret-notice [text]="source()" />
+              </volt-card-content>
+            </volt-card>
 
-      <div class="grid grid-cols-1 gap-6 xl:grid-cols-2">
-        <volt-card>
-          <volt-card-content class="space-y-3">
-            <label for="source" class="text-sm font-medium">
-              {{
-                direction() === 'curl-to-fetch'
-                  ? 'curl command'
-                  : 'fetch() call'
-              }}
-            </label>
-            <textarea
-              id="source"
-              rows="14"
-              spellcheck="false"
-              autocomplete="off"
-              autocapitalize="off"
-              class="w-full rounded-md border border-border bg-background p-3 font-mono text-xs"
-              [placeholder]="placeholder()"
-              [ngModel]="source()"
-              (ngModelChange)="source.set($event)"
-            ></textarea>
-            <app-secret-notice [text]="source()" />
-          </volt-card-content>
-        </volt-card>
-
-        <volt-card>
-          <volt-card-content class="space-y-3">
-            <div class="flex items-center justify-between">
-              <span class="text-sm font-medium">
-                {{ direction() === 'curl-to-fetch' ? 'fetch()' : 'curl' }}
-              </span>
-              <app-copy-button [value]="result()?.conversion?.output ?? ''" />
-            </div>
-            @if (result(); as r) {
-              @if (r.error) {
-                <p class="text-sm text-red-600" role="alert">{{ r.error }}</p>
-              } @else if (r.conversion; as conversion) {
-                <pre
-                  data-testid="conversion-output"
-                  class="overflow-x-auto whitespace-pre-wrap break-all rounded-md bg-muted/50 p-3 font-mono text-xs"
-                  >{{ conversion.output }}</pre
-                >
-                @if (conversion.warnings.length > 0) {
-                  <ul class="space-y-1 text-sm">
-                    @for (warning of conversion.warnings; track $index) {
-                      <li class="flex gap-2 text-amber-700 dark:text-amber-400">
-                        <lucide-icon
-                          name="triangle-alert"
-                          class="mt-0.5 h-4 w-4 shrink-0"
-                        />
-                        {{ warning }}
-                      </li>
+            <volt-card>
+              <volt-card-content class="space-y-3">
+                <div class="flex items-center justify-between">
+                  <span class="text-sm font-medium">
+                    {{ direction() === 'curl-to-fetch' ? 'fetch()' : 'curl' }}
+                  </span>
+                  <app-copy-button
+                    [value]="result()?.conversion?.output ?? ''"
+                  />
+                </div>
+                @if (result(); as r) {
+                  @if (r.error) {
+                    <p
+                      class="text-sm text-red-700 dark:text-red-400"
+                      role="alert"
+                    >
+                      {{ r.error }}
+                    </p>
+                  } @else if (r.conversion; as conversion) {
+                    <pre
+                      tabindex="0"
+                      data-testid="conversion-output"
+                      class="overflow-x-auto whitespace-pre-wrap break-all rounded-md bg-muted/50 p-3 font-mono text-xs"
+                      >{{ conversion.output }}</pre
+                    >
+                    @if (conversion.warnings.length > 0) {
+                      <ul class="space-y-1 text-sm">
+                        @for (warning of conversion.warnings; track $index) {
+                          <li
+                            class="flex gap-2 text-amber-700 dark:text-amber-400"
+                          >
+                            <lucide-icon
+                              name="triangle-alert"
+                              class="mt-0.5 h-4 w-4 shrink-0"
+                            />
+                            {{ warning }}
+                          </li>
+                        }
+                      </ul>
                     }
-                  </ul>
+                  }
+                } @else {
+                  <p class="text-sm text-muted-foreground">
+                    Paste something on the left.
+                  </p>
                 }
-              }
-            } @else {
-              <p class="text-sm text-muted-foreground">
-                Paste something on the left.
-              </p>
-            }
-            @if (direction() === 'curl-to-fetch') {
-              <p class="text-xs text-muted-foreground">
-                Note: fetch follows redirects by default; curl only does with
-                -L.
-              </p>
-            }
-          </volt-card-content>
-        </volt-card>
-      </div>
+                @if (direction() === 'curl-to-fetch') {
+                  <p class="text-xs text-muted-foreground">
+                    Note: fetch follows redirects by default; curl only does
+                    with -L.
+                  </p>
+                }
+              </volt-card-content>
+            </volt-card>
+          </div>
+        </volt-tabs-content>
+      </volt-tabs>
     </div>
   `,
 })

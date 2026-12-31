@@ -20,6 +20,8 @@ export interface DevToolsEnv {
   DEV_AUTH_REDIRECT_URI?: string;
   DEVTOOLS_ALLOWED_USERS?: string;
   SHORT_LINK_BASE_URL?: string;
+  /** "true" in a deployment without DevAuth: no accounts, no database. */
+  LOCAL_ONLY?: string;
   AUTH_RATE_LIMITER?: RateLimitBinding;
   MUTATION_RATE_LIMITER?: RateLimitBinding;
   INSPECT_RATE_LIMITER?: RateLimitBinding;

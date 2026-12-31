@@ -116,9 +116,8 @@ cron */5 + post-webhook ─▶ claim ─▶ gate on D1 runs of THAT SHA ─▶ G
 ### Scheduled processor
 
 `radar:automation` (`src/server/tasks/radar/automation.ts`) runs on cron
-`*/5 * * * *` (declared in `wrangler.toml`, both top level and
-`[env.production.triggers]`, and in `scheduledTasks` in `vite.config.ts` — the
-three must stay in sync). Each tick: recover dead leases → expire stale waits →
+`*/5 * * * *` (declared in `wrangler.toml` and in `scheduledTasks` in
+`vite.config.ts` — the two must stay in sync). Each tick: recover dead leases → expire stale waits →
 claim at most **3** due runs → advance each → prune finished runs (30 days) and
 prompts (100 per user). After a `push`/`workflow_run` webhook the same processor
 is nudged through `waitUntil`, never inside the response; the cron guarantees
@@ -259,8 +258,10 @@ DevRadar ──► DevAuth          sign-in only (separate OAuth client)
   events** (it is not news, and must not trigger future automation).
 - **Sync** (`src/server/lib/sync`): bounded by a per-run request budget
   (`GITHUB_SYNC_REQUEST_BUDGET`, default 45 to fit Workers' free-plan
-  subrequest cap), concurrency 3, least-recently-synced first (so a small budget
-  still rotates through every repository), an installation lease against
+  subrequest cap), concurrency 3, three followed repositories for every other one,
+  least-recently-synced first in each half (so a small budget still reaches
+  every repository). It takes GitHub's current head even when that is an older
+  commit (a force-push), while a late webhook never moves a head back, an installation lease against
   overlapping runs, pagination via `Link` headers, retry of 5xx, and graceful
   stop on rate limits (recorded on the installation, data left intact).
 - **No Octokit.** The surface is a handful of read-only GETs plus the App-token
@@ -272,21 +273,14 @@ DevRadar ──► DevAuth          sign-in only (separate OAuth client)
 
 ```bash
 pnpm install
-cp apps/dev-radar/.dev.vars.example apps/dev-radar/.dev.vars   # then edit
-pnpm db:migrate:radar:local        # local D1 (miniflare) → apps/dev-radar/.wrangler
+pnpm local:setup                   # secrets, local D1 databases and test user
 pnpm dev:radar                     # http://localhost:4400
 pnpm dev:all                       # DevAuth :8787 + DevFlare :4200 + DevTools :4300 + DevRadar :4400
 ```
 
-To sign in locally you need DevAuth running (`pnpm dev:auth`) and the
-`dev-radar-dev` client's secret on both sides:
-
-1. Generate a secret: `openssl rand -base64 32`.
-2. `apps/dev-radar/.dev.vars` → `DEV_AUTH_CLIENT_SECRET=<secret>`.
-3. `apps/dev-auth/.dev.vars` → add `"dev-radar-dev":"<secret>"` to the
-   `OAUTH_CLIENT_SECRETS` JSON object, then restart DevAuth.
-4. `pnpm seed:user`, open <http://localhost:4400>, sign in as
-   `test@devflare.com` (allowlisted locally in `wrangler.toml`).
+To sign in locally you need DevAuth running (`pnpm dev:auth`). Open
+<http://localhost:4400> and sign in as `test@devflare.com` (allowlisted locally
+in `wrangler.toml`).
 
 Without GitHub App credentials the app runs in its **disconnected** state and
 says so; it never invents data.
@@ -308,9 +302,10 @@ says so; it never invents data.
 
 ## Configuration
 
-Variables live in `wrangler.toml` (`[vars]`, local defaults; `[env.production.vars]`
-for production). **Secrets** go in `apps/dev-radar/.dev.vars` locally and
-`wrangler secret put … --env production` when deployed — never in git.
+Variables: `wrangler.toml` holds the local values; deployed ones come from
+`deploy/config.json` ([DEPLOY.md](../../DEPLOY.md)). **Secrets** go in
+`apps/dev-radar/.dev.vars` locally and `pnpm cf:radar secret put …` when
+deployed — never in git.
 
 | Name                         | Kind       | Purpose                                                            |
 | ---------------------------- | ---------- | ------------------------------------------------------------------ |
@@ -338,14 +333,14 @@ DevRadar must be its own client — never reuse another app's.
 - **Local:** `dev-radar-dev`, redirect `http://localhost:4400/api/auth/callback`
   — already listed in `apps/dev-auth/wrangler.toml`; only its secret (above) is
   yours to add.
-- **Production:** `dev-radar`, redirect `https://devradar.andersseen.dev/api/auth/callback`
-  — already listed in DevAuth's production `OAUTH_CLIENTS`. Add
+- **Production:** `dev-radar`, redirect `https://devradar.example.com/api/auth/callback`
+  — `pnpm deploy:configure` registers it with your domain. Add
   `"dev-radar":"<secret>"` to DevAuth's `OAUTH_CLIENT_SECRETS` (re-`put` the
   whole JSON value), redeploy DevAuth, then
-  `pnpm cf:radar secret put DEV_AUTH_CLIENT_SECRET --env production` with the
+  `pnpm cf:radar secret put DEV_AUTH_CLIENT_SECRET` with the
   same value. Until the secret exists DevAuth drops only that entry (logged);
   other clients are unaffected.
-- Set `DEVRADAR_ALLOWED_USERS` to **your DevAuth user id** (`sub`, visible in
+- Set `allowedUsers` (`DEVRADAR_ALLOWED_USERS`) to **your DevAuth user id** (`sub`, visible in
   DevFlare → Settings → Identity → Users). Prefer ids over emails: DevAuth does
   not verify email addresses yet.
 
@@ -391,8 +386,8 @@ GITHUB_WEBHOOK_SECRET=<the webhook secret>
 GITHUB_APP_PRIVATE_KEY="$(cat ~/Downloads/your-app.private-key.pem)"   # or one line with \n escapes
 
 # production
-pnpm cf:radar secret put GITHUB_APP_PRIVATE_KEY --env production < your-app.private-key.pem
-pnpm cf:radar secret put GITHUB_WEBHOOK_SECRET --env production
+pnpm cf:radar secret put GITHUB_APP_PRIVATE_KEY < your-app.private-key.pem
+pnpm cf:radar secret put GITHUB_WEBHOOK_SECRET
 ```
 
 Install it: DevRadar → **Settings → Install the GitHub App** (or
@@ -412,9 +407,7 @@ are never edited once applied (add `0001_….sql`).
 
 ```bash
 pnpm db:migrate:radar:local                       # local
-pnpm cf:radar d1 create dev-radar-db              # once; paste the id into
-                                                  # [[env.production.d1_databases]]
-pnpm db:migrate:radar                             # production, remote
+pnpm db:migrate:radar                             # deployed, remote
 ```
 
 ## Verify it end to end
@@ -436,25 +429,18 @@ pnpm db:migrate:radar                             # production, remote
 7. GitHub → App → Advanced → redeliver a delivery → the response is
    `{"result":"duplicate"}`; a tampered body gets `401`.
 
-## Deployment prerequisites
+## Deploy it
 
-DevRadar is wired into the production workflow. Its first deployment still
-requires the following one-time setup:
+[DEPLOY.md](../../DEPLOY.md) covers the account, database, domain and secrets of
+every app. What is particular to DevRadar:
 
-1. `pnpm cf:radar d1 create dev-radar-db` → paste the id into
-   `[[env.production.d1_databases]]` in `wrangler.toml`.
-2. DevAuth client secret (above) and `DEVRADAR_ALLOWED_USERS`.
-3. GitHub App created and installed; `GITHUB_APP_ID`/`GITHUB_APP_SLUG` set in
-   `[env.production.vars]`, the two secrets `put`.
-4. Uncomment the `[[env.production.routes]]` block (this creates DNS on
-   deploy), set the webhook URL on the App to that host.
-5. `pnpm nx build dev-radar && pnpm cf:radar deploy --env production --dry-run`.
-6. Merge to `main`; the `deploy-radar` job in `.github/workflows/deploy.yml`
-   applies migrations, builds and deploys it. `pnpm deploy:radar` remains
-   available as a manual fallback.
-7. Optional: set `VITE_DEVRADAR_URL` when building DevFlare to link to it.
+1. Create and install the GitHub App (above), with the webhook URL on the
+   domain in `apps.dev-radar.domain`.
+2. Put its id and name in `deploy/config.json` as `githubAppId` and
+   `githubAppSlug`, and its two secrets with `pnpm cf:radar secret put`.
+3. Put your DevAuth user id in `allowedUsers`. Empty means nobody can sign in.
 
-See also [DEPLOY.md › DevRadar](../../DEPLOY.md).
+DevFlare links to DevRadar by itself when both are in the configuration.
 
 ## Known limitations (carried over from v0.1.0)
 

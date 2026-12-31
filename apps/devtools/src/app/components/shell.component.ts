@@ -8,7 +8,8 @@ import {
 } from '@angular/router';
 import { LucideAngularModule } from 'lucide-angular';
 import { filter, map } from 'rxjs';
-import { TOOL_CATEGORIES, TOOLS, toolForUrl } from '../tools/tool-registry';
+import { availableTools } from '../tools/available-tools';
+import { TOOL_CATEGORIES, toolForUrl } from '../tools/tool-registry';
 
 /**
  * DevTools' own chrome: a slim header and, on a tool page, a strip of every
@@ -64,9 +65,9 @@ import { TOOL_CATEGORIES, TOOLS, toolForUrl } from '../tools/tool-registry';
             @for (item of tools; track item.path) {
               <a
                 [routerLink]="['/', item.path]"
-                routerLinkActive="bg-primary/10 text-primary"
+                routerLinkActive="bg-primary/10"
                 ariaCurrentWhenActive="page"
-                class="inline-flex shrink-0 items-center gap-1.5 rounded-md px-2.5 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                class="inline-flex shrink-0 items-center gap-1.5 rounded-md px-2.5 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground aria-[current=page]:text-primary"
               >
                 <lucide-icon [name]="item.icon" class="h-4 w-4" />
                 {{ item.navLabel ?? item.title }}
@@ -111,7 +112,7 @@ import { TOOL_CATEGORIES, TOOLS, toolForUrl } from '../tools/tool-registry';
 export class ShellComponent {
   readonly #router = inject(Router);
 
-  protected readonly tools = TOOLS;
+  protected readonly tools = availableTools();
 
   readonly #url = toSignal(
     this.#router.events.pipe(

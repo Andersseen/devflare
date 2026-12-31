@@ -65,7 +65,7 @@ No API key, D1 binding value, or better-auth secret may appear in: an Angular
 component, a `.flow` template, an inline `<script>` block in a `.flow`, or
 anything under `apps/devflare/src/app`. Secrets live only in `.env` and
 `apps/dev-auth/.dev.vars` (both gitignored) or in Worker bindings. Also flag any
-real value added to `.env.sample` — that file takes placeholders only.
+real value added to `.dev.vars.example` — those files take placeholders only.
 
 **7. Errors do not leak internals.**
 Use `throw createError({ statusCode, statusMessage })`. Flag raw exception

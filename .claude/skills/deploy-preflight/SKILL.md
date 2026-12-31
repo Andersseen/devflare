@@ -1,6 +1,6 @@
 ---
 name: deploy-preflight
-description: Verify a Cloudflare deploy will actually succeed before merging to main — token account and scopes, D1 bindings, required secrets, pending migrations, and a dry-run of both workers.
+description: Verify a Cloudflare deploy will actually succeed before merging to main — token account and scopes, D1 bindings, required secrets, pending migrations, and a dry-run of every worker.
 disable-model-invocation: true
 ---
 
@@ -20,6 +20,7 @@ Report a single pass/fail table at the end. Do not deploy — that is
 ## 1. Identity and scopes
 
 ```bash
+pnpm deploy:configure   # also validates deploy/config.json
 npx wrangler whoami
 ```
 
@@ -40,11 +41,10 @@ npx wrangler d1 list
 Cross-check every `database_id` against the config:
 
 ```bash
-grep -n "database_id\|database_name\|binding" apps/dev-auth/wrangler.toml apps/devflare/wrangler.toml
+jq -r '.d1_databases[] | "\(.database_name) \(.database_id)"' apps/*/wrangler.deploy.json
 ```
 
-Each `database_id` in a `[[env.production.d1_databases]]` block must appear in
-the `wrangler d1 list` output. A mismatch means either the wrong account or a
+Each one must appear in the `wrangler d1 list` output. A mismatch means either the wrong account or a
 database that was deleted and recreated (recreating changes the id).
 
 Also confirm each `d1_databases` block sets `migrations_dir` — without it
@@ -53,11 +53,11 @@ apply", which reads like success.
 
 ## 3. Required secrets are set
 
-Vars live in `wrangler.toml` and deploy with the worker. Secrets do not — they
+Vars come from `deploy/config.json` and deploy with the worker. Secrets do not — they
 are set once per environment and are invisible in the repo.
 
 ```bash
-npx wrangler secret list --env production --cwd apps/dev-auth
+pnpm cf:auth secret list   # and cf:app, cf:tools, cf:radar
 ```
 
 `apps/dev-auth` reads these at runtime; flag any that are missing:
@@ -79,10 +79,10 @@ The workflows authenticate from repository secrets, not from the local token, so
 a green local check proves nothing about CI:
 
 ```bash
-gh secret list
+gh secret list --env production
 ```
 
-`CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` must both exist. Their values
+`CLOUDFLARE_API_TOKEN` and `DEPLOY_CONFIG` must both exist. Their values
 are not readable — if steps 1–2 pass locally but CI still returns 7403, the
 repository token is the culprit and must be regenerated with **D1:Edit** for the
 account found in step 1.
@@ -90,26 +90,20 @@ account found in step 1.
 ## 5. Pending migrations
 
 ```bash
-npx wrangler d1 migrations list DB --env production --remote --cwd apps/dev-auth
-npx wrangler d1 migrations list DB --env production --remote --cwd apps/devflare
+pnpm cf:auth d1 migrations list DB --remote   # and cf:app, cf:tools, cf:radar
 ```
 
-Target the **binding** (`DB`), never the database name — under `--env
-production` the bound database is `dev-auth-db-prod`, so a literal name fails to
-resolve. List the unapplied migrations so the user knows what the deploy will
+Target the **binding** (`DB`), never the database name. List the unapplied migrations so the user knows what the deploy will
 run. If any look destructive, stop and hand off to the `d1-migration-reviewer`
 agent.
 
-## 6. Both workers build and bundle
+## 6. Every worker builds and bundles
 
 ```bash
-pnpm nx build devflare --configuration production
-npx wrangler deploy --env production --dry-run --cwd apps/devflare
-npx wrangler deploy --env production --dry-run --cwd apps/dev-auth
+pnpm deploy:dry
 ```
 
-The app worker's `main` points at `dist/apps/devflare/analog/server/index.mjs`,
-so the build must run first or the dry-run resolves nothing. `dev-auth` compiles
+It builds each configured app and validates it with Wrangler. `dev-auth` compiles
 its `.flow` templates through wrangler's `[build]` command, so a broken `.flow`
 surfaces here.
 

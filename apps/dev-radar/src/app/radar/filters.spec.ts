@@ -222,6 +222,22 @@ describe('filterPullRequests', () => {
     ).toEqual([12]);
   });
 
+  it('hides app accounts, and only those', () => {
+    const list = [
+      pr({ id: 20, author: 'dependabot[bot]' }),
+      pr({ id: 21, author: 'robotics' }),
+      pr({ id: 22, author: null }),
+    ];
+    expect(
+      ids(
+        filterPullRequests(list, {
+          ...DEFAULT_PULL_REQUEST_FILTER,
+          hideBots: true,
+        }),
+      ),
+    ).toEqual([21, 22]);
+  });
+
   it('filters by repository', () => {
     expect(
       ids(

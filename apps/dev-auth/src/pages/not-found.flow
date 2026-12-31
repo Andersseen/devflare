@@ -1,4 +1,4 @@
-<and-card variant="elevated" padded
+<div class="card"
   and-layout="vertical gap:md align:center"
   and-motion="fade-in slide-in-up"
   and-motion-trigger="enter"
@@ -11,8 +11,8 @@
     <p and-text="p align:center color:muted">This page doesn't exist or has been moved.</p>
   </div>
 
-  <and-button onclick="window.location.href='/'" variant="default">
-    <and-icon slot="start" name="home" size="16"></and-icon>
+  <a class="btn" href="/">
+    <and-icon name="home" size="16"></and-icon>
     Go Home
-  </and-button>
-</and-card>
+  </a>
+</div>

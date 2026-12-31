@@ -81,6 +81,40 @@ test.describe('Auth Pages', () => {
     await expect(page.getByRole('alert')).toContainText(/expired/i);
   });
 
+  test('somebody already signed in goes where they were going', async ({
+    page,
+  }) => {
+    await page.route('**/api/**', (route) =>
+      new URL(route.request().url()).pathname === '/api/auth/session'
+        ? route.fulfill({
+            json: { user: { id: 'u', email: 'o@example.com', name: 'Owner' } },
+          })
+        : route.fulfill({ status: 404, json: {} }),
+    );
+    await page.goto('/login');
+    await expect(page).toHaveURL(/\/$/);
+    await page.goto('/login?returnTo=/settings');
+    await expect(page).toHaveURL(/\/settings$/);
+    // Never out of the app.
+    await page.goto('/login?returnTo=//example.com');
+    await expect(page).toHaveURL(/localhost:\d+\/$/);
+  });
+
+  test('the parent of a resource page is the Cloud page', async ({ page }) => {
+    await page.route('**/api/auth/session', (route) =>
+      route.fulfill({
+        json: { user: { id: 'u', email: 'o@example.com', name: 'Owner' } },
+      }),
+    );
+    for (const path of ['/cloud/pages', '/cloud/workers']) {
+      await page.goto(path);
+      await expect(page).toHaveURL(/\/cloud$/);
+      await expect(
+        page.getByRole('heading', { level: 1, name: 'Cloud' }),
+      ).toBeVisible();
+    }
+  });
+
   test('unauthenticated users accessing protected routes see login', async ({
     page,
     context,
