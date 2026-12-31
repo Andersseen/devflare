@@ -21,6 +21,7 @@ import {
   type CloudWorkerDetail,
 } from '@org/core';
 import { ResourceOwner } from '../resource-owner';
+import { TruncatedNotice } from '../truncated-notice';
 
 /**
  * One Worker: its domains and the versions uploaded to it.
@@ -31,6 +32,7 @@ import { ResourceOwner } from '../resource-owner';
 @Component({
   selector: 'app-cloud-worker-detail-page',
   imports: [
+    TruncatedNotice,
     ResourceOwner,
     RouterLink,
     LucideAngularModule,
@@ -105,6 +107,10 @@ import { ResourceOwner } from '../resource-owner';
             <volt-card-title>Versions</volt-card-title>
           </volt-card-header>
           <volt-card-content>
+            <app-truncated-notice
+              [truncated]="loaded.versionsTruncated"
+              what="versions"
+            />
             @if (loaded.versions.length === 0) {
               <p class="text-muted-foreground py-6 text-center">
                 No version history — this Worker predates versioning, or the

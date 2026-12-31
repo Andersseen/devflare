@@ -80,6 +80,10 @@ import { DevAuthAdminService, type AdminUser } from '@org/core';
                 <p class="text-sm text-muted-foreground truncate">
                   {{ user.email }}
                 </p>
+                <!-- The id is what the apps' allowlists take. -->
+                <p class="text-xs text-muted-foreground font-mono break-all">
+                  {{ user.id }}
+                </p>
                 <p class="mt-1 text-xs text-muted-foreground">
                   Providers: {{ user.providers.join(', ') || 'none' }} ·
                   {{ user.sessionCount }} active session{{

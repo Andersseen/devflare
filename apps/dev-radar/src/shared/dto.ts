@@ -152,6 +152,8 @@ export interface SettingsDto {
   /** Followed by the signed-in user. */
   followedRepositories: number;
   lastSyncedAt: string | null;
+  /** Last webhook GitHub got accepted; null when none ever was. */
+  lastWebhookAt: string | null;
   /** Public, non-secret URLs to paste into the GitHub App settings. */
   setup: { webhookUrl: string; callbackNote: string };
 }
@@ -217,6 +219,7 @@ export interface AutomationRuleDto {
 export interface AutomationsDto {
   /** The GitHub App is configured, so preparation can read repositories. */
   githubConfigured: boolean;
+  webhook: { configured: boolean; lastEventAt: string | null };
   rules: AutomationRuleDto[];
   /** Followed repositories without a rule yet. */
   eligible: {

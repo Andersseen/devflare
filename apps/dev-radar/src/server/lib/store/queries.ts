@@ -19,6 +19,7 @@ import type {
 import { releaseHint } from '../../../shared/release-hint';
 import type { Rows, SqlDatabase } from '../../db';
 import { countFollowed } from './dashboard';
+import { lastDeliveryAt } from './deliveries';
 import { listEvents, type EventRow } from './events';
 import { listInstallations } from './installations';
 import { listPullRequestRows, type PullRequestRow } from './pulls';
@@ -344,6 +345,7 @@ export async function getSettings(
     repositories: dtos.reduce((n, i) => n + i.repositories, 0),
     followedRepositories: await countFollowed(db, userId),
     lastSyncedAt: stamps.at(-1) ?? null,
+    lastWebhookAt: await lastDeliveryAt(db),
     setup: {
       webhookUrl,
       callbackNote:

@@ -102,12 +102,21 @@ import { DevAuthAdminService, type AdminClient } from '@org/core';
                   >
                   <span
                     class="text-xs px-2 py-0.5 rounded-full"
+                    data-testid="client-status"
                     [class]="
-                      client.disabled
-                        ? 'bg-destructive/10 text-destructive'
-                        : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+                      client.missingSecret
+                        ? 'bg-amber-500/10 text-amber-700 dark:text-amber-400'
+                        : client.disabled
+                          ? 'bg-destructive/10 text-destructive'
+                          : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
                     "
-                    >{{ client.disabled ? 'disabled' : 'active' }}</span
+                    >{{
+                      client.missingSecret
+                        ? 'configured, secret missing'
+                        : client.disabled
+                          ? 'disabled'
+                          : 'active'
+                    }}</span
                   >
                 </div>
                 <p class="text-sm text-muted-foreground font-mono truncate">
@@ -135,6 +144,13 @@ import { DevAuthAdminService, type AdminClient } from '@org/core';
                     · supports logout
                   }
                 </p>
+                @if (client.missingSecret) {
+                  <p class="mt-1 text-xs">
+                    Nobody can sign in to this app yet. Add its secret to
+                    <code>OAUTH_CLIENT_SECRETS</code>, or register the same
+                    client ID below to manage it from here.
+                  </p>
+                }
                 @if (client.createdAt) {
                   <p class="text-xs text-muted-foreground">
                     Created {{ client.createdAt | date: 'medium' }}

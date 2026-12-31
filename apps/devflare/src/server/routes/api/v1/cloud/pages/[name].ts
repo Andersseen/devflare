@@ -21,7 +21,7 @@ export default defineEventHandler((event) =>
     }
 
     const [found, deployments] = await Promise.all([
-      listPagesProjects(config, refresh),
+      listPagesProjects(config, refresh).then(({ items }) => items),
       listPagesDeployments(config, name, refresh),
     ]);
 

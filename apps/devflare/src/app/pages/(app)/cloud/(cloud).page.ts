@@ -19,6 +19,7 @@ import { CloudflareAccount, formatRelative } from '@org/core';
 import { CloudGate } from './cloud-gate';
 import { DeploymentStatus } from './deployment-status';
 import { ResourceOwner } from './resource-owner';
+import { TruncatedNotice } from './truncated-notice';
 
 /**
  * What is actually running on the account: every Worker and every Pages
@@ -32,6 +33,7 @@ import { ResourceOwner } from './resource-owner';
 @Component({
   selector: 'app-cloud-page',
   imports: [
+    TruncatedNotice,
     ResourceOwner,
     RouterLink,
     LucideAngularModule,
@@ -198,6 +200,10 @@ import { ResourceOwner } from './resource-owner';
                 >
               </volt-card-header>
               <volt-card-content>
+                <app-truncated-notice
+                  [truncated]="projectsTruncated()"
+                  what="Pages projects"
+                />
                 @if (projects().length === 0) {
                   <p class="text-muted-foreground py-6 text-center">
                     No Pages projects on this account yet.
@@ -279,6 +285,7 @@ export default class CloudPage {
   status = this.#cloud.status;
   workers = this.#cloud.workers;
   projects = this.#cloud.projects;
+  projectsTruncated = this.#cloud.projectsTruncated;
   loading = this.#cloud.loading;
   error = this.#cloud.error;
 

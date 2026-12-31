@@ -34,6 +34,7 @@ import {
   resourceCounts,
 } from '@org/core';
 import { CloudGate } from './cloud/cloud-gate';
+import { TruncatedNotice } from './cloud/truncated-notice';
 import { WATCHED_PROJECTS } from './dashboard-projects.data';
 import {
   diffIdentities,
@@ -62,6 +63,7 @@ import type { ProjectView } from './dashboard-projects.models';
 @Component({
   selector: 'app-projects-page',
   imports: [
+    TruncatedNotice,
     NgTemplateOutlet,
     RouterLink,
     MOVEMENT_DIRECTIVES,
@@ -405,6 +407,10 @@ import type { ProjectView } from './dashboard-projects.models';
         </div>
 
         <app-cloud-gate [status]="hub.status()">
+          <app-truncated-notice
+            [truncated]="hub.inventory()?.pages?.truncated"
+            what="Pages projects"
+          />
           @if (shownDiscovered().length) {
             <div
               class="grid gap-4 md:grid-cols-2 2xl:grid-cols-3"
