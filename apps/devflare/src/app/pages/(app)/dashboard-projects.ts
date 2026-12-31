@@ -12,13 +12,12 @@ import {
   type Project,
   type ResolvedResource,
 } from '@org/core';
-import { WATCHED_PROJECTS } from './dashboard-projects.data';
 import type {
   LatestDeployment,
   ProjectView,
   ProjectViewKind,
   ProjectViews,
-  WatchedProject,
+  DiscoveryGroup,
 } from './dashboard-projects.models';
 
 /**
@@ -43,10 +42,10 @@ export function buildProjectViews(input: {
   inventory: CloudInventory | null;
   /** Why `inventory` is null — shown on every saved link. */
   unavailable?: string;
-  /** Effective discovery identities; defaults to the built-in list. */
-  identities?: readonly WatchedProject[];
+  /** The user's discovery groups. */
+  identities: readonly DiscoveryGroup[];
 }): ProjectViews {
-  const identities = input.identities ?? WATCHED_PROJECTS;
+  const identities = input.identities;
   const owned = ownershipIndex(input.saved);
   const unowned = input.inventory
     ? allInventoryRefs(input.inventory).filter(
@@ -68,7 +67,7 @@ export function buildProjectViews(input: {
       (ref) =>
         !claimed.has(resourceKey(ref.type, ref.resourceId)) &&
         (watched
-          ? matchesWatchedProject(watched, ref.name)
+          ? matchesGroup(watched, ref)
           : matchesName(project.name, ref.name)),
     );
     for (const ref of suggestions) {
@@ -91,7 +90,7 @@ export function buildProjectViews(input: {
       ),
       suggestions,
       repoUrl: project.repoUrl,
-      verifiedDomains: watched?.verifiedDomains ?? [],
+      domains: watched?.domains ?? [],
     });
   });
 
@@ -110,16 +109,18 @@ export function buildProjectViews(input: {
     input.saved.map((project) => watchedFor(project.name, identities)?.slug),
   );
 
-  for (const watched of identities) {
+  // Without the inventory nothing can be said to be discovered, not even a site
+  // known only by its domain.
+  for (const watched of input.inventory ? identities : []) {
     if (savedWatched.has(watched.slug)) continue;
     const refs = remaining.filter(
       (ref) =>
         !used.has(resourceKey(ref.type, ref.resourceId)) &&
-        matchesWatchedProject(watched, ref.name),
+        matchesGroup(watched, ref),
     );
-    // A route-only site (verified domain, no Pages/Worker the token can see)
+    // A route-only site (known domain, no Pages/Worker the token can see)
     // is still a live project worth listing.
-    if (!refs.length && !watched.verifiedDomains?.length) continue;
+    if (!refs.length && !watched.domains?.length) continue;
     for (const ref of refs) used.add(resourceKey(ref.type, ref.resourceId));
 
     discovered.push(
@@ -160,6 +161,19 @@ export function unresolvedCount(view: ProjectView): number {
     .length;
 }
 
+/** The custom host names a resource serves, without Cloudflare's own ones. */
+export function resourceHosts(ref: CloudResourceRef): string[] {
+  const domains =
+    ref.detail.type === 'pages'
+      ? ref.detail.pages.domains
+      : ref.detail.type === 'worker'
+        ? ref.detail.worker.domains
+        : [];
+  return domains
+    .map((domain) => domain.toLowerCase())
+    .filter((domain) => !/\.(pages|workers)\.dev$/.test(domain));
+}
+
 export function resourceUrl(
   project: CloudPagesProject | null,
   worker: CloudWorker | null,
@@ -198,7 +212,7 @@ export function repoHref(repoUrl: string | null, repo: string | null): string {
   return repo.startsWith('http') ? repo : `https://github.com/${repo}`;
 }
 
-/** "github.com/andersseen/ally" — the part of a repository URL worth reading. */
+/** "github.com/you/my-project" — the part of a repository URL worth reading. */
 export function repoLabel(href: string): string {
   return href.replace(/^https?:\/\//, '');
 }
@@ -240,7 +254,7 @@ function discoveredView(
   slug: string,
   refs: CloudResourceRef[],
   slugs: Set<string>,
-  watched?: WatchedProject,
+  watched?: DiscoveryGroup,
 ): ProjectView {
   const resources = refs.map(discoveredResource);
   const pagesRepo =
@@ -260,7 +274,7 @@ function discoveredView(
       pagesRepo?.type === 'pages' && pagesRepo.pages.repo
         ? repoHref(null, pagesRepo.pages.repo)
         : null,
-    verifiedDomains: watched?.verifiedDomains ?? [],
+    domains: watched?.domains ?? [],
   });
 }
 
@@ -272,7 +286,7 @@ function toView(input: {
   resources: ResolvedResource[];
   suggestions: CloudResourceRef[];
   repoUrl: string | null;
-  verifiedDomains: readonly string[];
+  domains: readonly string[];
 }): ProjectView {
   const pages: CloudPagesProject[] = [];
   const workers: CloudWorker[] = [];
@@ -283,11 +297,9 @@ function toView(input: {
     }
   }
 
-  const verifiedUrls = input.verifiedDomains.map(
-    (domain) => `https://${domain}`,
-  );
+  const groupUrls = input.domains.map((domain) => `https://${domain}`);
   const publicUrls = uniquePublicUrls([
-    ...verifiedUrls,
+    ...groupUrls,
     ...pages.flatMap((project) => resourceUrls(project, null)),
     ...workers.flatMap((worker) => resourceUrls(null, worker)),
   ]);
@@ -305,7 +317,7 @@ function toView(input: {
     workers,
     repoUrl: input.repoUrl ?? (pagesRepo ? repoHref(null, pagesRepo) : null),
     url: publicUrls[0] ?? null,
-    verifiedUrls,
+    groupUrls,
     lastActivity: newest(
       input.resources.map((resource) => resourceActivity(resource.detail)),
     ),
@@ -350,8 +362,8 @@ function uniquePublicUrls(urls: readonly string[]): string[] {
 /** The watched entry a saved project *is*, by exact name, slug or alias. */
 function watchedFor(
   name: string,
-  identities: readonly WatchedProject[],
-): WatchedProject | null {
+  identities: readonly DiscoveryGroup[],
+): DiscoveryGroup | null {
   const normalized = normalizeName(name);
   return (
     identities.find((watched) =>
@@ -362,12 +374,16 @@ function watchedFor(
   );
 }
 
-function matchesWatchedProject(
-  target: WatchedProject,
-  candidate: string,
+/** By name, slug or alias; or because it serves one of the group's domains. */
+export function matchesGroup(
+  target: DiscoveryGroup,
+  ref: CloudResourceRef,
 ): boolean {
+  if (resourceHosts(ref).some((host) => target.domains?.includes(host))) {
+    return true;
+  }
   return [target.name, target.slug, ...(target.aliases ?? [])].some((name) =>
-    matchesName(name, candidate),
+    matchesName(name, ref.name),
   );
 }
 

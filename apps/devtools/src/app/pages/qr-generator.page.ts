@@ -1,3 +1,4 @@
+import type { RouteMeta } from '@analogjs/router';
 import {
   Component,
   effect,
@@ -23,6 +24,10 @@ import {
   VoltTabsTrigger,
   VoltTabsContent,
 } from '@voltui/components';
+
+export const routeMeta: RouteMeta = {
+  title: 'QR Code Studio · DevTools',
+};
 
 @Component({
   selector: 'app-qr-generator-page',
@@ -62,12 +67,17 @@ import {
             <volt-tabs-content value="text">
               <volt-card>
                 <volt-card-content>
-                  <volt-textarea
-                    label="Content"
-                    [(value)]="text"
-                    placeholder="https://example.com or any text"
-                    [rows]="4"
-                  />
+                  <div class="space-y-1">
+                    <label for="qrContent" class="text-sm font-medium block"
+                      >Content</label
+                    >
+                    <volt-textarea
+                      [id]="'qrContent'"
+                      [(value)]="text"
+                      placeholder="https://example.com or any text"
+                      [rows]="4"
+                    />
+                  </div>
                 </volt-card-content>
               </volt-card>
             </volt-tabs-content>
@@ -75,16 +85,26 @@ import {
             <volt-tabs-content value="wifi">
               <volt-card>
                 <volt-card-content class="space-y-4">
-                  <volt-input
-                    label="Network Name (SSID)"
-                    [(value)]="wifiSSID"
-                    placeholder="MyHomeWiFi"
-                  />
-                  <volt-input
-                    label="Password"
-                    [(value)]="wifiPassword"
-                    placeholder="SecretKey123"
-                  />
+                  <div class="space-y-1">
+                    <label for="wifiSsid" class="text-sm font-medium block"
+                      >Network Name (SSID)</label
+                    >
+                    <volt-input
+                      [id]="'wifiSsid'"
+                      [(value)]="wifiSSID"
+                      placeholder="MyHomeWiFi"
+                    />
+                  </div>
+                  <div class="space-y-1">
+                    <label for="wifiPassword" class="text-sm font-medium block"
+                      >Password</label
+                    >
+                    <volt-input
+                      [id]="'wifiPassword'"
+                      [(value)]="wifiPassword"
+                      placeholder="SecretKey123"
+                    />
+                  </div>
 
                   <div>
                     <label
@@ -207,7 +227,7 @@ export default class QrGeneratorPage {
   // drawing its own.
   text = signal(
     inject(ActivatedRoute).snapshot.queryParamMap.get('text') ??
-      'https://devflare.app',
+      'https://example.com',
   );
   wifiSSID = signal('');
   wifiPassword = signal('');

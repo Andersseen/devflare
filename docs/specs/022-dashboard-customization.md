@@ -20,6 +20,9 @@ repositories** (only followed ones feed every aggregate), DevFlare gets
 **editable discovery identities** (the former hardcoded `WATCHED_PROJECTS`) and
 an **Assign to project** action on discovered cards.
 
+> Superseded in part by [024](024-import-and-group.md): there is no seed list in
+> the code any more; discovery groups are rows in D1, domains included.
+
 ## 2. Problem / Motivation
 
 DevFlare's grouping needed source edits (`WATCHED_PROJECTS`); DevRadar showed

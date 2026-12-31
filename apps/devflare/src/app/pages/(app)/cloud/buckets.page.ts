@@ -1,3 +1,4 @@
+import type { RouteMeta } from '@analogjs/router';
 import { Component, afterNextRender, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { LucideAngularModule } from 'lucide-angular';
@@ -10,6 +11,11 @@ import {
 import { CloudflareAccount, formatRelative, type CloudBucket } from '@org/core';
 import { CloudGate } from './cloud-gate';
 import { ResourceOwner } from './resource-owner';
+import { TruncatedNotice } from './truncated-notice';
+
+export const routeMeta: RouteMeta = {
+  title: 'Buckets · DevFlare',
+};
 
 /**
  * The R2 buckets on the account, each one a way in.
@@ -22,6 +28,7 @@ import { ResourceOwner } from './resource-owner';
 @Component({
   selector: 'app-cloud-buckets-page',
   imports: [
+    TruncatedNotice,
     ResourceOwner,
     RouterLink,
     LucideAngularModule,
@@ -67,6 +74,7 @@ import { ResourceOwner } from './resource-owner';
         } @else {
           <volt-card>
             <volt-card-content class="pt-6">
+              <app-truncated-notice [truncated]="truncated()" what="buckets" />
               @if (buckets().length === 0) {
                 <p class="text-muted-foreground py-6 text-center">
                   No buckets on this account yet.
@@ -120,6 +128,7 @@ export default class CloudBucketsPage {
 
   status = this.#cloud.status;
   buckets = signal<CloudBucket[]>([]);
+  truncated = signal(false);
   loading = signal(true);
   error = signal('');
 
@@ -141,7 +150,9 @@ export default class CloudBucketsPage {
     try {
       const status = await this.#cloud.loadStatus();
       if (status.admin && status.configured) {
-        this.buckets.set(await this.#cloud.loadBuckets(refresh));
+        const { items, truncated } = await this.#cloud.loadBuckets(refresh);
+        this.buckets.set(items);
+        this.truncated.set(truncated ?? false);
       }
     } catch (error: unknown) {
       this.error.set(

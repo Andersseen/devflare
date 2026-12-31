@@ -23,7 +23,7 @@ function rowWith(overrides: Partial<ConnectionRow> = {}): ConnectionRow {
   return {
     id: 'default',
     accountId: 'acc',
-    accountName: 'Andersseen',
+    accountName: 'Acme',
     scope: 'offline_access page.write',
     accessToken: 'sealed-access',
     refreshToken: 'sealed-refresh',
@@ -94,7 +94,7 @@ describe('toConnection', () => {
     expect(connection).toEqual({
       kind: 'oauth',
       accountId: 'acc',
-      accountName: 'Andersseen',
+      accountName: 'Acme',
       scope: 'offline_access page.write',
       connectedAt: '2026-08-17T10:00:00.000Z',
       expiresAt: new Date(NOW + 900_000).toISOString(),

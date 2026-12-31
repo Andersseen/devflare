@@ -64,7 +64,7 @@ import { PreparePromptComponent } from './prepare-prompt.component';
               >.
               <a
                 [routerLink]="['/repositories', data.repository.id]"
-                class="text-primary hover:underline"
+                class="text-primary underline"
                 >Repository details</a
               >
             </p>
@@ -319,7 +319,7 @@ import { PreparePromptComponent } from './prepare-prompt.component';
                     @if (run.promptId) {
                       <a
                         [routerLink]="['/prompts', run.promptId]"
-                        class="text-primary hover:underline"
+                        class="text-primary underline"
                         >Open prompt</a
                       >
                     }

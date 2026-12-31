@@ -1,12 +1,10 @@
-import type { WatchedProject } from './dashboard-projects.models';
+import type { DiscoveryGroup } from './dashboard-projects.models';
 
 /**
- * Known application identities used to group multiple Cloudflare resources.
- *
- * Keep aliases explicit: a broad prefix heuristic would eventually merge
- * unrelated applications that happen to share a name fragment.
+ * Test-only: a realistic set of discovery groups, the shape a user's saved
+ * groups have. The app itself carries no list (they live in D1).
  */
-export const WATCHED_PROJECTS = [
+export const GROUPS = [
   {
     name: 'Strata',
     slug: 'strata',
@@ -34,26 +32,26 @@ export const WATCHED_PROJECTS = [
     name: 'Volt UI',
     slug: 'volt-ui',
     aliases: ['voltui'],
-    verifiedDomains: ['volt-ui.andersseen.dev'],
+    domains: ['volt-ui.example.com'],
   },
   {
     name: 'Angular Movement',
     slug: 'angular-movement',
     aliases: ['angular movemnt'],
-    verifiedDomains: ['angular-movement.andersseen.dev'],
+    domains: ['angular-movement.example.com'],
   },
   {
     name: 'Lumen Icons',
     slug: 'lumen-icons',
     aliases: ['lumen iconos'],
-    verifiedDomains: ['lumen-icons.andersseen.dev'],
+    domains: ['lumen-icons.example.com'],
   },
   { name: 'ForgeCMS', slug: 'forgecms', aliases: ['forge cms'] },
   { name: 'Etym', slug: 'etym', aliases: ['etyma'] },
   {
     name: 'Ally',
     slug: 'ally',
-    verifiedDomains: ['ally.andersseen.dev'],
+    domains: ['ally.example.com'],
   },
   {
     name: 'Duplex',
@@ -62,8 +60,8 @@ export const WATCHED_PROJECTS = [
   },
   { name: 'ImageryX', slug: 'imageryx', aliases: ['imageryx'] },
   {
-    name: 'Andersseen Dev',
-    slug: 'andersseen-dev',
-    aliases: ['andersseen-dev', 'andersseen dev', 'my-blog'],
+    name: 'Example Site',
+    slug: 'example-site',
+    aliases: ['example-site', 'example site', 'my-blog'],
   },
-] satisfies readonly WatchedProject[];
+] satisfies readonly DiscoveryGroup[];

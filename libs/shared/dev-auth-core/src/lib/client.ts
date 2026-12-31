@@ -1,24 +1,24 @@
-import { createCodeVerifier, createState, codeChallenge } from './crypto';
-import { discoverMetadata, type DiscoverOptions } from './discovery';
+import { createCodeVerifier, createState, codeChallenge } from './crypto.js';
+import { discoverMetadata, type DiscoverOptions } from './discovery.js';
 import {
   AuthorizationDeniedError,
   DevAuthError,
   InvalidStateError,
   ProtocolError,
-} from './errors';
+} from './errors.js';
 import {
   buildAuthorizationUrl,
   exchangeCode,
   fetchUserInfo,
   type NormalizedIdentity,
   type TokenResponse,
-} from './protocol';
-import { safeReturnTo } from './return-to';
+} from './protocol.js';
+import { safeReturnTo } from './return-to.js';
 
 const DEFAULT_SCOPE = 'openid profile email';
 
 export interface DevAuthClientConfig {
-  /** Base URL of the provider, e.g. https://auth-devflare.andersseen.dev */
+  /** Base URL of the provider, e.g. https://auth.example.com */
   issuer: string;
   clientId: string;
   /** Confidential clients only; omit for a public client authenticated by
