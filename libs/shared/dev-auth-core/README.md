@@ -1,9 +1,11 @@
 # @dev-auth/core
 
 Framework-agnostic OAuth 2.1 / OIDC consumer SDK for **dev-auth**, this repo's
-standalone identity provider. Published to npm as `@dev-auth/core`, and
-path-aliased the same way for consumers inside this monorepo (see
-[Installation](#installation) below).
+standalone identity provider.
+
+> The first version on npm is released by hand. While `npm view @dev-auth/core`
+> answers 404, the install command below does not work yet; inside this
+> repository the packages are used through path aliases.
 
 ## Architecture
 
@@ -39,8 +41,9 @@ has already created the app's own session.
 
 ## Installation
 
-**Outside this monorepo:** `pnpm add @dev-auth/core` (or npm/yarn). No
-runtime dependencies of its own beyond the platform's `fetch` and Web Crypto.
+**Outside this monorepo**: `pnpm add @dev-auth/core`. It only
+needs the platform's `fetch` and Web Crypto, so it runs on Node 20 or newer,
+Workers, Deno and Bun, without a bundler.
 
 **Inside this monorepo:** resolved through the `@dev-auth/*` TS path aliases
 (see `tsconfig.base.json`), straight from source — nothing to install. A
@@ -198,8 +201,8 @@ retries discovery instead of assuming the outage continues forever.
 
 ## Naming
 
-Published to npm under the `@dev-auth` scope (`@dev-auth/core`,
+Released under the `@dev-auth` scope (`@dev-auth/core`,
 `@dev-auth/client`, `@dev-auth/angular`, `@dev-auth/elements`) — see
-[docs/specs/015-dev-auth-npm-publishing.md](../../../docs/specs/015-dev-auth-npm-publishing.md)
+[spec 015](https://github.com/Andersseen/devflare/blob/main/docs/specs/015-dev-auth-npm-publishing.md)
 for the packaging/versioning/CI design. Independently versioned per package;
 `nx release` handles version bumps, changelogs, and publishing.

@@ -63,5 +63,6 @@ the code is the implementation of it.
 | 025 | [The owner's account needs a one-time code](025-owner-signup-code.md)                                   | Draft (waiting for the owner)                                 |
 | 026 | [DevRadar's GitHub App from a manifest](026-devradar-app-manifest.md)                                   | Draft (assessment)                                            |
 | 027 | [Cloudflare Connect: installer or central service](027-cloudflare-connect-options.md)                   | Draft (comparison)                                            |
+| 028 | [SDK components for sign-up and profile](028-sdk-account-components.md)                                 | Draft (proposal)                                              |
 
 (Keep this table updated — it's how agents discover active work.)
