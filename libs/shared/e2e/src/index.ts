@@ -7,16 +7,19 @@ export const WIDTHS = [390, 768, 1280, 1440] as const;
  * What a visitor cannot reach: visible elements that stick out of the window
  * sideways. The document's `scrollWidth` misses them when an ancestor hides
  * its overflow, which is exactly when there is no way to scroll to them.
- * Content of a scrollable area is fine.
+ * Content of a scrollable area is fine, and so is text cut with an ellipsis.
  */
 export function clippedElements(page: Page): Promise<string[]> {
   return page.evaluate(() => {
-    const canScrollTo = (element: Element): boolean => {
+    const isMeant = (element: Element): boolean => {
       for (let e = element.parentElement; e; e = e.parentElement) {
-        const { overflowX } = getComputedStyle(e);
+        const { overflowX, textOverflow } = getComputedStyle(e);
         // <body> and <html> are the window itself.
         if (e === document.body) return false;
-        if (/auto|scroll/.test(overflowX) && e.scrollWidth > e.clientWidth) {
+        if (
+          textOverflow === 'ellipsis' ||
+          (/auto|scroll/.test(overflowX) && e.scrollWidth > e.clientWidth)
+        ) {
           const box = e.getBoundingClientRect();
           return box.left >= -1 && box.right <= window.innerWidth + 1;
         }
@@ -41,7 +44,7 @@ export function clippedElements(page: Page): Promise<string[]> {
           // An empty box is decoration, such as a blurred shape in a corner.
           (element.textContent?.trim() ||
             element.matches('button, input, select, textarea, img, video')) &&
-          !canScrollTo(element)
+          !isMeant(element)
         );
       })
       .map((element) => {
