@@ -21,7 +21,9 @@ concurrency:
 jobs:
   main:
     name: Nx Cloud - Main Job
-    runs-on: ubuntu-latest
+    # Not `ubuntu-latest`: it moved to 26.04, which the pinned Playwright does
+    # not support, and installing the browsers fails there.
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
         with:
