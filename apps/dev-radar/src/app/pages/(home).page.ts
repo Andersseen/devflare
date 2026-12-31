@@ -7,6 +7,7 @@ import {
   VoltCardContent,
   VoltCardHeader,
   VoltCardTitle,
+  VoltNativeButton,
 } from '@voltui/components/quartz';
 import { DOMAIN_EVENT_LABEL } from '../../shared/domain-events';
 import type { OverviewDto } from '../../shared/dto';
@@ -27,6 +28,7 @@ export const routeMeta: RouteMeta = {
   imports: [
     RouterLink,
     LucideAngularModule,
+    VoltNativeButton,
     VoltCard,
     VoltCardContent,
     VoltCardHeader,
@@ -76,7 +78,7 @@ export const routeMeta: RouteMeta = {
             <a
               routerLink="/repositories"
               [queryParams]="{ manage: 1 }"
-              class="inline-flex h-9 items-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground"
+              voltButton
               data-testid="select-repositories"
               >Select repositories</a
             >
@@ -137,13 +139,31 @@ export const routeMeta: RouteMeta = {
               } @else {
                 <ul class="divide-y divide-border" data-testid="attention">
                   @for (repo of data.attention; track repo.id) {
-                    <li class="flex items-center justify-between gap-3 py-2">
-                      <a
-                        [routerLink]="['/repositories', repo.id]"
-                        class="min-w-0 truncate font-medium hover:text-primary"
-                      >
-                        {{ repo.fullName }}
-                      </a>
+                    <li class="flex items-start justify-between gap-3 py-2">
+                      <div class="min-w-0">
+                        <a
+                          [routerLink]="['/repositories', repo.id]"
+                          class="block truncate font-medium hover:text-primary"
+                        >
+                          {{ repo.fullName }}
+                        </a>
+                        <p class="text-sm text-muted-foreground">
+                          {{
+                            repo.ci.state === 'failure' ? 'Failed' : 'Running'
+                          }}:
+                          @for (run of repo.runs; track run.id) {
+                            <a
+                              [href]="run.htmlUrl"
+                              target="_blank"
+                              rel="noreferrer"
+                              class="text-primary underline"
+                              >{{ run.name }} #{{ run.runNumber }}</a
+                            >{{ $last ? '' : ', ' }}
+                          } @empty {
+                            the run is no longer stored; see the repository.
+                          }
+                        </p>
+                      </div>
                       <app-ci-badge [state]="repo.ci.state" />
                     </li>
                   }

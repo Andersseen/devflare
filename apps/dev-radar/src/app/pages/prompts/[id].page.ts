@@ -9,6 +9,7 @@ import {
   signal,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { VoltNativeButton } from '@voltui/components/quartz';
 import { LucideAngularModule } from 'lucide-angular';
 import { RUN_REASON_LABEL, RUN_STATUS_LABEL } from '../../../shared/automation';
 import type { CiState } from '../../../shared/ci-state';
@@ -31,6 +32,7 @@ export const routeMeta: RouteMeta = {
   imports: [
     RouterLink,
     LucideAngularModule,
+    VoltNativeButton,
     CiBadgeComponent,
     PageStateComponent,
   ],
@@ -94,7 +96,7 @@ export const routeMeta: RouteMeta = {
         <div class="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            class="inline-flex h-9 items-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground"
+            voltButton
             (click)="copy(data.prompt)"
             data-testid="copy-prompt"
           >
@@ -106,7 +108,8 @@ export const routeMeta: RouteMeta = {
               [href]="url"
               target="_blank"
               rel="noopener noreferrer"
-              class="inline-flex h-9 items-center gap-2 rounded-md border border-border px-3 text-sm hover:bg-muted"
+              voltButton
+              variant="outline"
               data-testid="open-chatgpt"
             >
               <lucide-icon name="message-square" class="h-4 w-4" />
@@ -117,7 +120,8 @@ export const routeMeta: RouteMeta = {
             [href]="data.repositoryUrl"
             target="_blank"
             rel="noreferrer"
-            class="inline-flex h-9 items-center gap-2 rounded-md border border-border px-3 text-sm hover:bg-muted"
+            voltButton
+            variant="outline"
           >
             Open repository
             <lucide-icon name="external-link" class="h-3.5 w-3.5" />
@@ -125,7 +129,8 @@ export const routeMeta: RouteMeta = {
           @if (data.status === 'dismissed') {
             <button
               type="button"
-              class="h-9 rounded-md px-3 text-sm text-muted-foreground hover:bg-muted"
+              voltButton
+              variant="ghost"
               (click)="mark('read')"
             >
               Restore to inbox
@@ -133,7 +138,8 @@ export const routeMeta: RouteMeta = {
           } @else {
             <button
               type="button"
-              class="h-9 rounded-md px-3 text-sm text-muted-foreground hover:bg-muted"
+              voltButton
+              variant="ghost"
               (click)="mark('dismissed')"
               data-testid="dismiss"
             >

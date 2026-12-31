@@ -9,6 +9,7 @@ import {
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
+import { VoltNativeButton, VoltInput } from '@voltui/components/quartz';
 import { LucideAngularModule } from 'lucide-angular';
 import { RUN_REASON_LABEL } from '../../shared/automation';
 import type { AutomationsDto } from '../../shared/dto';
@@ -31,6 +32,8 @@ export const routeMeta: RouteMeta = {
     NgTemplateOutlet,
     RouterLink,
     LucideAngularModule,
+    VoltNativeButton,
+    VoltInput,
     AutomationPanelComponent,
     AutomationStateComponent,
     PageStateComponent,
@@ -132,13 +135,10 @@ export const routeMeta: RouteMeta = {
             class="flex max-w-md flex-col gap-1 text-xs font-medium text-muted-foreground"
           >
             Search your followed repositories
-            <input
+            <volt-input
               type="search"
-              class="h-9 rounded-md border border-border bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               placeholder="Repository name"
-              [value]="query()"
-              (input)="query.set($any($event.target).value)"
-              data-testid="automation-search"
+              [(value)]="query"
             />
           </label>
           @if (data.eligible.length === 0) {
@@ -170,7 +170,9 @@ export const routeMeta: RouteMeta = {
                   }}</span>
                   <button
                     type="button"
-                    class="inline-flex h-8 items-center gap-1 rounded-md border border-border px-3 text-sm hover:bg-muted"
+                    voltButton
+                    variant="outline"
+                    size="sm"
                     (click)="selected.set(repo.id)"
                     data-testid="configure-button"
                   >
@@ -220,7 +222,9 @@ export const routeMeta: RouteMeta = {
           }
           <button
             type="button"
-            class="inline-flex h-8 items-center gap-1 rounded-md border border-border px-3 text-sm hover:bg-muted"
+            voltButton
+            variant="outline"
+            size="sm"
             (click)="selected.set(rule.repositoryId)"
             data-testid="configure-button"
           >

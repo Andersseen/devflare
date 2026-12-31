@@ -25,7 +25,7 @@ import { AutomationStateComponent } from '../../components/automation-state.comp
 import { PreparePromptComponent } from '../../components/prepare-prompt.component';
 import { CiBadgeComponent } from '../../components/ci-badge.component';
 import { PageStateComponent } from '../../components/page-state.component';
-import { shortSha, timeAgo } from '../../radar/format';
+import { isStale, shortSha, timeAgo } from '../../radar/format';
 import { RadarApi } from '../../radar/radar-api.service';
 import { Remote } from '../../radar/remote';
 
@@ -82,6 +82,23 @@ export const routeMeta: RouteMeta = {
               {{ data.repository.private ? 'Private' : 'Public' }} · default
               branch <code>{{ data.repository.defaultBranch }}</code> · synced
               {{ ago(data.repository.lastSyncedAt) }}
+              @if (stale(data.repository.lastSyncedAt)) {
+                <span
+                  class="inline-flex items-center gap-1 rounded-full border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-xs font-medium"
+                  data-testid="stale"
+                >
+                  <lucide-icon
+                    name="triangle-alert"
+                    class="h-3 w-3"
+                    aria-hidden="true"
+                  />
+                  {{
+                    data.repository.lastSyncedAt
+                      ? 'More than 24 h old'
+                      : 'Never synced'
+                  }}
+                </span>
+              }
             </p>
           </div>
           <div class="flex flex-col items-end gap-2">
@@ -322,6 +339,7 @@ export default class RepositoryDetailPage {
   );
 
   protected readonly sha = shortSha;
+  protected readonly stale = (iso: string | null) => isStale(iso);
   protected readonly ago = (iso: string | null) => timeAgo(iso);
   protected readonly label = (type: keyof typeof DOMAIN_EVENT_LABEL) =>
     DOMAIN_EVENT_LABEL[type];

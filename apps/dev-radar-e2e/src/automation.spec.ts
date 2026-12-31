@@ -1,5 +1,6 @@
 import { createHmac, randomBytes } from 'node:crypto';
 import { test, expect, type APIRequestContext } from '@playwright/test';
+import { setChecked } from './support';
 import {
   OWNER_SESSION_TOKEN,
   SESSION_COOKIE,
@@ -81,7 +82,7 @@ test('configure, enable, disable and re-enable an automation', async ({
 }) => {
   await page.goto('/automations');
 
-  await page.getByTestId('automation-search').fill('web');
+  await page.getByRole('searchbox').fill('web');
   // Whether web is still "eligible" or already has a (disabled) rule from an
   // earlier browser project, the search finds exactly it.
   const row = page.locator(
@@ -95,11 +96,17 @@ test('configure, enable, disable and re-enable an automation', async ({
 
   const panel = page.getByTestId('automation-panel');
   await expect(panel).toContainText('e2e-org/web');
-  await panel.getByTestId('rule-enabled').check();
-  await panel.getByTestId('policy-required').check();
+  await setChecked(
+    panel.getByRole('checkbox', { name: 'Prepare a development prompt' }),
+    true,
+  );
+  await setChecked(
+    panel.getByRole('radio', { name: 'Only the workflows' }),
+    true,
+  );
   await expect(panel.getByTestId('workflow-list')).toContainText('Build');
-  await panel.getByRole('checkbox', { name: 'Build' }).check();
-  await panel.getByTestId('rule-settle').fill('30');
+  await setChecked(panel.getByRole('checkbox', { name: 'Build' }), true);
+  await panel.getByLabel('Settling time').fill('30');
   await panel.getByTestId('rule-save').click();
   await expect(panel.getByTestId('rule-saved')).toBeVisible();
 
@@ -116,11 +123,16 @@ test('configure, enable, disable and re-enable an automation', async ({
     .locator('[data-automation="e2e-org/web"]')
     .getByTestId('configure-button')
     .click();
-  await expect(page.getByTestId('policy-required')).toBeChecked();
-  await expect(page.getByTestId('rule-settle')).toHaveValue('30');
+  await expect(
+    page.getByRole('radio', { name: 'Only the workflows' }),
+  ).toBeChecked();
+  await expect(page.getByLabel('Settling time')).toHaveValue('30');
 
   // Disable.
-  await page.getByTestId('rule-enabled').uncheck();
+  await setChecked(
+    page.getByRole('checkbox', { name: 'Prepare a development prompt' }),
+    false,
+  );
   await page.getByTestId('rule-save').click();
   await expect(page.getByTestId('rule-saved')).toBeVisible();
   await expect(page.getByTestId('inactive-automations')).toContainText(
@@ -132,7 +144,10 @@ test('configure, enable, disable and re-enable an automation', async ({
   await expect(page.getByText('No automation is enabled')).toBeVisible();
 
   // Re-enable.
-  await page.getByTestId('rule-enabled').check();
+  await setChecked(
+    page.getByRole('checkbox', { name: 'Prepare a development prompt' }),
+    true,
+  );
   await page.getByTestId('rule-save').click();
   await expect(page.getByTestId('active-automations')).toContainText(
     'e2e-org/web',
@@ -143,10 +158,12 @@ test('rejects invalid settings with a clear message', async ({ page }) => {
   await page.goto('/automations?repo=1002');
   const panel = page.getByTestId('automation-panel');
   await expect(panel).toContainText('e2e-org/web');
-  await panel.getByTestId('rule-chatgpt').fill('http://evil.example/c/1');
+  await panel
+    .getByLabel('ChatGPT conversation link')
+    .fill('http://evil.example/c/1');
   await panel.getByTestId('rule-save').click();
   await expect(panel.getByTestId('rule-error')).toContainText('chatgpt.com');
-  await panel.getByTestId('rule-chatgpt').fill('');
+  await panel.getByLabel('ChatGPT conversation link').fill('');
 });
 
 test('manual preparation for a passing repository, then view and copy the prompt', async ({

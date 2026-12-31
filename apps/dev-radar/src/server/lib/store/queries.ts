@@ -1,11 +1,13 @@
 import {
   computeCiState,
+  runsToLookAt,
   ciNeedsAttention,
   type CiState,
 } from '../../../shared/ci-state';
 import type { DomainEventType } from '../../../shared/domain-events';
 import type {
   ActivityDto,
+  AttentionDto,
   ConnectionDto,
   InstallationDto,
   OverviewDto,
@@ -30,8 +32,10 @@ import {
 } from './releases';
 import type { RepositoryRow } from './repositories';
 import {
+  listCiRuns,
   listRunSummariesForShas,
   listWorkflowRunRows,
+  toSummary,
   type WorkflowRunRow,
 } from './runs';
 
@@ -278,7 +282,7 @@ export async function getOverview(
     )
     .sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
 
-  const attention = repositories
+  const red = repositories
     .filter((r) => !r.archived && ciNeedsAttention(r.ci.state))
     // Failing before running.
     .sort(
@@ -286,6 +290,23 @@ export async function getOverview(
         Number(b.ci.state === 'failure') - Number(a.ci.state === 'failure'),
     )
     .slice(0, 6);
+  const ciRuns = await listCiRuns(
+    db,
+    red.map((r) => r.id),
+  );
+  const attention = red.map(
+    (r): AttentionDto => ({
+      ...r,
+      runs: runsToLookAt(
+        (ciRuns.get(r.id) ?? []).map((row) => ({ ...toSummary(row), row })),
+      ).map(({ row }) => ({
+        id: row.id,
+        name: row.name,
+        runNumber: row.run_number,
+        htmlUrl: row.html_url,
+      })),
+    }),
+  );
 
   return {
     connection,

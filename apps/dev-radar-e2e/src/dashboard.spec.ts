@@ -1,5 +1,6 @@
 import { createHmac } from 'node:crypto';
 import { test, expect } from '@playwright/test';
+import { setChecked } from './support';
 import {
   OWNER_SESSION_TOKEN,
   SESSION_COOKIE,
@@ -88,6 +89,12 @@ test.describe('Overview — connected', () => {
     const attention = page.getByTestId('attention');
     await expect(attention).toContainText('e2e-org/api');
     await expect(attention).toContainText('Failing');
+    await expect(
+      attention.getByRole('link', { name: 'CI #128' }),
+    ).toHaveAttribute(
+      'href',
+      'https://github.com/e2e-org/api/actions/runs/7001',
+    );
     await expect(attention).not.toContainText('e2e-org/web');
     await expect(attention).not.toContainText('e2e-org/docs');
   });
@@ -160,6 +167,60 @@ test.describe('Repositories', () => {
     const docs = list.locator('[data-repo="e2e-org/docs"] [data-ci]').first();
     await expect(docs).toHaveAttribute('data-ci', 'none');
     await expect(docs).toHaveText('No CI');
+  });
+
+  test('the CI state sits in the same place of every card, whatever the description', async ({
+    page,
+  }) => {
+    await page.route('**/api/v1/repositories?**', async (route) => {
+      const response = await route.fetch();
+      const body = await response.json();
+      body.repositories.forEach(
+        (repo: { description: string | null }, i: number) => {
+          repo.description = i % 2 ? 'A long description. '.repeat(20) : null;
+        },
+      );
+      await route.fulfill({ response, json: body });
+    });
+    for (const width of [390, 1280]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto('/repositories');
+      const shown = page.getByTestId('repository-card');
+      await expect(shown).toHaveCount(3);
+      const offsets = await shown.evaluateAll((cards) =>
+        cards.map((card) => {
+          const box = card.getBoundingClientRect();
+          const ci = card.querySelector('[data-ci]')?.getBoundingClientRect();
+          return ci
+            ? [
+                Math.round(ci.top - box.top),
+                Math.round(box.right - ci.right),
+              ].join()
+            : 'none';
+        }),
+      );
+      expect(new Set(offsets).size, offsets.join(' | ')).toBe(1);
+    }
+  });
+
+  test('marks a repository whose data is more than a day old', async ({
+    page,
+  }) => {
+    await page.route('**/api/v1/repositories?**', async (route) => {
+      const response = await route.fetch();
+      const body = await response.json();
+      for (const repo of body.repositories) {
+        if (repo.fullName === 'e2e-org/web') {
+          repo.lastSyncedAt = new Date(Date.now() - 25 * 3600e3).toISOString();
+        }
+      }
+      await route.fulfill({ response, json: body });
+    });
+    await page.goto('/repositories');
+    await expect(
+      page.locator('[data-repo="e2e-org/web"]').getByTestId('stale'),
+    ).toHaveText('More than 24 h old');
+    await expect(page.getByTestId('stale')).toHaveCount(1);
   });
 
   test('searches and filters', async ({ page }) => {
@@ -261,10 +322,12 @@ test.describe('Pull Requests', () => {
     await page.getByLabel('Search pull requests').fill('#41');
     await expect(items).toHaveCount(1);
     await page.getByLabel('Search pull requests').fill('');
-    await page.getByLabel('Release PRs only').check();
+    await setChecked(page.getByLabel('Release PRs only'), true);
     await expect(items).toHaveCount(1);
-    await page.getByLabel('Release PRs only').uncheck();
-    await page.getByLabel('Hide drafts').check();
+    // The words beside the box are part of it.
+    await page.getByText('Release PRs only').click();
+    await expect(page.getByLabel('Release PRs only')).not.toBeChecked();
+    await setChecked(page.getByLabel('Hide drafts'), true);
     await expect(items).toHaveCount(2);
   });
 
@@ -273,7 +336,7 @@ test.describe('Pull Requests', () => {
     const release = page.locator('[data-pr="e2e-org/api#42"]');
     await expect(release).toContainText('[bot]');
 
-    await page.getByLabel('Hide bots').check();
+    await setChecked(page.getByLabel('Hide bots'), true);
     await expect(release).toHaveCount(0);
 
     await page.reload();
@@ -281,7 +344,7 @@ test.describe('Pull Requests', () => {
     await expect(page.getByTestId('pr-list')).toBeVisible();
     await expect(release).toHaveCount(0);
 
-    await page.getByLabel('Hide bots').uncheck();
+    await setChecked(page.getByLabel('Hide bots'), false);
     await expect(release).toBeVisible();
   });
 });

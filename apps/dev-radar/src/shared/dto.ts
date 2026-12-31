@@ -118,6 +118,12 @@ export interface ConnectionDto {
   webhookConfigured: boolean;
 }
 
+/** A repository whose CI is failing or running, and the runs behind it. */
+export interface AttentionDto extends RepositoryDto {
+  /** Empty when DevRadar no longer stores a run of that commit. */
+  runs: Pick<WorkflowRunDto, 'id' | 'name' | 'runNumber' | 'htmlUrl'>[];
+}
+
 export interface OverviewDto {
   connection: ConnectionDto;
   totals: {
@@ -130,7 +136,7 @@ export interface OverviewDto {
     pending: number;
     noCi: number;
   };
-  attention: RepositoryDto[];
+  attention: AttentionDto[];
   recentReleases: ReleaseDto[];
   recentActivity: ActivityDto[];
   /** The most recent sync of a followed repository. */

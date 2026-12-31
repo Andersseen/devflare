@@ -10,6 +10,11 @@ import {
 import { isPlatformBrowser } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import {
+  VoltCheckbox,
+  VoltInput,
+  VoltNativeSelect,
+} from '@voltui/components/quartz';
 import { LucideAngularModule } from 'lucide-angular';
 import type { PullRequestDto } from '../../shared/dto';
 import { CiBadgeComponent } from '../components/ci-badge.component';
@@ -25,9 +30,6 @@ import { Remote } from '../radar/remote';
 
 const HIDE_BOTS_KEY = 'devradar.pull-requests.hide-bots';
 
-const FIELD =
-  'h-9 rounded-md border border-border bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
-
 export const routeMeta: RouteMeta = {
   title: 'Pull Requests · DevRadar',
 };
@@ -39,6 +41,9 @@ export const routeMeta: RouteMeta = {
     FormsModule,
     RouterLink,
     LucideAngularModule,
+    VoltCheckbox,
+    VoltInput,
+    VoltNativeSelect,
     CiBadgeComponent,
     PageStateComponent,
   ],
@@ -79,14 +84,12 @@ export const routeMeta: RouteMeta = {
               class="flex min-w-48 flex-1 flex-col gap-1 text-xs font-medium text-muted-foreground"
             >
               Search
-              <input
+              <volt-input
                 type="search"
-                [class]="field"
                 placeholder="Title, repository, author or #number"
-                [ngModel]="filter().query"
-                (ngModelChange)="patch({ query: $event })"
-                name="query"
-                aria-label="Search pull requests"
+                [value]="filter().query"
+                (valueChange)="patch({ query: $event })"
+                ariaLabel="Search pull requests"
               />
             </label>
             <label
@@ -94,7 +97,7 @@ export const routeMeta: RouteMeta = {
             >
               Repository
               <select
-                [class]="field"
+                voltNativeSelect
                 [ngModel]="filter().repositoryId"
                 (ngModelChange)="patch({ repositoryId: $event })"
                 name="repo"
@@ -106,30 +109,24 @@ export const routeMeta: RouteMeta = {
                 }
               </select>
             </label>
-            <label class="flex items-center gap-2 pb-2 text-sm">
-              <input
-                type="checkbox"
-                [ngModel]="filter().hideDrafts"
-                (ngModelChange)="patch({ hideDrafts: $event })"
-                name="drafts"
+            <label class="flex h-control-md items-center gap-2 text-sm">
+              <volt-checkbox
+                [checked]="filter().hideDrafts"
+                (checkedChange)="patch({ hideDrafts: $event })"
               />
               Hide drafts
             </label>
-            <label class="flex items-center gap-2 pb-2 text-sm">
-              <input
-                type="checkbox"
-                [ngModel]="filter().hideBots"
-                (ngModelChange)="setHideBots($event)"
-                name="bots"
+            <label class="flex h-control-md items-center gap-2 text-sm">
+              <volt-checkbox
+                [checked]="filter().hideBots"
+                (checkedChange)="setHideBots($event)"
               />
               Hide bots
             </label>
-            <label class="flex items-center gap-2 pb-2 text-sm">
-              <input
-                type="checkbox"
-                [ngModel]="filter().releaseOnly"
-                (ngModelChange)="patch({ releaseOnly: $event })"
-                name="release"
+            <label class="flex h-control-md items-center gap-2 text-sm">
+              <volt-checkbox
+                [checked]="filter().releaseOnly"
+                (checkedChange)="patch({ releaseOnly: $event })"
               />
               Release PRs only
             </label>
@@ -222,7 +219,6 @@ export default class PullRequestsPage {
     () => this.#api.pullRequests(),
   );
 
-  protected readonly field = FIELD;
   protected readonly filter = signal<PullRequestFilter>({
     ...DEFAULT_PULL_REQUEST_FILTER,
     hideBots: this.#storage?.getItem(HIDE_BOTS_KEY) === '1',

@@ -113,6 +113,8 @@ https://devtools.example.com` proves it (PR #56). Owner step.
 
 ## Session log
 
+- **2026-12-31** — Third prompt, phase 4: DevRadar's controls are Volt's, and
+  "Needs attention" links to the failed run (`listCiRuns`, `runsToLookAt`).
 - **2026-12-31** — Third prompt, phase 3: no sidebar, Cloud tabs with filters in
   the address, failed deployments first, projects as a list, deployments under
   their resource. Discovered resources are grouped only from `/import`.
@@ -125,4 +127,3 @@ https://devtools.example.com` proves it (PR #56). Owner step.
   per app. `scripts/no-personal-data.test.mjs` keeps it out.
 - **2026-12-31** — Audit phases 1 to 8, one pull request each. This file was
   rewritten and its history moved to `STATE-HISTORY.md`.
-- **2026-10-14** — DevRadar 0.2.0: automations and Prompt Inbox (spec 023).

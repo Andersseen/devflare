@@ -459,6 +459,36 @@ describe('persistence', () => {
       ]);
     });
 
+    it('names the run that failed on the default branch, with its link', async () => {
+      const { db } = await seed();
+      const store = (
+        id: number,
+        over: NonNullable<Parameters<typeof ghRun>[1]>,
+      ) => upsertWorkflowRun(db, mapWorkflowRun(ghRun(id, over), 100));
+      await store(1, { head_sha: 'red', conclusion: 'failure', name: 'Build' });
+      // Neither another commit nor a pull request explains this state.
+      await store(2, { head_sha: 'old', conclusion: 'failure', name: 'Old' });
+      await store(3, {
+        head_sha: 'red',
+        conclusion: 'failure',
+        name: 'Fork',
+        event: 'pull_request',
+        workflow_id: 99,
+      });
+      await applyCi(db, 100, { state: 'failure', sha: 'red' }, iso(NOW));
+      await followAll(db);
+
+      const [repo] = (await getOverview(db, USER, CONNECTED)).attention;
+      expect(repo.runs).toEqual([
+        {
+          id: 1,
+          name: 'Build',
+          runNumber: expect.any(Number),
+          htmlUrl: ghRun(1).html_url,
+        },
+      ]);
+    });
+
     it('says which followed repository has the oldest data, not only the newest', async () => {
       const { db } = await seed();
       for (const id of [1, 2, 3]) {
