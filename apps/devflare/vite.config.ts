@@ -4,6 +4,7 @@ import { resolve } from 'node:path';
 import analog from '@analogjs/platform';
 import { defineConfig } from 'vite';
 import { nxViteTsPaths } from '@nx/vite/plugins/nx-tsconfig-paths.plugin';
+import { addSecurityHeaders } from './src/server/security-headers';
 
 // https://vitejs.dev/config/
 export default defineConfig(() => {
@@ -30,6 +31,7 @@ export default defineConfig(() => {
         nitro: {
           // Deploy target is a Cloudflare Worker with Static Assets.
           preset: 'cloudflare-module',
+          modules: [addSecurityHeaders],
           // REQUIRED for local dev, not just cosmetic. Nitro picks a dev preset
           // by matching aliases *and* filtering on compatibilityDate; the
           // `cloudflare-dev` preset declares 2025-07-15, while Analog hardcodes

@@ -134,7 +134,7 @@ Databases: DevAuth → identity · DevFlare → projects/infra · DevTools → i
 session + short links · DevRadar → its session + mirrored GitHub state.
 No app reads another's database.
 
-DevAuth ──► D1 dev-auth-db-prod (users, sessions, OAuth) · KV (rate limits)
+DevAuth ──► D1 dev-auth-db-prod (users, sessions, OAuth)
 ```
 
 No app imports another; shared code goes through
