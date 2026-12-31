@@ -1,3 +1,4 @@
+import type { RouteMeta } from '@analogjs/router';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -20,6 +21,10 @@ import { timeAgo } from '../radar/format';
 import { RadarAccess } from '../radar/radar-access.service';
 import { RadarApi } from '../radar/radar-api.service';
 import { Remote } from '../radar/remote';
+
+export const routeMeta: RouteMeta = {
+  title: 'Settings · DevRadar',
+};
 
 @Component({
   selector: 'app-settings-page',

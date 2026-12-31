@@ -1,3 +1,4 @@
+import type { RouteMeta } from '@analogjs/router';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -26,6 +27,10 @@ const HIDE_BOTS_KEY = 'devradar.pull-requests.hide-bots';
 
 const FIELD =
   'h-9 rounded-md border border-border bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
+
+export const routeMeta: RouteMeta = {
+  title: 'Pull Requests · DevRadar',
+};
 
 @Component({
   selector: 'app-pull-requests-page',

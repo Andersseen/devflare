@@ -1,3 +1,4 @@
+import type { RouteMeta } from '@analogjs/router';
 import {
   Component,
   afterNextRender,
@@ -50,6 +51,10 @@ import {
   unresolvedCount,
 } from './dashboard-projects';
 import type { ProjectView } from './dashboard-projects.models';
+
+export const routeMeta: RouteMeta = {
+  title: 'Projects · DevFlare',
+};
 
 /**
  * Projects — where DevFlare starts (spec 019).
@@ -220,7 +225,7 @@ import type { ProjectView } from './dashboard-projects.models';
                 placeholder="Ally"
                 [(value)]="newName"
                 autocomplete="off"
-                aria-label="Project name"
+                ariaLabel="Project name"
               />
             </volt-form-field>
             <volt-form-field>
@@ -230,7 +235,7 @@ import type { ProjectView } from './dashboard-projects.models';
                 placeholder="github.com/andersseen/ally"
                 [(value)]="newRepoUrl"
                 autocomplete="off"
-                aria-label="Repository URL"
+                ariaLabel="Repository URL"
               />
             </volt-form-field>
             <div class="flex items-end">
@@ -351,10 +356,12 @@ import type { ProjectView } from './dashboard-projects.models';
                     <volt-button
                       variant="outline"
                       size="sm"
-                      [attr.aria-label]="'Remove group ' + identity.name"
                       (click)="removeIdentity(identity.slug)"
                     >
                       <lucide-icon name="trash-2" class="h-4 w-4" />
+                      <span class="sr-only"
+                        >Remove group {{ identity.name }}</span
+                      >
                     </volt-button>
                   </div>
                 </li>
@@ -435,12 +442,11 @@ import type { ProjectView } from './dashboard-projects.models';
                       <volt-button
                         variant="outline"
                         size="sm"
-                        [attr.aria-label]="'Hide ' + view.name"
                         data-testid="hide-discovered"
                         (click)="hideDiscovered(view)"
                       >
                         <lucide-icon name="eye-off" class="mr-1 h-4 w-4" />
-                        Hide
+                        Hide<span class="sr-only">&#32;{{ view.name }}</span>
                       </volt-button>
                     }
                     @if (savedViews().length) {

@@ -1,3 +1,4 @@
+import type { RouteMeta } from '@analogjs/router';
 import {
   Component,
   afterNextRender,
@@ -22,6 +23,10 @@ import {
 } from '@org/core';
 import { ResourceOwner } from '../resource-owner';
 import { TruncatedNotice } from '../truncated-notice';
+
+export const routeMeta: RouteMeta = {
+  title: (route) => `${route.paramMap.get('name')} · DevFlare`,
+};
 
 /**
  * One Worker: its domains and the versions uploaded to it.

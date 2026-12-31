@@ -1,3 +1,4 @@
+import type { RouteMeta } from '@analogjs/router';
 import {
   Component,
   afterNextRender,
@@ -9,6 +10,7 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
+import { Title } from '@angular/platform-browser';
 import { Router, RouterLink } from '@angular/router';
 import { LucideAngularModule } from 'lucide-angular';
 import {
@@ -53,6 +55,10 @@ interface ProjectDeployment {
   pagesProject: string;
   deployment: CloudDeployment;
 }
+
+export const routeMeta: RouteMeta = {
+  title: (route) => `${route.paramMap.get('slug')} · DevFlare`,
+};
 
 /**
  * One project — the central surface of DevFlare (spec 019).
@@ -527,7 +533,7 @@ interface ProjectDeployment {
                   type="text"
                   [(value)]="editName"
                   autocomplete="off"
-                  aria-label="Project name"
+                  ariaLabel="Project name"
                 />
               </volt-form-field>
               <volt-form-field>
@@ -537,7 +543,7 @@ interface ProjectDeployment {
                   placeholder="github.com/owner/repo"
                   [(value)]="editRepoUrl"
                   autocomplete="off"
-                  aria-label="Repository URL"
+                  ariaLabel="Repository URL"
                 />
               </volt-form-field>
               <div class="flex items-end">
@@ -699,6 +705,13 @@ export default class ProjectDetailPage {
     effect(() => {
       this.#pagesKey();
       untracked(() => void this.loadDeployments(false));
+    });
+
+    // The address has the slug; the tab should have the name.
+    const title = inject(Title);
+    effect(() => {
+      const name = this.view()?.name;
+      if (name) title.setTitle(`${name} · DevFlare`);
     });
 
     // Keep the edit form on the saved values of whichever project is open.

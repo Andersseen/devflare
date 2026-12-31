@@ -1,3 +1,4 @@
+import type { RouteMeta } from '@analogjs/router';
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { LucideAngularModule } from 'lucide-angular';
@@ -15,6 +16,10 @@ import { PageStateComponent } from '../components/page-state.component';
 import { timeAgo } from '../radar/format';
 import { RadarApi } from '../radar/radar-api.service';
 import { Remote } from '../radar/remote';
+
+export const routeMeta: RouteMeta = {
+  title: 'Overview · DevRadar',
+};
 
 @Component({
   selector: 'app-overview-page',

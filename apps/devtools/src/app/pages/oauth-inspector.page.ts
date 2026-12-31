@@ -1,3 +1,4 @@
+import type { RouteMeta } from '@analogjs/router';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { JsonPipe } from '@angular/common';
@@ -20,6 +21,10 @@ import { OAuthInspector } from '../tools/oauth-inspector.service';
 
 const TEXTAREA =
   'w-full rounded-md border border-border bg-background p-3 font-mono text-xs';
+
+export const routeMeta: RouteMeta = {
+  title: 'OAuth / OIDC Inspector · DevTools',
+};
 
 @Component({
   selector: 'app-oauth-inspector-page',
@@ -215,6 +220,7 @@ const TEXTAREA =
                         Header
                       </p>
                       <pre
+                        tabindex="0"
                         class="overflow-x-auto rounded-md bg-muted/50 p-3 font-mono text-xs"
                         >{{ report.header | json }}</pre
                       >
@@ -224,6 +230,7 @@ const TEXTAREA =
                         Payload
                       </p>
                       <pre
+                        tabindex="0"
                         class="overflow-x-auto rounded-md bg-muted/50 p-3 font-mono text-xs"
                         >{{ report.payload | json }}</pre
                       >

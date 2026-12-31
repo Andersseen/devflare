@@ -1,3 +1,4 @@
+import type { RouteMeta } from '@analogjs/router';
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { LucideAngularModule } from 'lucide-angular';
@@ -22,6 +23,10 @@ import { DevAuth } from '@dev-auth/angular';
 import { DevAuthAdminService } from '@org/core';
 import { CloudflareSection } from '../settings/cloudflare-section';
 import { IdentitySection } from '../settings/identity/identity-section';
+
+export const routeMeta: RouteMeta = {
+  title: 'Settings · DevFlare',
+};
 
 @Component({
   selector: 'app-settings-page',
@@ -99,7 +104,7 @@ import { IdentitySection } from '../settings/identity/identity-section';
                   <volt-input
                     [(value)]="userName"
                     autocomplete="name"
-                    aria-label="Full name"
+                    ariaLabel="Full name"
                   />
                 </volt-form-field>
                 <volt-form-field>
@@ -108,7 +113,7 @@ import { IdentitySection } from '../settings/identity/identity-section';
                     type="email"
                     [(value)]="userEmail"
                     [disabled]="true"
-                    aria-label="Email address"
+                    ariaLabel="Email address"
                   />
                 </volt-form-field>
               </div>

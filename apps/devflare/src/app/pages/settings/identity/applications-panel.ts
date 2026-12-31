@@ -108,7 +108,7 @@ import { DevAuthAdminService, type AdminClient } from '@org/core';
                         ? 'bg-amber-500/10 text-amber-700 dark:text-amber-400'
                         : client.disabled
                           ? 'bg-destructive/10 text-destructive'
-                          : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+                          : 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
                     "
                     >{{
                       client.missingSecret
@@ -208,7 +208,7 @@ import { DevAuthAdminService, type AdminClient } from '@org/core';
                 <label for="edit-uris" class="block space-y-1">
                   <span class="text-sm font-medium">Redirect URIs</span>
                   <volt-textarea
-                    id="edit-uris"
+                    [id]="'edit-uris'"
                     [(value)]="editUris"
                     [rows]="3"
                     placeholder="https://app.example.com/auth/callback"
@@ -243,7 +243,7 @@ import { DevAuthAdminService, type AdminClient } from '@org/core';
             <label for="new-client-id" class="block space-y-1">
               <span class="text-sm font-medium">Client ID</span>
               <volt-input
-                id="new-client-id"
+                [id]="'new-client-id'"
                 [(value)]="newClientId"
                 placeholder="my-app"
               />
@@ -251,7 +251,7 @@ import { DevAuthAdminService, type AdminClient } from '@org/core';
             <label for="new-name" class="block space-y-1">
               <span class="text-sm font-medium">Display name</span>
               <volt-input
-                id="new-name"
+                [id]="'new-name'"
                 [(value)]="newName"
                 placeholder="My App"
               />
@@ -262,7 +262,7 @@ import { DevAuthAdminService, type AdminClient } from '@org/core';
               >Redirect URIs — one per line</span
             >
             <volt-textarea
-              id="new-redirect-uris"
+              [id]="'new-redirect-uris'"
               [(value)]="newRedirectUris"
               [rows]="3"
               placeholder="https://my-app.example.com/auth/callback"

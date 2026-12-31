@@ -127,6 +127,7 @@
     "@angular/cli": "21.2.21",
     "@angular/compiler-cli": "21.2.21",
     "@angular/language-service": "21.2.21",
+    "@axe-core/playwright": "4.11.0",
     "@cloudflare/workers-types": "^4.20260523.1",
     "@eslint/js": "^9.8.0",
     "@flowview/compiler": "^0.1.2",

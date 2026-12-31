@@ -1,3 +1,4 @@
+import type { RouteMeta } from '@analogjs/router';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -19,6 +20,10 @@ import { shortSha, timeAgo } from '../radar/format';
 import { RadarApi } from '../radar/radar-api.service';
 import { Remote } from '../radar/remote';
 
+export const routeMeta: RouteMeta = {
+  title: 'Automations · DevRadar',
+};
+
 @Component({
   selector: 'app-automations-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -39,7 +44,7 @@ import { Remote } from '../radar/remote';
           One recipe per repository you follow: when the default branch changes
           and CI passes for that exact commit, DevRadar prepares a contextual
           development prompt in your
-          <a routerLink="/prompts" class="text-primary hover:underline"
+          <a routerLink="/prompts" class="text-primary underline"
             >Prompt Inbox</a
           >. Opt-in, and no AI model is involved.
         </p>
@@ -209,7 +214,7 @@ import { Remote } from '../radar/remote';
           @if (rule.latestRun?.promptId; as promptId) {
             <a
               [routerLink]="['/prompts', promptId]"
-              class="text-sm text-primary hover:underline"
+              class="text-sm text-primary underline"
               >Open prompt</a
             >
           }

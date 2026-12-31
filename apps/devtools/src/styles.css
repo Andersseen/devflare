@@ -16,11 +16,11 @@
  * mistaken for one another.
  */
 :root {
-  --primary: #0d9488;
+  --primary: #0f766e;
   --primary-foreground: #ffffff;
   --accent: #f0fdfa;
   --accent-foreground: #0f766e;
-  --ring: #0d9488;
+  --ring: #0f766e;
 }
 
 @media (prefers-color-scheme: dark) {

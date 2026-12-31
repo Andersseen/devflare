@@ -1,3 +1,4 @@
+import type { RouteMeta } from '@analogjs/router';
 import {
   Component,
   afterNextRender,
@@ -20,6 +21,10 @@ import { CloudGate } from './cloud-gate';
 import { DeploymentStatus } from './deployment-status';
 import { ResourceOwner } from './resource-owner';
 import { TruncatedNotice } from './truncated-notice';
+
+export const routeMeta: RouteMeta = {
+  title: 'Cloud · DevFlare',
+};
 
 /**
  * What is actually running on the account: every Worker and every Pages
@@ -57,7 +62,7 @@ import { TruncatedNotice } from './truncated-notice';
             } @else {
               All infrastructure on your Cloudflare account, unsorted.
             }
-            <a routerLink="/" class="text-primary hover:underline">Projects</a>
+            <a routerLink="/" class="text-primary underline">Projects</a>
             groups it by application.
           </p>
         </div>

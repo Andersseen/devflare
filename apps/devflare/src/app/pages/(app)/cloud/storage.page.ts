@@ -1,3 +1,4 @@
+import type { RouteMeta } from '@analogjs/router';
 import { Component, afterNextRender, inject, signal } from '@angular/core';
 import { LucideAngularModule } from 'lucide-angular';
 import {
@@ -17,6 +18,10 @@ import {
 import { CloudGate } from './cloud-gate';
 import { ResourceOwner } from './resource-owner';
 import { TruncatedNotice } from './truncated-notice';
+
+export const routeMeta: RouteMeta = {
+  title: 'Storage · DevFlare',
+};
 
 /**
  * The data side of the account: D1 databases and KV namespaces.

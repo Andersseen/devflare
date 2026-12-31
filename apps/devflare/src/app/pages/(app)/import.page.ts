@@ -1,3 +1,4 @@
+import type { RouteMeta } from '@analogjs/router';
 import {
   Component,
   afterNextRender,
@@ -26,6 +27,10 @@ import { buildImportPlan, type ImportProposal } from './import-plan';
 interface Draft extends ImportProposal {
   include: boolean;
 }
+
+export const routeMeta: RouteMeta = {
+  title: 'Import projects · DevFlare',
+};
 
 /**
  * Import and group: turns the account's unowned resources into projects in one

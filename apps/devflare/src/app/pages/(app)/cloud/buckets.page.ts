@@ -1,3 +1,4 @@
+import type { RouteMeta } from '@analogjs/router';
 import { Component, afterNextRender, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { LucideAngularModule } from 'lucide-angular';
@@ -11,6 +12,10 @@ import { CloudflareAccount, formatRelative, type CloudBucket } from '@org/core';
 import { CloudGate } from './cloud-gate';
 import { ResourceOwner } from './resource-owner';
 import { TruncatedNotice } from './truncated-notice';
+
+export const routeMeta: RouteMeta = {
+  title: 'Buckets · DevFlare',
+};
 
 /**
  * The R2 buckets on the account, each one a way in.
