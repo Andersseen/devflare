@@ -11,12 +11,12 @@ import {
   VoltTextarea,
   VoltButton,
   VoltError,
-} from '@voltui/components';
+} from '@voltui/components/quartz';
 import { DevAuthAdminService, type AdminClient } from '@org/core';
 
 /**
- * OAuth consumer applications registered with dev-auth — DevFlare, Imageryx,
- * Ally and anything created here. Distinct from Providers (the upstream
+ * OAuth consumer applications registered with dev-auth — this
+ * repository's apps and anything created here. Distinct from Providers (the upstream
  * sign-in methods dev-auth itself offers): this tab is about who may use the
  * SSO, not how someone proves who they are.
  */
@@ -102,12 +102,21 @@ import { DevAuthAdminService, type AdminClient } from '@org/core';
                   >
                   <span
                     class="text-xs px-2 py-0.5 rounded-full"
+                    data-testid="client-status"
                     [class]="
-                      client.disabled
-                        ? 'bg-destructive/10 text-destructive'
-                        : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+                      client.missingSecret
+                        ? 'bg-amber-500/10 text-amber-700 dark:text-amber-400'
+                        : client.disabled
+                          ? 'bg-destructive/10 text-destructive'
+                          : 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
                     "
-                    >{{ client.disabled ? 'disabled' : 'active' }}</span
+                    >{{
+                      client.missingSecret
+                        ? 'configured, secret missing'
+                        : client.disabled
+                          ? 'disabled'
+                          : 'active'
+                    }}</span
                   >
                 </div>
                 <p class="text-sm text-muted-foreground font-mono truncate">
@@ -135,6 +144,13 @@ import { DevAuthAdminService, type AdminClient } from '@org/core';
                     · supports logout
                   }
                 </p>
+                @if (client.missingSecret) {
+                  <p class="mt-1 text-xs">
+                    Nobody can sign in to this app yet. Add its secret to
+                    <code>OAUTH_CLIENT_SECRETS</code>, or register the same
+                    client ID below to manage it from here.
+                  </p>
+                }
                 @if (client.createdAt) {
                   <p class="text-xs text-muted-foreground">
                     Created {{ client.createdAt | date: 'medium' }}
@@ -192,7 +208,7 @@ import { DevAuthAdminService, type AdminClient } from '@org/core';
                 <label for="edit-uris" class="block space-y-1">
                   <span class="text-sm font-medium">Redirect URIs</span>
                   <volt-textarea
-                    id="edit-uris"
+                    [id]="'edit-uris'"
                     [(value)]="editUris"
                     [rows]="3"
                     placeholder="https://app.example.com/auth/callback"
@@ -227,7 +243,7 @@ import { DevAuthAdminService, type AdminClient } from '@org/core';
             <label for="new-client-id" class="block space-y-1">
               <span class="text-sm font-medium">Client ID</span>
               <volt-input
-                id="new-client-id"
+                [id]="'new-client-id'"
                 [(value)]="newClientId"
                 placeholder="my-app"
               />
@@ -235,7 +251,7 @@ import { DevAuthAdminService, type AdminClient } from '@org/core';
             <label for="new-name" class="block space-y-1">
               <span class="text-sm font-medium">Display name</span>
               <volt-input
-                id="new-name"
+                [id]="'new-name'"
                 [(value)]="newName"
                 placeholder="My App"
               />
@@ -246,7 +262,7 @@ import { DevAuthAdminService, type AdminClient } from '@org/core';
               >Redirect URIs — one per line</span
             >
             <volt-textarea
-              id="new-redirect-uris"
+              [id]="'new-redirect-uris'"
               [(value)]="newRedirectUris"
               [rows]="3"
               placeholder="https://my-app.example.com/auth/callback"

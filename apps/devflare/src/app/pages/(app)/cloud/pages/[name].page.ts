@@ -1,3 +1,4 @@
+import type { RouteMeta } from '@analogjs/router';
 import {
   Component,
   afterNextRender,
@@ -15,7 +16,7 @@ import {
   VoltCardContent,
   VoltButton,
   VoltError,
-} from '@voltui/components';
+} from '@voltui/components/quartz';
 import {
   CloudflareAccount,
   formatRelative,
@@ -23,6 +24,10 @@ import {
 } from '@org/core';
 import { DeploymentStatus } from '../deployment-status';
 import { ResourceOwner } from '../resource-owner';
+
+export const routeMeta: RouteMeta = {
+  title: (route) => `${route.paramMap.get('name')} · DevFlare`,
+};
 
 /**
  * One Pages project: where it lives, what has been deployed to it, and the two

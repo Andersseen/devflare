@@ -203,7 +203,7 @@ view (needs a second account).
 
 - 2026-08-18 — Local sign-in was broken before any of this could be verified:
   the development `DEV_AUTH_CLIENT_ID` in `apps/devflare/wrangler.toml` held the
-  Cloudflare OAuth client id (`5246101a…`) instead of `devflare-dev`, so
+  Cloudflare OAuth client id (`…`) instead of `devflare-dev`, so
   dev-auth answered every authorization with a bounce back to its login page.
   Fixed in the same branch, in its own commit — it is a paste from spec 007, not
   part of this design.

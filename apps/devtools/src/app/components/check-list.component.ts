@@ -14,10 +14,10 @@ const ICON = {
   error: 'circle-x',
 } as const;
 const TONE = {
-  ok: 'text-green-600',
+  ok: 'text-green-700 dark:text-green-400',
   info: 'text-muted-foreground',
-  warning: 'text-amber-600',
-  error: 'text-red-600',
+  warning: 'text-amber-700 dark:text-amber-400',
+  error: 'text-red-700 dark:text-red-400',
 } as const;
 const LABEL = {
   ok: 'OK',

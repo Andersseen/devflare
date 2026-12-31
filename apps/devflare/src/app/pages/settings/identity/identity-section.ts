@@ -1,5 +1,5 @@
 import { Component, signal } from '@angular/core';
-import { VoltButton } from '@voltui/components';
+import { VoltButton } from '@voltui/components/quartz';
 import { ApplicationsPanel } from './applications-panel';
 import { UsersPanel } from './users-panel';
 import { SessionsPanel } from './sessions-panel';

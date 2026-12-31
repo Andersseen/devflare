@@ -230,3 +230,53 @@ describe('project_resource constraints', () => {
     expect(() => applyMigrations(openDatabase())).not.toThrow();
   });
 });
+
+describe('0007_discovery_identity_domains.sql', () => {
+  const FILE = '0007_discovery_identity_domains.sql';
+
+  function before(): RawDatabase {
+    const db = openDatabase();
+    applyMigrations(db, FILE);
+    return db;
+  }
+  const identities = (db: RawDatabase, userId: string) =>
+    db
+      .prepare(
+        'SELECT slug, name, aliases, domains, removed FROM discovery_identity WHERE userId = ? ORDER BY slug',
+      )
+      .all(userId)
+      .map((row) => ({ ...row }));
+
+  it('keeps every group as its owner left it, with no domains yet', () => {
+    const db = before();
+    const edit = db.prepare(
+      'INSERT INTO discovery_identity (userId, slug, name, aliases, removed, updatedAt) VALUES (?, ?, ?, ?, ?, ?)',
+    );
+    edit.run('ada', 'blog', 'My Blog', '["mine"]', 0, 'now');
+    edit.run('ada', 'shop', 'Shop', '[]', 1, 'now');
+
+    applyMigration(db, FILE);
+
+    expect(identities(db, 'ada')).toEqual([
+      {
+        slug: 'blog',
+        name: 'My Blog',
+        aliases: '["mine"]',
+        domains: '[]',
+        removed: 0,
+      },
+      { slug: 'shop', name: 'Shop', aliases: '[]', domains: '[]', removed: 1 },
+    ]);
+  });
+
+  it('adds no group to anybody', () => {
+    const db = before();
+    db.prepare(
+      'INSERT INTO app_user (id, email, name, createdAt, updatedAt) VALUES (?, ?, ?, ?, ?)',
+    ).run('ada', 'ada@example.com', 'Ada', 'now', 'now');
+    applyMigration(db, FILE);
+    expect(
+      db.prepare('SELECT slug FROM discovery_identity').all(),
+    ).toHaveLength(0);
+  });
+});

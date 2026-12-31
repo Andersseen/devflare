@@ -395,7 +395,7 @@ Manual, `pnpm dev:all`:
      spec.
   3. Users: both real local accounts listed with correct provider badges
      (`credential`, `github`) and live session counts. Banned
-     `andriipap01@gmail.com` with a reason through the UI (confirm + prompt
+     `you@example.com` with a reason through the UI (confirm + prompt
      dialogs both exercised) — row flipped to "banned", reason displayed,
      button became "Unban"; verified directly in D1 that `bannedAt`/
      `bannedReason`/`bannedBy` were set and an audit row was written

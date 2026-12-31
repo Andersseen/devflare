@@ -1,3 +1,4 @@
+import type { RouteMeta } from '@analogjs/router';
 import {
   Component,
   ElementRef,
@@ -14,7 +15,11 @@ import {
   VoltButton,
   VoltSwitch,
   VoltBadge,
-} from '@voltui/components';
+} from '@voltui/components/quartz';
+
+export const routeMeta: RouteMeta = {
+  title: 'Screen Recorder · DevTools',
+};
 
 @Component({
   selector: 'app-screen-recorder-page',
@@ -38,14 +43,14 @@ import {
 
       <!-- Controls -->
       <volt-card>
-        <volt-card-content>
+        <volt-card-content class="pt-6">
           <div
             class="flex flex-col md:flex-row items-center justify-between gap-4"
           >
             <div class="flex items-center gap-4">
               <div class="flex items-center gap-2">
                 <volt-switch
-                  id="includeMic"
+                  [id]="'includeMic'"
                   [(checked)]="includeMic"
                   [disabled]="isRecording()"
                 />
@@ -95,7 +100,7 @@ import {
         class="aspect-video bg-black rounded-xl overflow-hidden shadow-lg relative flex items-center justify-center border border-border"
       >
         @if (!streamActive() && !downloadUrl()) {
-          <div class="text-center text-muted-foreground">
+          <div class="text-center text-white/80">
             <lucide-icon
               name="monitor"
               class="w-16 h-16 mx-auto mb-4 opacity-50"
@@ -116,7 +121,7 @@ import {
 
       @if (errorMsg()) {
         <div
-          class="p-4 bg-red-50 border border-red-200 rounded-lg text-red-600 text-sm"
+          class="p-4 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm"
         >
           {{ errorMsg() }}
         </div>

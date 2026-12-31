@@ -4,6 +4,7 @@ import { resolve } from 'node:path';
 import analog from '@analogjs/platform';
 import { defineConfig } from 'vite';
 import { nxViteTsPaths } from '@nx/vite/plugins/nx-tsconfig-paths.plugin';
+import { addSecurityHeaders } from './src/server/security-headers';
 
 // https://vitejs.dev/config/
 export default defineConfig(() => {
@@ -23,13 +24,14 @@ export default defineConfig(() => {
     // The app shell's dependencies are only reached after the auth redirect, so
     // a cold dev server discovers them late and force-reloads the page mid-load.
     optimizeDeps: {
-      include: ['@voltui/components', 'quartz-headless'],
+      include: ['@voltui/components/quartz', '@quartz-headless/core'],
     },
     plugins: [
       analog({
         nitro: {
           // Deploy target is a Cloudflare Worker with Static Assets.
           preset: 'cloudflare-module',
+          modules: [addSecurityHeaders],
           // REQUIRED for local dev, not just cosmetic. Nitro picks a dev preset
           // by matching aliases *and* filtering on compatibilityDate; the
           // `cloudflare-dev` preset declares 2025-07-15, while Analog hardcodes
@@ -55,9 +57,8 @@ export default defineConfig(() => {
           },
           // Deliberately NOT using `cloudflare.deployConfig`. That makes Nitro
           // emit a merged wrangler.json plus a .wrangler/deploy/config.json
-          // redirect, and wrangler rejects redirected configs that declare
-          // environments ("Redirected configurations cannot include
-          // environments") — which we need for [env.production].
+          // redirect, which would win over wrangler.deploy.json, the generated
+          // file with the deployment's real domains and ids.
           //
           // Instead apps/devflare/wrangler.toml owns `main` and `[assets]`
           // directly. Node compat still switches on, because Nitro reads

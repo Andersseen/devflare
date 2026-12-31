@@ -1,5 +1,10 @@
+import type { RouteMeta } from '@analogjs/router';
 import { Component, CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
-import { VoltBadge, VoltCard, VoltCardContent } from '@voltui/components';
+import {
+  VoltBadge,
+  VoltCard,
+  VoltCardContent,
+} from '@voltui/components/quartz';
 import type {
   AuthController,
   AuthControllerState,
@@ -73,6 +78,10 @@ import {
 const auth = createAuthController({ basePath: '/api/auth' });
 provideDevAuthElements(auth);
 defineDevAuthElements();`;
+
+export const routeMeta: RouteMeta = {
+  title: 'DevAuth SDK · DevFlare',
+};
 
 @Component({
   selector: 'app-dev-auth-sdk-page',
@@ -237,7 +246,7 @@ defineDevAuthElements();`;
         </p>
         <volt-card>
           <volt-card-content class="p-0">
-            <pre
+            <pre tabindex="0"
               class="overflow-x-auto rounded-md bg-[#0d1117] p-5 text-[0.8rem] leading-relaxed text-[#c9d1d9]"
             ><code>{{ quickStart }}</code></pre>
           </volt-card-content>

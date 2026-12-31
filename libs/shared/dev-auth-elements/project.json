@@ -38,6 +38,7 @@
         "tsConfig": "libs/shared/dev-auth-elements/tsconfig.lib.json",
         "rootDir": "libs/shared/dev-auth-elements/src",
         "assets": [
+          { "input": ".", "glob": "LICENSE", "output": "." },
           {
             "input": "libs/shared/dev-auth-elements",
             "glob": "README.md",

@@ -1,0 +1,44 @@
+{
+  "$schema": "./config.schema.json",
+  "cloudflareAccountId": "00000000000000000000000000000000",
+  "apps": {
+    "dev-auth": {
+      "worker": "dev-auth",
+      "domain": "auth.example.com",
+      "database": {
+        "name": "dev-auth-db",
+        "id": "00000000-0000-0000-0000-000000000000"
+      },
+      "signupAllowlist": ["you@example.com"],
+      "adminEmails": ["you@example.com"],
+      "githubClientId": ""
+    },
+    "devflare": {
+      "worker": "devflare",
+      "domain": "devflare.example.com",
+      "database": {
+        "name": "devflare-db",
+        "id": "00000000-0000-0000-0000-000000000000"
+      }
+    },
+    "devtools": {
+      "worker": "devtools",
+      "domain": "devtools.example.com",
+      "shortLinkDomain": "go.example.com",
+      "database": {
+        "name": "devtools-db",
+        "id": "00000000-0000-0000-0000-000000000000"
+      },
+      "allowedUsers": ["you@example.com"]
+    },
+    "dev-radar": {
+      "worker": "dev-radar",
+      "domain": "devradar.example.com",
+      "database": {
+        "name": "dev-radar-db",
+        "id": "00000000-0000-0000-0000-000000000000"
+      },
+      "allowedUsers": ["you@example.com"]
+    }
+  }
+}

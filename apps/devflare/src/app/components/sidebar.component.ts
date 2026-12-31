@@ -7,7 +7,7 @@ import {
   VoltSidebarContent,
   VoltSidebarFooter,
   VoltSidebarService,
-} from '@voltui/components';
+} from '@voltui/components/quartz';
 import {
   APP_VERSION,
   injectActiveSection,
@@ -76,7 +76,7 @@ import {
                 <span class="h-px w-4 shrink-0 bg-border"></span>
                 @if (!sidebarService.isCollapsed()) {
                   <span
-                    class="text-[0.68rem] font-semibold uppercase text-muted-foreground/70"
+                    class="text-[0.68rem] font-semibold uppercase text-muted-foreground"
                   >
                     {{ group.label }}
                   </span>
@@ -88,9 +88,10 @@ import {
                 @for (item of group.items; track item.link) {
                   <a
                     [routerLink]="item.link"
-                    routerLinkActive="bg-primary/15 text-foreground ring-1 ring-primary/30"
+                    routerLinkActive="bg-primary/15 ring-1 ring-primary/30"
+                    ariaCurrentWhenActive="page"
                     [routerLinkActiveOptions]="{ exact: item.exact ?? false }"
-                    class="group flex h-11 items-center gap-3 rounded-md text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    class="group flex h-11 items-center gap-3 rounded-md text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground aria-[current=page]:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     [class.justify-center]="sidebarService.isCollapsed()"
                     [class.px-3]="!sidebarService.isCollapsed()"
                     [attr.aria-label]="
@@ -116,8 +117,9 @@ import {
         >
           <a
             [routerLink]="settingsItem.link"
-            routerLinkActive="bg-primary/15 text-foreground ring-1 ring-primary/30"
-            class="group flex h-11 items-center gap-3 rounded-md text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            routerLinkActive="bg-primary/15 ring-1 ring-primary/30"
+            ariaCurrentWhenActive="page"
+            class="group flex h-11 items-center gap-3 rounded-md text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground aria-[current=page]:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             [class.justify-center]="sidebarService.isCollapsed()"
             [class.px-3]="!sidebarService.isCollapsed()"
             [attr.aria-label]="

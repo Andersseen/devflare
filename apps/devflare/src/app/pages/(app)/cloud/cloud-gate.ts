@@ -5,7 +5,11 @@ import {
   input,
 } from '@angular/core';
 import { LucideAngularModule } from 'lucide-angular';
-import { VoltButton, VoltCard, VoltCardContent } from '@voltui/components';
+import {
+  VoltButton,
+  VoltCard,
+  VoltCardContent,
+} from '@voltui/components/quartz';
 import { CloudflareAccount, type CloudStatus } from '@org/core';
 
 /**

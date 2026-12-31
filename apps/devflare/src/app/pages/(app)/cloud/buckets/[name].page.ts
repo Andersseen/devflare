@@ -1,3 +1,4 @@
+import type { RouteMeta } from '@analogjs/router';
 import {
   Component,
   afterNextRender,
@@ -14,7 +15,7 @@ import {
   VoltCardContent,
   VoltButton,
   VoltError,
-} from '@voltui/components';
+} from '@voltui/components/quartz';
 import {
   CloudflareAccount,
   formatBytes,
@@ -30,6 +31,10 @@ interface Crumb {
   name: string;
   prefix: string;
 }
+
+export const routeMeta: RouteMeta = {
+  title: (route) => `${route.paramMap.get('name')} · DevFlare`,
+};
 
 /**
  * What is actually inside a bucket, one level at a time.

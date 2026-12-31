@@ -7,7 +7,7 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { LucideAngularModule } from 'lucide-angular';
-import { VoltButton } from '@voltui/components';
+import { VoltButton } from '@voltui/components/quartz';
 import {
   RESOURCE_TYPE_META,
   cloudResourcePath,

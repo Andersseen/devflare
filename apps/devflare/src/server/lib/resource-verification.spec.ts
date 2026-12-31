@@ -7,8 +7,12 @@ import {
 
 function reader(
   answers: (refresh: boolean) => { resourceId: string; resourceName: string }[],
+  truncated = false,
 ): InventoryReader {
-  return async (_type, refresh) => answers(refresh);
+  return async (_type, refresh) => ({
+    items: answers(refresh),
+    truncated,
+  });
 }
 
 describe('verifyCloudflareResource', () => {
@@ -46,6 +50,15 @@ describe('verifyCloudflareResource', () => {
         reader(() => []),
       ),
     ).toEqual({ status: 'not-found' });
+  });
+
+  it('does not call something missing when the listing was cut short', async () => {
+    const outcome = await verifyCloudflareResource(
+      'pages',
+      'site-999',
+      reader(() => [], true),
+    );
+    expect(outcome.status).toBe('unverifiable');
   });
 
   it('says unverifiable, with the upstream status, when the listing is refused', async () => {

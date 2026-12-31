@@ -5,7 +5,7 @@
 | Status  | In progress (packaging + CI done; first real publish pending) |
 | Branch  | `feature/dev-auth-sdk-polish`                                 |
 | Created | 2026-09-12                                                    |
-| Updated | 2026-09-12                                                    |
+| Updated | 2026-12-31                                                    |
 
 ## 1. Summary
 
@@ -256,6 +256,19 @@ card, avatar) — confirms the lazy dynamic CSS import actually works at
 runtime, not just at typecheck time.
 
 ## 9. Log / Deviations
+
+**2026-12-31**: Still not on npm. `scripts/check-sdk-consumers.mjs` now installs
+the four tarballs in a framework-free project and in Angular 21 and 22 projects
+outside the repository, and `publish.yml` runs it before publishing. It found
+that `@dev-auth/core` could not be imported in Node (relative imports without
+`.js`) and that the Angular CLI never loads the stylesheet the elements import,
+so it goes in `styles` (README). Each package now carries its licence, and
+versions are published with provenance.
+
+To release: create an npm token that can write to `@dev-auth`, save it as
+`NPM_TOKEN` in the GitHub environment `npm`, run **Publish DevAuth SDK to npm**
+with `first_release` ticked and `dry_run` on, read the output, and run it again
+with `dry_run` off. The commit history makes the first version 0.2.0.
 
 **2026-09-12**: Four configuration bugs were found only by actually
 dry-running `nx release`, not by reading the docs — all four are recorded
