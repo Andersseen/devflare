@@ -1,5 +1,11 @@
 import type { RouteMeta } from '@analogjs/router';
-import { Component, afterNextRender, inject, signal } from '@angular/core';
+import {
+  Component,
+  afterNextRender,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { LucideAngularModule } from 'lucide-angular';
 import {
@@ -9,7 +15,9 @@ import {
   VoltError,
 } from '@voltui/components/quartz';
 import { CloudflareAccount, formatRelative, type CloudBucket } from '@org/core';
+import { CloudFilters, injectCloudFilter } from './cloud-filters';
 import { CloudGate } from './cloud-gate';
+import { ListSkeleton } from './list-skeleton';
 import { ResourceOwner } from './resource-owner';
 import { TruncatedNotice } from './truncated-notice';
 
@@ -36,11 +44,15 @@ export const routeMeta: RouteMeta = {
     VoltCardContent,
     VoltButton,
     VoltError,
+    CloudFilters,
     CloudGate,
+    ListSkeleton,
   ],
   template: `
     <div class="space-y-6">
-      <div class="flex items-start justify-between gap-4">
+      <div
+        class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between"
+      >
         <div>
           <h1 class="text-3xl font-bold tracking-tight">Buckets</h1>
           <p class="text-muted-foreground mt-1">
@@ -65,23 +77,23 @@ export const routeMeta: RouteMeta = {
         }
 
         @if (loading() && !buckets().length) {
-          <div class="flex items-center justify-center py-12">
-            <lucide-icon
-              name="loader"
-              class="animate-spin w-8 h-8 text-muted-foreground"
-            />
-          </div>
+          <app-list-skeleton />
         } @else {
+          <app-cloud-filters class="mb-6 block" [filter]="filter" />
           <volt-card>
             <volt-card-content class="pt-6">
               <app-truncated-notice [truncated]="truncated()" what="buckets" />
-              @if (buckets().length === 0) {
+              @if (shown().length === 0) {
                 <p class="text-muted-foreground py-6 text-center">
-                  No buckets on this account yet.
+                  {{
+                    buckets().length
+                      ? 'No bucket matches.'
+                      : 'No buckets on this account yet.'
+                  }}
                 </p>
               } @else {
                 <ul class="divide-y divide-border">
-                  @for (bucket of buckets(); track bucket.name) {
+                  @for (bucket of shown(); track bucket.name) {
                     <li>
                       <a
                         [routerLink]="['/cloud/buckets', bucket.name]"
@@ -133,6 +145,16 @@ export default class CloudBucketsPage {
   error = signal('');
 
   protected readonly relative = formatRelative;
+
+  protected readonly filter = injectCloudFilter();
+  protected readonly shown = computed(() =>
+    this.filter.apply(this.buckets(), (bucket) => ({
+      type: 'r2',
+      id: bucket.name,
+      name: bucket.name,
+      date: bucket.createdAt,
+    })),
+  );
 
   constructor() {
     // Browser-only: the service fetches a relative URL, which throws under SSR.

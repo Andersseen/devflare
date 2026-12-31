@@ -5,6 +5,7 @@ import {
   input,
 } from '@angular/core';
 import { LucideAngularModule } from 'lucide-angular';
+import { ListSkeleton } from './list-skeleton';
 import {
   VoltButton,
   VoltCard,
@@ -23,7 +24,13 @@ import { CloudflareAccount, type CloudStatus } from '@org/core';
 @Component({
   selector: 'app-cloud-gate',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [LucideAngularModule, VoltButton, VoltCard, VoltCardContent],
+  imports: [
+    ListSkeleton,
+    LucideAngularModule,
+    VoltButton,
+    VoltCard,
+    VoltCardContent,
+  ],
   template: `
     @if (status(); as state) {
       @if (!state.admin) {
@@ -143,12 +150,7 @@ import { CloudflareAccount, type CloudStatus } from '@org/core';
         <ng-content />
       }
     } @else {
-      <div class="flex items-center justify-center py-12">
-        <lucide-icon
-          name="loader"
-          class="animate-spin w-8 h-8 text-muted-foreground"
-        />
-      </div>
+      <app-list-skeleton />
     }
   `,
 })

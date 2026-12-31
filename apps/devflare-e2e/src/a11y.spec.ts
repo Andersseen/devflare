@@ -231,8 +231,19 @@ test('editing the dashboard and the settings tabs are accessible too', async ({
   await mockApis(page);
   await page.goto('/');
   await page.getByTestId('edit-dashboard').click();
-  await page.getByTestId('identities-panel').locator('summary').click();
   expect.soft(await violations(page), 'edit mode').toEqual([]);
+  await page.getByTestId('cancel-layout').click();
+  await page.getByText('Cards', { exact: true }).click();
+  expect.soft(await violations(page), 'cards').toEqual([]);
+
+  await page.goto('/import');
+  await page.getByTestId('identities-panel').locator('summary').click();
+  expect.soft(await violations(page), 'discovery groups').toEqual([]);
+
+  await page.goto('/projects/shop');
+  await page.getByText('Recent deployments').click();
+  await page.getByTestId('other-domains').locator('summary').click();
+  expect.soft(await violations(page), 'project, all open').toEqual([]);
 
   await page.goto('/settings');
   for (const tab of ['Integrations', 'Identity']) {

@@ -8,6 +8,7 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { LucideAngularModule } from 'lucide-angular';
+import { ListSkeleton } from '../list-skeleton';
 import {
   VoltCard,
   VoltCardHeader,
@@ -37,6 +38,7 @@ export const routeMeta: RouteMeta = {
 @Component({
   selector: 'app-cloud-worker-detail-page',
   imports: [
+    ListSkeleton,
     TruncatedNotice,
     ResourceOwner,
     RouterLink,
@@ -100,12 +102,7 @@ export const routeMeta: RouteMeta = {
       }
 
       @if (loading() && !detail()) {
-        <div class="flex items-center justify-center py-12">
-          <lucide-icon
-            name="loader"
-            class="animate-spin w-8 h-8 text-muted-foreground"
-          />
-        </div>
+        <app-list-skeleton />
       } @else if (detail(); as loaded) {
         <volt-card>
           <volt-card-header>

@@ -113,6 +113,9 @@ https://devtools.example.com` proves it (PR #56). Owner step.
 
 ## Session log
 
+- **2026-12-31** — Third prompt, phase 3: no sidebar, Cloud tabs with filters in
+  the address, failed deployments first, projects as a list, deployments under
+  their resource. Discovered resources are grouped only from `/import`.
 - **2026-12-31** — Second audit prompt finished: deploy from an empty account,
   SDK checked from its tarballs (`scripts/check-sdk-consumers.mjs`), README,
   security policy and templates. README screenshots use example data:
@@ -123,4 +126,3 @@ https://devtools.example.com` proves it (PR #56). Owner step.
 - **2026-12-31** — Audit phases 1 to 8, one pull request each. This file was
   rewritten and its history moved to `STATE-HISTORY.md`.
 - **2026-10-14** — DevRadar 0.2.0: automations and Prompt Inbox (spec 023).
-- **2026-10-13** — Dashboard customization in DevFlare and DevRadar (spec 022).

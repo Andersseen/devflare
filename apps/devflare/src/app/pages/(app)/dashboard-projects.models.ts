@@ -54,3 +54,12 @@ export interface ProjectViews {
   projects: ProjectView[];
   discovered: ProjectView[];
 }
+
+/** A Pages project whose newest deployment failed, and where to read why. */
+export interface FailedDeployment {
+  pagesProject: string;
+  /** The saved project that owns it, if any. */
+  project: Project | null;
+  deployment: CloudDeployment;
+  logUrl: string;
+}

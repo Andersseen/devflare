@@ -18,6 +18,7 @@ import type {
   ProjectViewKind,
   ProjectViews,
   DiscoveryGroup,
+  FailedDeployment,
 } from './dashboard-projects.models';
 
 /**
@@ -239,6 +240,43 @@ export function latestDeployment(
   }
 
   return newest;
+}
+
+/** Newest first. Only failures: a cancelled build is somebody's decision. */
+export function failedDeployments(
+  inventory: CloudInventory | null,
+  saved: readonly Project[],
+  accountId: string | null,
+): FailedDeployment[] {
+  const owned = ownershipIndex(saved);
+  return (inventory?.pages.items ?? [])
+    .flatMap(({ name, latestDeployment: deployment }) =>
+      deployment?.status === 'failure'
+        ? [
+            {
+              pagesProject: name,
+              project: owned.get(resourceKey('pages', name))?.project ?? null,
+              deployment,
+              // Cloudflare fills in ":account" itself when the id is unknown.
+              logUrl: `https://dash.cloudflare.com/?to=/${accountId ?? ':account'}/pages/view/${encodeURIComponent(name)}/${deployment.id}`,
+            },
+          ]
+        : [],
+    )
+    .sort((a, b) =>
+      b.deployment.createdOn.localeCompare(a.deployment.createdOn),
+    );
+}
+
+/** How many resources of the account no project owns. */
+export function unassignedCount(
+  inventory: CloudInventory,
+  saved: readonly Project[],
+): number {
+  const owned = ownershipIndex(saved);
+  return allInventoryRefs(inventory).filter(
+    (ref) => !owned.has(resourceKey(ref.type, ref.resourceId)),
+  ).length;
 }
 
 export function slugFromName(value: string): string {

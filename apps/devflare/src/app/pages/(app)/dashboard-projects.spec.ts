@@ -10,6 +10,8 @@ import type {
 import { GROUPS } from './dashboard-projects.fixture';
 import {
   buildProjectViews,
+  failedDeployments,
+  unassignedCount,
   findProjectView,
   latestDeployment,
   resourceUrl,
@@ -512,5 +514,45 @@ describe('latestDeployment', () => {
 
     expect(view?.latestDeployment?.pagesProject).toBe('imageryx');
     expect(view?.workers).toHaveLength(1);
+  });
+});
+
+describe('what the dashboard says first', () => {
+  const failing = (name: string, status: string, createdOn: string) => ({
+    ...pages(name),
+    latestDeployment: {
+      id: `d-${name}`,
+      status,
+      createdOn,
+    } as CloudPagesProject['latestDeployment'],
+  });
+  const account = inventory({
+    pages: [
+      failing('old', 'failure', '2026-01-01T00:00:00Z'),
+      failing('fine', 'success', '2026-03-01T00:00:00Z'),
+      failing('stopped', 'canceled', '2026-03-01T00:00:00Z'),
+      failing('new', 'failure', '2026-02-01T00:00:00Z'),
+      pages('never-deployed'),
+    ],
+  });
+  const owner = saved('p', 'Mine', [link('p', 'pages', 'new')]);
+
+  it('lists failed deployments, newest first, with owner and log', () => {
+    const failures = failedDeployments(account, [owner], 'acc');
+    expect(failures.map((f) => [f.pagesProject, f.project?.id])).toEqual([
+      ['new', 'p'],
+      ['old', undefined],
+    ]);
+    expect(failures[0].logUrl).toBe(
+      'https://dash.cloudflare.com/?to=/acc/pages/view/new/d-new',
+    );
+    expect(failedDeployments(account, [], null)[0].logUrl).toContain(
+      '?to=/:account/',
+    );
+    expect(failedDeployments(null, [owner], 'acc')).toEqual([]);
+  });
+
+  it('counts what no project owns', () => {
+    expect(unassignedCount(account, [owner])).toBe(4);
   });
 });

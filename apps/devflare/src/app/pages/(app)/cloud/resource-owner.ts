@@ -46,7 +46,9 @@ let nextId = 0;
           >{{ owned.project.name }}</a
         >
       } @else if (projects.loaded()) {
-        <span class="text-muted-foreground">Not linked to a project</span>
+        @if (!compact()) {
+          <span class="text-muted-foreground">Not linked to a project</span>
+        }
         @if (!choosing()) {
           @if (projects.list()?.length) {
             <volt-button size="sm" variant="ghost" (click)="choosing.set(true)">

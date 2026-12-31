@@ -1,7 +1,6 @@
 import { Component, CUSTOM_ELEMENTS_SCHEMA, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { LucideAngularModule } from 'lucide-angular';
-import { VoltSidebarService } from '@voltui/components/quartz';
 import { DevAuth } from '@dev-auth/angular';
 import {
   DEVRADAR_LINK,
@@ -18,28 +17,17 @@ import {
     <header
       class="flex h-14 shrink-0 items-center gap-1 border-b border-border bg-card px-4"
     >
-      <!-- Mobile: open the sidebar as a slide-over -->
-      <button
-        (click)="sidebarService.toggleMobile()"
-        class="mr-1 flex items-center justify-center rounded-md p-2 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground md:hidden"
-        aria-label="Open sidebar"
-      >
-        <lucide-icon name="menu" class="h-5 w-5" />
-      </button>
-
       <a routerLink="/" class="flex items-center gap-2">
         <span
           class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary text-xs font-bold text-primary-foreground"
         >
           DF
         </span>
-        <span class="text-lg font-bold">DevFlare</span>
+        <span class="hidden text-lg font-bold sm:inline">DevFlare</span>
+        <span class="sr-only sm:hidden">DevFlare</span>
       </a>
 
-      <nav
-        class="ml-6 hidden h-full items-center sm:flex"
-        aria-label="Sections"
-      >
+      <nav class="ml-2 flex h-full items-center sm:ml-6" aria-label="Sections">
         @for (section of sections; track section.id) {
           <a
             [routerLink]="section.link"
@@ -112,7 +100,6 @@ import {
   `,
 })
 export class NavbarComponent {
-  protected readonly sidebarService = inject(VoltSidebarService);
   protected readonly auth = inject(DevAuth);
   protected readonly sections = SHELL_SECTIONS;
   protected readonly activeSection = injectActiveSection();

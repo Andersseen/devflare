@@ -1,5 +1,11 @@
 import type { RouteMeta } from '@analogjs/router';
-import { Component, afterNextRender, inject, signal } from '@angular/core';
+import {
+  Component,
+  afterNextRender,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { LucideAngularModule } from 'lucide-angular';
 import {
   VoltCard,
@@ -15,7 +21,9 @@ import {
   formatRelative,
   type CloudStorage,
 } from '@org/core';
+import { CloudFilters, injectCloudFilter } from './cloud-filters';
 import { CloudGate } from './cloud-gate';
+import { ListSkeleton } from './list-skeleton';
 import { ResourceOwner } from './resource-owner';
 import { TruncatedNotice } from './truncated-notice';
 
@@ -45,11 +53,15 @@ export const routeMeta: RouteMeta = {
     VoltCardContent,
     VoltButton,
     VoltError,
+    CloudFilters,
     CloudGate,
+    ListSkeleton,
   ],
   template: `
     <div class="space-y-6">
-      <div class="flex items-start justify-between gap-4">
+      <div
+        class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between"
+      >
         <div>
           <h1 class="text-3xl font-bold tracking-tight">Storage</h1>
           <p class="text-muted-foreground mt-1">
@@ -74,13 +86,9 @@ export const routeMeta: RouteMeta = {
         }
 
         @if (loading() && !storage()) {
-          <div class="flex items-center justify-center py-12">
-            <lucide-icon
-              name="loader"
-              class="animate-spin w-8 h-8 text-muted-foreground"
-            />
-          </div>
+          <app-list-skeleton />
         } @else if (storage(); as data) {
+          <app-cloud-filters class="mb-6 block" [filter]="filter" />
           <div class="space-y-6">
             <volt-card>
               <volt-card-header
@@ -104,13 +112,17 @@ export const routeMeta: RouteMeta = {
                 />
                 @if (data.d1.error) {
                   <volt-error>{{ data.d1.error }}</volt-error>
-                } @else if (data.d1.items.length === 0) {
+                } @else if (databases().length === 0) {
                   <p class="text-muted-foreground py-6 text-center">
-                    No databases yet.
+                    {{
+                      data.d1.items.length
+                        ? 'No database matches.'
+                        : 'No databases yet.'
+                    }}
                   </p>
                 } @else {
                   <ul class="divide-y divide-border">
-                    @for (database of data.d1.items; track database.id) {
+                    @for (database of databases(); track database.id) {
                       <li class="py-3 flex items-center justify-between gap-3">
                         <div class="min-w-0">
                           <p class="font-medium truncate">
@@ -163,13 +175,17 @@ export const routeMeta: RouteMeta = {
                 />
                 @if (data.kv.error) {
                   <volt-error>{{ data.kv.error }}</volt-error>
-                } @else if (data.kv.items.length === 0) {
+                } @else if (namespaces().length === 0) {
                   <p class="text-muted-foreground py-6 text-center">
-                    No namespaces yet.
+                    {{
+                      data.kv.items.length
+                        ? 'No namespace matches.'
+                        : 'No namespaces yet.'
+                    }}
                   </p>
                 } @else {
                   <ul class="divide-y divide-border">
-                    @for (namespace of data.kv.items; track namespace.id) {
+                    @for (namespace of namespaces(); track namespace.id) {
                       <li class="py-3">
                         <p class="font-medium truncate">{{ namespace.name }}</p>
                         <p class="text-xs text-muted-foreground font-mono">
@@ -204,6 +220,23 @@ export default class CloudStoragePage {
 
   protected readonly relative = formatRelative;
   protected readonly bytes = formatBytes;
+
+  protected readonly filter = injectCloudFilter();
+  protected readonly databases = computed(() =>
+    this.filter.apply(this.storage()?.d1.items ?? [], (database) => ({
+      type: 'd1',
+      id: database.id,
+      name: database.name,
+      date: database.createdAt,
+    })),
+  );
+  protected readonly namespaces = computed(() =>
+    this.filter.apply(this.storage()?.kv.items ?? [], (namespace) => ({
+      type: 'kv',
+      id: namespace.id,
+      name: namespace.name,
+    })),
+  );
 
   constructor() {
     // Browser-only: the service fetches a relative URL, which throws

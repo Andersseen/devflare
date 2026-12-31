@@ -213,9 +213,11 @@ dogfoods instead. See
   views: saved projects (explicit links) plus "discovered" groups of unowned
   Workers/Pages from name heuristics — suggestions only, never ownership.
   Cloud lists/detail pages show the owner via `cloud/resource-owner.ts`.
-- **Layout**: `src/app/components/layout.component.ts` + `sidebar.component.ts`,
-  driven by `shell-navigation.ts` (sections: Projects, Cloud; Settings pinned
-  in the sidebar footer; one external DevTools link from `VITE_DEVTOOLS_URL`,
+- **Layout**: `src/app/components/layout.component.ts` + `navbar.component.ts`,
+  driven by `shell-navigation.ts` (sections: Projects, Cloud; Settings in the
+  user menu; no sidebar). Cloud's own tabs are in `pages/(app)/cloud.page.ts`.
+  Its lists share `cloud/cloud-filters.ts` (search, "without a project",
+  order), whose state is the address. One external DevTools link from `VITE_DEVTOOLS_URL`,
   defaulting to `:4300` in dev).
 - **Legacy `/tools/*`**: `src/server/routes/tools/` redirects to DevTools using
   the runtime `DEVTOOLS_URL` var (`src/server/lib/legacy-tools.ts`). Only the
@@ -294,6 +296,12 @@ dogfoods instead. See
   the old nav aliases `/tools/converter`, `/tools/recorder`,
   `/tools/shortener` → `/data-converter`, `/screen-recorder`, `/url-shortener`
   (which now forwards to `/short-links`).
+
+## Shared shell
+
+`libs/shared/shell` (`@org/shell`, `domain:shared`) holds what every app's
+shell needs: `queryParam` (a filter kept in the address) and `stored` (a
+preference kept in this browser).
 
 ## Dashboard customization (spec 022)
 

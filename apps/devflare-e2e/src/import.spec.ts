@@ -231,15 +231,14 @@ test('while Cloudflare answers, the dashboard says it is loading, not that thing
   await mockApis(page, { inventoryGate });
   await page.goto('/');
 
-  await expect(page.getByTestId('discovered-loading')).toBeVisible();
-  await expect(page.getByText('No resources linked')).toHaveCount(0);
-  await expect(page.getByTestId('discovered-card')).toHaveCount(0);
+  await expect(page.getByTestId('cloud-loading')).toBeVisible();
+  await expect(page.getByTestId('unassigned')).toHaveCount(0);
 
   answer();
-  await expect(page.getByTestId('discovered-loading')).toHaveCount(0);
-  await expect(
-    page.getByTestId('discovered-card').filter({ hasText: 'Route only' }),
-  ).toContainText('No Worker or Pages found for its domain');
+  await expect(page.getByTestId('cloud-loading')).toHaveCount(0);
+  await expect(page.getByTestId('unassigned')).toContainText(
+    '5 resources without a project',
+  );
 });
 
 test('settings offers nothing that does not work', async ({ page }) => {

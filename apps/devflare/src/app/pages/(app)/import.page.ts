@@ -21,6 +21,7 @@ import {
 } from '@org/core';
 import { CloudGate } from './cloud/cloud-gate';
 import { TruncatedNotice } from './cloud/truncated-notice';
+import { DiscoveryGroups } from './discovery-groups';
 import { resourceHosts } from './dashboard-projects';
 import { buildImportPlan, type ImportProposal } from './import-plan';
 
@@ -46,6 +47,7 @@ export const routeMeta: RouteMeta = {
     VoltButton,
     VoltError,
     CloudGate,
+    DiscoveryGroups,
     TruncatedNotice,
   ],
   template: `
@@ -91,6 +93,7 @@ export const routeMeta: RouteMeta = {
           what="Pages projects"
         />
         @if (ready()) {
+          <app-discovery-groups class="mb-4 block" (saved)="ready.set(false)" />
           <ul class="space-y-3" aria-label="Proposed projects">
             @for (draft of drafts(); track draft.id) {
               <li
@@ -352,13 +355,13 @@ export default class ImportPage {
       ]).then(() => this.loaded.set(true));
     });
 
-    // One proposal per visit: after that the drafts are the user's.
+    // One proposal per visit, and one more when the groups behind it change:
+    // after that the drafts are the user's.
     effect(() => {
       const inventory = this.hub.inventory();
       const saved = this.hub.projects();
-      if (!this.loaded() || !inventory || !saved) return;
+      if (!this.loaded() || !inventory || !saved || this.ready()) return;
       untracked(() => {
-        if (this.ready()) return;
         const plan = buildImportPlan({
           saved,
           inventory,
