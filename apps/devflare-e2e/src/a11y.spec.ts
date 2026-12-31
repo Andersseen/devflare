@@ -203,6 +203,12 @@ for (const { path, title, signedOut } of PAGES) {
     await expect(page).toHaveTitle(title);
     await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
     await expect(page.locator('.animate-spin')).toHaveCount(0);
+    // Its menu links have no menu around them until the button is drawn.
+    for (const menu of await page
+      .locator('app-navbar dev-auth-user-button')
+      .all()) {
+      await expect(menu.getByRole('button').first()).toBeVisible();
+    }
 
     for (const width of WIDTHS) {
       await page.setViewportSize({ width, height: 844 });
