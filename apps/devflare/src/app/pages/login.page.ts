@@ -1,3 +1,4 @@
+import type { RouteMeta } from '@analogjs/router';
 import {
   Component,
   CUSTOM_ELEMENTS_SCHEMA,
@@ -22,6 +23,10 @@ const ERRORS: Record<string, string> = {
   access_denied: 'Sign-in was cancelled.',
 };
 
+export const routeMeta: RouteMeta = {
+  title: 'Sign in · DevFlare',
+};
+
 @Component({
   selector: 'app-login-page',
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
@@ -35,7 +40,7 @@ const ERRORS: Record<string, string> = {
           >
             <span class="text-primary-foreground font-bold text-xl">D</span>
           </div>
-          <span class="text-2xl font-bold">DevFlare</span>
+          <h1 class="text-2xl font-bold">DevFlare</h1>
         </div>
 
         <dev-auth-sign-in

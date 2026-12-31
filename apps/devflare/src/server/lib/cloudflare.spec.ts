@@ -4,7 +4,13 @@ import {
   clearCloudflareCache,
   CloudflareApiError,
   isCloudflareConfigured,
+  listD1Databases,
+  listKvNamespaces,
+  listPagesProjects,
+  listR2Buckets,
   listWorkersDevDomains,
+  listWorkerVersions,
+  MAX_PAGES,
   listR2Objects,
   resolveCloudflareConfig,
   toDeploymentSummary,
@@ -196,6 +202,135 @@ describe('cfFetch', () => {
 
     expect(await cfFetch(CONFIG, '/pages/projects')).toEqual(['after']);
     expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+});
+
+describe('paginated listings', () => {
+  /** An account with `total` items, behaving like the v4 API. */
+  function stubAccount(
+    total: number,
+    options: {
+      pageSize: number;
+      wrap?: (items: unknown[]) => unknown;
+      info?: boolean;
+    },
+  ) {
+    const everything = Array.from({ length: total }, (_, i) => ({
+      name: `item-${i}`,
+      id: `item-${i}`,
+    }));
+    const fetchMock = vi.fn(async (input: string) => {
+      const query = new URL(input).searchParams;
+      const size = Number(query.get('per_page') ?? options.pageSize);
+      const page = Number(query.get('page') ?? 1);
+      const start = query.has('cursor')
+        ? Number(query.get('cursor'))
+        : (page - 1) * size;
+      const items = everything.slice(start, start + size);
+      const next = start + size;
+      return new Response(
+        JSON.stringify({
+          success: true,
+          result: options.wrap ? options.wrap(items) : items,
+          result_info:
+            options.info === false
+              ? undefined
+              : options.wrap
+                ? { cursor: next < total ? String(next) : '' }
+                : { page, per_page: size, total_count: total },
+        }),
+      );
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    return fetchMock;
+  }
+
+  it('lists every Pages project on an account with more than ten', async () => {
+    const fetchMock = stubAccount(23, { pageSize: 10 });
+
+    const listing = await listPagesProjects(CONFIG);
+
+    expect(listing.items).toHaveLength(23);
+    expect(new Set(listing.items.map((p) => p.name)).size).toBe(23);
+    expect(listing.truncated).toBe(false);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    // Pages refuses any per_page above 10 (error 8000024).
+    for (const [url] of fetchMock.mock.calls) {
+      expect(new URL(url).searchParams.has('per_page')).toBe(false);
+    }
+  });
+
+  it('keeps going on full pages when the answer carries no totals', async () => {
+    stubAccount(20, { pageSize: 10, info: false });
+    expect((await listPagesProjects(CONFIG)).items).toHaveLength(20);
+  });
+
+  it('stops at the safety cap and says the list is incomplete', async () => {
+    const fetchMock = stubAccount(MAX_PAGES * 10 + 1, { pageSize: 10 });
+
+    const listing = await listPagesProjects(CONFIG);
+
+    expect(fetchMock).toHaveBeenCalledTimes(MAX_PAGES);
+    expect(listing.items).toHaveLength(MAX_PAGES * 10);
+    expect(listing.truncated).toBe(true);
+  });
+
+  it('does not call an account that fits exactly in the cap incomplete', async () => {
+    stubAccount(MAX_PAGES * 10, { pageSize: 10 });
+    expect((await listPagesProjects(CONFIG)).truncated).toBe(false);
+  });
+
+  it('reads every KV namespace and D1 database past the first page', async () => {
+    stubAccount(1500, { pageSize: 20 });
+    expect((await listKvNamespaces(CONFIG)).items).toHaveLength(1500);
+    expect((await listD1Databases(CONFIG)).items).toHaveLength(1500);
+  });
+
+  it('follows the R2 cursor', async () => {
+    const fetchMock = stubAccount(1200, {
+      pageSize: 20,
+      wrap: (buckets) => ({ buckets }),
+    });
+
+    expect((await listR2Buckets(CONFIG)).items).toHaveLength(1200);
+    expect(fetchMock.mock.calls.map(([url]) => new URL(url).search)).toEqual([
+      '?per_page=1000',
+      '?per_page=1000&cursor=1000',
+    ]);
+  });
+
+  it('reads Worker versions past the first page', async () => {
+    const versions = Array.from({ length: 13 }, (_, i) => ({ id: `v${i}` }));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: string) => {
+        const page = Number(new URL(input).searchParams.get('page'));
+        return ok({ items: versions.slice((page - 1) * 10, page * 10) });
+      }),
+    );
+
+    const listing = await listWorkerVersions(CONFIG, 'api');
+    expect(listing).toMatchObject({ truncated: false });
+    expect(listing.items).toHaveLength(13);
+  });
+
+  it('does not loop on an endpoint that ignores the page number', async () => {
+    const fetchMock = vi.fn(async () =>
+      ok(Array.from({ length: 10 }, (_, i) => ({ name: `same-${i}` }))),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    expect((await listPagesProjects(CONFIG)).items).toHaveLength(10);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('serves a repeated listing from the memo and refreshes on request', async () => {
+    const fetchMock = stubAccount(3, { pageSize: 10 });
+    await listPagesProjects(CONFIG);
+    await listPagesProjects(CONFIG);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    await listPagesProjects(CONFIG, true);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 });
 

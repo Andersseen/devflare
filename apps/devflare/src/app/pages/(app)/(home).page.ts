@@ -1,3 +1,4 @@
+import type { RouteMeta } from '@analogjs/router';
 import {
   Component,
   afterNextRender,
@@ -32,16 +33,15 @@ import {
   countLabel,
   formatRelative,
   resourceCounts,
+  type DiscoveryIdentity,
 } from '@org/core';
 import { CloudGate } from './cloud/cloud-gate';
-import { WATCHED_PROJECTS } from './dashboard-projects.data';
+import { TruncatedNotice } from './cloud/truncated-notice';
 import {
-  diffIdentities,
-  effectiveIdentities,
+  isMatchable,
   newIdentitySlug,
   parseAliasList,
-  isMatchable,
-  type Identity,
+  parseDomainList,
 } from './dashboard-projects.identities';
 import { DeploymentStatus } from './cloud/deployment-status';
 import {
@@ -51,6 +51,10 @@ import {
   unresolvedCount,
 } from './dashboard-projects';
 import type { ProjectView } from './dashboard-projects.models';
+
+export const routeMeta: RouteMeta = {
+  title: 'Projects · DevFlare',
+};
 
 /**
  * Projects — where DevFlare starts (spec 019).
@@ -62,6 +66,7 @@ import type { ProjectView } from './dashboard-projects.models';
 @Component({
   selector: 'app-projects-page',
   imports: [
+    TruncatedNotice,
     NgTemplateOutlet,
     RouterLink,
     MOVEMENT_DIRECTIVES,
@@ -220,7 +225,7 @@ import type { ProjectView } from './dashboard-projects.models';
                 placeholder="Ally"
                 [(value)]="newName"
                 autocomplete="off"
-                aria-label="Project name"
+                ariaLabel="Project name"
               />
             </volt-form-field>
             <volt-form-field>
@@ -230,7 +235,7 @@ import type { ProjectView } from './dashboard-projects.models';
                 placeholder="github.com/andersseen/ally"
                 [(value)]="newRepoUrl"
                 autocomplete="off"
-                aria-label="Repository URL"
+                ariaLabel="Repository URL"
               />
             </volt-form-field>
             <div class="flex items-end">
@@ -293,7 +298,7 @@ import type { ProjectView } from './dashboard-projects.models';
         </p>
       }
 
-      @if (editor.editing()) {
+      @if (identityDraft()) {
         <details
           class="rounded-md border border-border bg-card"
           data-testid="identities-panel"
@@ -304,14 +309,13 @@ import type { ProjectView } from './dashboard-projects.models';
           <div class="space-y-4 border-t border-border p-4">
             <p class="text-sm text-muted-foreground">
               Discovery groups suggest which unowned Workers and Pages belong
-              together, by name or alias. They are suggestions only — nothing
-              here links a resource to a project. Domains shown as verified come
-              from the built-in groups and cannot be added by hand.
+              together, by name, alias or domain. They are suggestions only —
+              nothing here links a resource to a project.
             </p>
             <ul class="space-y-3">
               @for (identity of identityDraft(); track identity.slug) {
                 <li
-                  class="grid gap-2 rounded-md border border-border p-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_auto]"
+                  class="grid gap-2 rounded-md border border-border p-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_minmax(0,1.5fr)_auto]"
                   [attr.data-identity]="identity.slug"
                 >
                   <label class="text-xs text-muted-foreground">
@@ -338,23 +342,26 @@ import type { ProjectView } from './dashboard-projects.models';
                       >
                     }
                   </label>
+                  <label class="text-xs text-muted-foreground">
+                    Domains (comma separated)
+                    <input
+                      class="mt-1 h-9 w-full rounded-md border border-border bg-background px-3 text-sm text-foreground"
+                      [value]="identity.domains.join(', ')"
+                      placeholder="app.example.com"
+                      data-testid="identity-domains"
+                      (change)="setDomains(identity.slug, $event)"
+                    />
+                  </label>
                   <div class="flex items-end gap-2">
-                    @if (identity.verifiedDomains?.length) {
-                      <span
-                        class="inline-flex h-9 items-center gap-1 text-xs text-muted-foreground"
-                        title="Verified in production"
-                      >
-                        <lucide-icon name="check" class="h-3.5 w-3.5" />
-                        {{ identity.verifiedDomains?.length }} verified
-                      </span>
-                    }
                     <volt-button
                       variant="outline"
                       size="sm"
-                      [attr.aria-label]="'Remove group ' + identity.name"
                       (click)="removeIdentity(identity.slug)"
                     >
                       <lucide-icon name="trash-2" class="h-4 w-4" />
+                      <span class="sr-only"
+                        >Remove group {{ identity.name }}</span
+                      >
                     </volt-button>
                   </div>
                 </li>
@@ -378,33 +385,42 @@ import type { ProjectView } from './dashboard-projects.models';
                 <lucide-icon name="plus" class="mr-1 h-4 w-4" />
                 Add group
               </volt-button>
-              <volt-button
-                type="button"
-                variant="outline"
-                size="sm"
-                (click)="restoreIdentities()"
-                data-testid="restore-identities"
-              >
-                Restore built-in groups
-              </volt-button>
             </form>
           </div>
         </details>
       }
 
       <section class="space-y-4" aria-labelledby="discovered-heading">
-        <div>
-          <h2 id="discovered-heading" class="text-lg font-semibold">
-            Discovered in Cloudflare
-          </h2>
-          <p class="text-sm text-muted-foreground">
-            Workers and Pages no project owns yet, grouped by application name
-            and known aliases. Nothing here is saved — open one to save it as a
-            project.
-          </p>
+        <div
+          class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between"
+        >
+          <div>
+            <h2 id="discovered-heading" class="text-lg font-semibold">
+              Discovered in Cloudflare
+            </h2>
+            <p class="text-sm text-muted-foreground">
+              Workers and Pages no project owns yet, grouped by your discovery
+              groups. Nothing here is saved — open one to save it as a project,
+              or group and import them all at once.
+            </p>
+          </div>
+          @if (views().discovered.length && !editor.editing()) {
+            <a
+              routerLink="/import"
+              class="inline-flex h-9 shrink-0 items-center gap-1 rounded-md border border-border px-3 text-sm font-medium hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              data-testid="import-link"
+            >
+              <lucide-icon name="folder-open" class="h-4 w-4" />
+              Import and group
+            </a>
+          }
         </div>
 
         <app-cloud-gate [status]="hub.status()">
+          <app-truncated-notice
+            [truncated]="hub.inventory()?.pages?.truncated"
+            what="Pages projects"
+          />
           @if (shownDiscovered().length) {
             <div
               class="grid gap-4 md:grid-cols-2 2xl:grid-cols-3"
@@ -426,12 +442,11 @@ import type { ProjectView } from './dashboard-projects.models';
                       <volt-button
                         variant="outline"
                         size="sm"
-                        [attr.aria-label]="'Hide ' + view.name"
                         data-testid="hide-discovered"
                         (click)="hideDiscovered(view)"
                       >
                         <lucide-icon name="eye-off" class="mr-1 h-4 w-4" />
-                        Hide
+                        Hide<span class="sr-only">&#32;{{ view.name }}</span>
                       </volt-button>
                     }
                     @if (savedViews().length) {
@@ -488,7 +503,16 @@ import type { ProjectView } from './dashboard-projects.models';
                 </div>
               }
             </div>
-          } @else if (!hub.loading()) {
+          } @else if (hub.loading() && !hub.inventory()) {
+            <p
+              class="flex items-center gap-2 p-4 text-muted-foreground"
+              role="status"
+              data-testid="discovered-loading"
+            >
+              <lucide-icon name="loader" class="h-5 w-5 animate-spin" />
+              Reading your Cloudflare account…
+            </p>
+          } @else if (hub.inventory()) {
             <p
               class="rounded-md border border-border p-4 text-muted-foreground"
             >
@@ -546,7 +570,13 @@ import type { ProjectView } from './dashboard-projects.models';
                   @for (line of countLines(view); track $index) {
                     <p>{{ line }}</p>
                   } @empty {
-                    <p>No resources linked</p>
+                    <p>
+                      {{
+                        view.kind === 'saved'
+                          ? 'No resources linked'
+                          : 'No Worker or Pages found for its domain'
+                      }}
+                    </p>
                   }
                 </div>
                 @if (unresolved(view); as count) {
@@ -621,7 +651,7 @@ export default class ProjectsPage {
     reset: () => this.#custom.resetLayout(),
   });
   /** Discovery-group edits made in the current edit session; null otherwise. */
-  protected readonly identityDraft = signal<Identity[] | null>(null);
+  protected readonly identityDraft = signal<DiscoveryIdentity[] | null>(null);
   protected readonly confirmingReset = signal(false);
   protected readonly notice = signal('');
   protected readonly assigning = signal<string | null>(null);
@@ -636,11 +666,9 @@ export default class ProjectsPage {
   protected readonly repo = repoLabel;
   protected readonly unresolved = unresolvedCount;
 
-  /** Built-in groups with the user's saved edits; the draft while editing. */
+  /** The user's saved groups; the draft while editing. */
   protected readonly identities = computed(
-    () =>
-      this.identityDraft() ??
-      effectiveIdentities(WATCHED_PROJECTS, this.#custom.identities() ?? []),
+    () => this.identityDraft() ?? this.#custom.identities() ?? [],
   );
 
   protected readonly views = computed(() =>
@@ -738,7 +766,9 @@ export default class ProjectsPage {
   protected startEdit(): void {
     this.notice.set('');
     this.confirmingReset.set(false);
-    this.identityDraft.set(this.identities());
+    // Null when the groups could not be loaded: saving the layout must not
+    // replace groups this page never saw.
+    this.identityDraft.set(this.#custom.identities());
     this.editor.start();
   }
 
@@ -753,11 +783,9 @@ export default class ProjectsPage {
     // keeps editing; the layout is only left once both are stored.
     const draft = this.identityDraft();
     if (draft) {
-      const overrides = diffIdentities(WATCHED_PROJECTS, draft);
-      const stored = this.#custom.identities() ?? [];
-      if (JSON.stringify(overrides) !== JSON.stringify(stored)) {
+      if (JSON.stringify(draft) !== JSON.stringify(this.#custom.identities())) {
         try {
-          await this.#custom.saveIdentities(overrides);
+          await this.#custom.saveIdentities(draft);
         } catch (error: unknown) {
           this.notice.set(
             error instanceof Error
@@ -844,6 +872,11 @@ export default class ProjectsPage {
     this.#editIdentity(slug, (identity) => ({ ...identity, aliases }));
   }
 
+  protected setDomains(slug: string, event: Event): void {
+    const domains = parseDomainList((event.target as HTMLInputElement).value);
+    this.#editIdentity(slug, (identity) => ({ ...identity, domains }));
+  }
+
   protected removeIdentity(slug: string): void {
     this.identityDraft.update((list) =>
       (list ?? []).filter((identity) => identity.slug !== slug),
@@ -856,22 +889,18 @@ export default class ProjectsPage {
     if (!name) return;
     const list = this.identityDraft() ?? [];
     const slug = newIdentitySlug(name, new Set(list.map((i) => i.slug)));
-    this.identityDraft.set([
-      ...list,
-      { name, slug, aliases: [], builtIn: false },
-    ]);
+    this.identityDraft.set([...list, { name, slug, aliases: [], domains: [] }]);
     input.value = '';
   }
 
-  protected restoreIdentities(): void {
-    this.identityDraft.set(effectiveIdentities(WATCHED_PROJECTS, []));
-  }
-
-  protected shortAliases(identity: Identity): string {
+  protected shortAliases(identity: DiscoveryIdentity): string {
     return identity.aliases.filter((alias) => !isMatchable(alias)).join(', ');
   }
 
-  #editIdentity(slug: string, change: (identity: Identity) => Identity): void {
+  #editIdentity(
+    slug: string,
+    change: (identity: DiscoveryIdentity) => DiscoveryIdentity,
+  ): void {
     this.identityDraft.update((list) =>
       (list ?? []).map((identity) =>
         identity.slug === slug ? change(identity) : identity,
@@ -891,7 +920,7 @@ export default class ProjectsPage {
     this.creating.set((event.target as HTMLDetailsElement).open);
   }
 
-  /** "2 Workers · 1 Pages" then "1 D1 · 2 R2": compute/web, then storage. */
+  /** "2 Workers · 1 Pages project" then "1 D1 · 2 R2": compute/web, then storage. */
   protected countLines(view: ProjectView): string[] {
     const counts = resourceCounts(view.resources);
     return [

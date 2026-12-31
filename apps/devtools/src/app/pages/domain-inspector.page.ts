@@ -1,3 +1,4 @@
+import type { RouteMeta } from '@analogjs/router';
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { LucideAngularModule } from 'lucide-angular';
@@ -16,6 +17,10 @@ import {
   DomainInspector,
   type InspectionReport,
 } from '../tools/domain-inspector.service';
+
+export const routeMeta: RouteMeta = {
+  title: 'Domain Inspector · DevTools',
+};
 
 @Component({
   selector: 'app-domain-inspector-page',

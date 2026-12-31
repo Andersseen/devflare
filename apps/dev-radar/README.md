@@ -259,8 +259,10 @@ DevRadar ──► DevAuth          sign-in only (separate OAuth client)
   events** (it is not news, and must not trigger future automation).
 - **Sync** (`src/server/lib/sync`): bounded by a per-run request budget
   (`GITHUB_SYNC_REQUEST_BUDGET`, default 45 to fit Workers' free-plan
-  subrequest cap), concurrency 3, least-recently-synced first (so a small budget
-  still rotates through every repository), an installation lease against
+  subrequest cap), concurrency 3, three followed repositories for every other one,
+  least-recently-synced first in each half (so a small budget still reaches
+  every repository). It takes GitHub's current head even when that is an older
+  commit (a force-push), while a late webhook never moves a head back, an installation lease against
   overlapping runs, pagination via `Link` headers, retry of 5xx, and graceful
   stop on rate limits (recorded on the installation, data left intact).
 - **No Octokit.** The surface is a handful of read-only GETs plus the App-token
@@ -272,21 +274,14 @@ DevRadar ──► DevAuth          sign-in only (separate OAuth client)
 
 ```bash
 pnpm install
-cp apps/dev-radar/.dev.vars.example apps/dev-radar/.dev.vars   # then edit
-pnpm db:migrate:radar:local        # local D1 (miniflare) → apps/dev-radar/.wrangler
+pnpm local:setup                   # secrets, local D1 databases and test user
 pnpm dev:radar                     # http://localhost:4400
 pnpm dev:all                       # DevAuth :8787 + DevFlare :4200 + DevTools :4300 + DevRadar :4400
 ```
 
-To sign in locally you need DevAuth running (`pnpm dev:auth`) and the
-`dev-radar-dev` client's secret on both sides:
-
-1. Generate a secret: `openssl rand -base64 32`.
-2. `apps/dev-radar/.dev.vars` → `DEV_AUTH_CLIENT_SECRET=<secret>`.
-3. `apps/dev-auth/.dev.vars` → add `"dev-radar-dev":"<secret>"` to the
-   `OAUTH_CLIENT_SECRETS` JSON object, then restart DevAuth.
-4. `pnpm seed:user`, open <http://localhost:4400>, sign in as
-   `test@devflare.com` (allowlisted locally in `wrangler.toml`).
+To sign in locally you need DevAuth running (`pnpm dev:auth`). Open
+<http://localhost:4400> and sign in as `test@devflare.com` (allowlisted locally
+in `wrangler.toml`).
 
 Without GitHub App credentials the app runs in its **disconnected** state and
 says so; it never invents data.

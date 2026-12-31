@@ -1,3 +1,4 @@
+import type { RouteMeta } from '@analogjs/router';
 import { Component } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
@@ -8,6 +9,10 @@ import {
   toolsWithMode,
   type Tool,
 } from '../tools/tool-registry';
+
+export const routeMeta: RouteMeta = {
+  title: 'DevTools · Browser-first developer utilities',
+};
 
 @Component({
   selector: 'app-home-page',

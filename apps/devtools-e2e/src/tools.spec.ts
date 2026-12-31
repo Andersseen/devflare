@@ -95,8 +95,15 @@ test.describe('DevTools home', () => {
     await page.waitForURL('**/short-links');
   });
 
-  test('an unknown path lands on the home page', async ({ page }) => {
-    await page.goto('/does-not-exist');
+  test('an unknown path is a 404 with a way back to the tools', async ({
+    page,
+  }) => {
+    const response = await page.goto('/does-not-exist');
+    expect(response?.status()).toBe(404);
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Page not found' }),
+    ).toBeVisible();
+    await page.getByRole('main').getByRole('link').click();
     await page.waitForURL((url) => url.pathname === '/');
     await expect(
       page.getByRole('heading', { level: 1, name: /Small utilities/ }),
@@ -157,6 +164,22 @@ test.describe('tools work client-side', () => {
     await csv.fill('name,year\nGrace,1906');
     await page.getByRole('button', { name: /CSV → JSON/ }).click();
     await expect(json).toHaveValue(/"name": "Grace"/);
+  });
+
+  test('Data Converter puts JSON and CSV side by side at 1280', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/data-converter');
+    const areas = page.locator('volt-textarea textarea');
+    await expect(areas).toHaveCount(2);
+    const [json, csv] = [
+      await areas.nth(0).boundingBox(),
+      await areas.nth(1).boundingBox(),
+    ];
+    expect(Math.abs((json?.y ?? 0) - (csv?.y ?? 999))).toBeLessThan(4);
+    expect(csv?.x ?? 0).toBeGreaterThan((json?.x ?? 0) + (json?.width ?? 0));
+    expect(csv?.width ?? 0).toBeGreaterThan(250);
   });
 
   test('QR Code Studio draws a code and downloads a PNG', async ({ page }) => {

@@ -139,8 +139,12 @@ export function resourceKey(
   return `${type}:${resourceId}`;
 }
 
-/** "2 Workers", "1 Pages", "3 R2". */
+/** "2 Workers", "1 Pages project", "3 R2". */
 export function countLabel(type: ProjectResourceType, count: number): string {
+  // "1 Pages" reads as a typo: Pages is the product, a project is what is counted.
+  if (type === 'pages') {
+    return `${count} ${count === 1 ? 'Pages project' : 'Pages projects'}`;
+  }
   const meta = RESOURCE_TYPE_META[type];
   return `${count} ${count === 1 ? meta.label : meta.plural}`;
 }
@@ -239,6 +243,13 @@ export function resolveProjectResources(
       }
 
       const ref = byKey.get(resourceKey(link.type, link.resourceId));
+      if (!ref && inventory[link.type].truncated) {
+        return {
+          ...base,
+          state: 'unverifiable',
+          reason: 'The account has more resources than DevFlare could list',
+        };
+      }
       if (!ref) {
         return {
           ...base,

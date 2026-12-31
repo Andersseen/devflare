@@ -46,7 +46,7 @@ talks to GitHub.
 - 📄 **Standards discovery** — OpenID configuration and OAuth authorization-server
   metadata at the issuer root, so any client library configures itself
 - 🗄️ **Cloudflare D1** — serverless SQLite for users, sessions and issued tokens
-- 🎨 **Web Components UI** — auth pages built with `@andersseen/web-components`
+- 🎨 **Self-contained pages** — native forms, no file from another site
 - 🔒 **Rate limiting** — brute-force protection on the credential endpoints
 - 🚀 **Framework agnostic** — any OIDC client library can consume it
 
@@ -57,7 +57,7 @@ talks to GitHub.
 | Framework | Hono                                                    |
 | Auth      | Better Auth 1.6 (`@better-auth/oauth-provider` + `jwt`) |
 | Database  | Cloudflare D1 (SQLite) via Drizzle                      |
-| UI        | `@andersseen/web-components`, Flowview                  |
+| UI        | Flowview, `@andersseen/{layout,motion,icon}`            |
 | Deploy    | Cloudflare Workers                                      |
 
 ## Quick Start
@@ -84,7 +84,7 @@ the DevFlare app on `:4200`.
 
 ### Local secrets
 
-`apps/dev-auth/.dev.vars` — gitignored and untracked; keep it that way, and see
+`pnpm local:setup` writes them. They live in `apps/dev-auth/.dev.vars` — gitignored and untracked; keep it that way, and see
 [Secret rotation still owed](#secret-rotation-still-owed) for the value that was
 committed before it was:
 
@@ -255,8 +255,8 @@ consumer, in about 200 lines and with no auth SDK.
 | `/api/auth/get-session`                   | GET    | The provider's own session              |
 | `/api/setup/d1`                           | POST   | Create D1 database (setup wizard)       |
 
-`/`, `/login`, `/signup`, `/forgot`, `/consent`, `/verify` and `/setup` serve the
-HTML pages. `/` is the provider's own signed-in page (or a redirect to `/login`).
+`/`, `/login`, `/signup`, `/consent`, `/verify` and `/setup` serve the HTML
+pages; `/setup` answers 404 once an administrator exists. `/` is the provider's own signed-in page (or a redirect to `/login`).
 
 **Permanently 404, by design:** `/api/auth/oauth2/register`, `.../create-client`,
 `.../update-client`, `.../delete-client` and `.../client/rotate-secret`. Clients
@@ -303,7 +303,7 @@ apps/dev-auth/
 │   │   ├── schema.ts         # Drizzle schema (core + provider tables)
 │   │   ├── index.ts          # Database connection
 │   │   └── migrations/       # D1 migrations
-│   ├── routes/               # better-auth mount, setup, admin, analytics
+│   ├── routes/               # better-auth mount, setup, admin
 │   ├── pages/                # Flowview auth pages
 │   ├── middleware/           # CORS, session, rate limiting, headers
 │   └── lib/                  # Client-secret hashing, validation helpers
@@ -363,7 +363,7 @@ There is no transactional email provider wired up, and none is being added yet.
 
 - `requireEmailVerification` is **off** — requiring a mail nobody can receive
   would create accounts that can never sign in;
-- password recovery is **not** functional end to end, whatever `/forgot` implies;
+- there is **no** password recovery, and no page that suggests otherwise;
 - access is gated by `SIGNUP_ALLOWLIST` instead, which applies to GitHub sign-up
   as well as to email — the address GitHub returns has to be on the list.
 
