@@ -6,3 +6,4 @@ export * from './lib/confirm';
 export * from './lib/query-param';
 export * from './lib/stored';
 export * from './lib/theme';
+export { animateToasts } from './lib/motion';

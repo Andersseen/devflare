@@ -806,6 +806,9 @@ failure only appears when the app is actually run. Hence`project-rows.ts`.
 
 ## Session log
 
+- **2026-12-31** — Personal configuration left the repository:
+  `deploy/config.json` (ignored) → `pnpm deploy:configure` → one Wrangler file
+  per app. `scripts/no-personal-data.test.mjs` keeps it out.
 - **2026-12-31** — Audit phases 1 to 8, one pull request each. This file was
   rewritten and its history moved to `STATE-HISTORY.md`.
 - **2026-10-14 — DevRadar v0.2.0: automation + Prompt Inbox (spec 023).**

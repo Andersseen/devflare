@@ -339,3 +339,72 @@ test.describe('Dashboard customization', () => {
     ]);
   });
 });
+
+/** Every animation started with the Web Animations API, by its length in ms. */
+async function recordMotion(page: Page) {
+  await page.addInitScript(() => {
+    const started: number[] = [];
+    Object.assign(window, { started });
+    const animate = Element.prototype.animate;
+    Element.prototype.animate = function (frames, options) {
+      const animation = animate.call(this, frames, options);
+      const { endTime } = animation.effect?.getComputedTiming() ?? {};
+      started.push(Number(endTime));
+      return animation;
+    };
+  });
+  /** What started since the last call. */
+  return () =>
+    page.evaluate(() =>
+      (window as unknown as { started: number[] }).started.splice(0),
+    );
+}
+
+test.describe('Motion', () => {
+  for (const reducedMotion of ['no-preference', 'reduce'] as const) {
+    test(`moving a card, a dialog and a toast (${reducedMotion})`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ reducedMotion });
+      const started = await recordMotion(page);
+      await mockApis(page);
+      await page.goto('/');
+      await expect(page.getByTestId('project-card')).toHaveCount(3);
+      // Data arriving does not animate the page.
+      expect(await started()).toEqual([]);
+
+      const check = async (what: string) => {
+        if (reducedMotion === 'reduce') {
+          expect(await started(), what).toEqual([]);
+          return;
+        }
+        const lengths: number[] = [];
+        await expect
+          .poll(async () => lengths.push(...(await started())), what)
+          .toBeGreaterThan(0);
+        expect(Math.max(...lengths), what).toBeLessThan(250);
+      };
+
+      await page.getByTestId('edit-dashboard').click();
+      const before = await order(page);
+      await page.getByTestId('move-down').first().click();
+      await expect.poll(() => order(page)).not.toEqual(before);
+      await check('moving a card');
+
+      await page.getByTestId('save-layout').click();
+      await expect(page.getByText('Dashboard saved').first()).toBeVisible();
+      await check('a toast');
+
+      await page.keyboard.press('Control+k');
+      await expect(page.getByTestId('palette')).toBeVisible();
+      await check('a dialog');
+      await page.keyboard.press('Escape');
+
+      await page.getByRole('button', { name: 'Apps and theme' }).click();
+      await expect(
+        page.getByRole('navigation', { name: 'Apps' }),
+      ).toBeVisible();
+      await check('a menu');
+    });
+  }
+});

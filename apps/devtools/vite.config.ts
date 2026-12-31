@@ -67,6 +67,7 @@ export default defineConfig(() => {
       include: [
         '@angular/forms',
         '@voltui/components/quartz',
+        'angular-movement',
         '@imgly/background-removal',
         'colorthief',
         'html-to-image',

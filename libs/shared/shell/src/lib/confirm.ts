@@ -10,6 +10,9 @@ import {
   VoltNativeButton,
 } from '@voltui/components/quartz';
 
+import { MoveEnterDirective } from 'angular-movement';
+import { OPENING, OPENING_MS } from './motion';
+
 export interface Question {
   title: string;
   /** What happens if they say yes. */
@@ -29,6 +32,7 @@ interface Asked extends Question {
 @Component({
   selector: 'org-confirm-dialog',
   imports: [
+    MoveEnterDirective,
     VoltDialogContent,
     VoltDialogDescription,
     VoltDialogOverlay,
@@ -40,6 +44,8 @@ interface Asked extends Question {
     <div voltDialogOverlay></div>
     <div
       voltDialogContent
+      [moveEnter]="opening"
+      [moveDuration]="openingMs"
       role="alertdialog"
       class="w-[calc(100%-2rem)] max-w-md"
     >
@@ -79,6 +85,8 @@ export class ConfirmDialog {
   protected readonly ref = inject<VoltDialogRef<string>>(VoltDialogRef);
   protected readonly question = this.ref.data as Asked;
   protected readonly text = signal('');
+  protected readonly opening = OPENING;
+  protected readonly openingMs = OPENING_MS;
 }
 
 /** Asks before something that changes production or cannot be undone. */

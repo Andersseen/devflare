@@ -37,7 +37,11 @@ export default defineConfig(() => {
       },
     },
     optimizeDeps: {
-      include: ['@angular/forms', '@voltui/components/quartz'],
+      include: [
+        '@angular/forms',
+        '@voltui/components/quartz',
+        'angular-movement',
+      ],
     },
     plugins: [
       analog({

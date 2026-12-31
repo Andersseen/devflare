@@ -7,7 +7,9 @@ import {
   VoltToggleGroupItem,
 } from '@voltui/components/quartz';
 import { LayoutGrid, LucideAngularModule } from 'lucide-angular';
+import { MoveEnterDirective } from 'angular-movement';
 import { appLinks, type AppId } from './apps';
+import { OPENING, OPENING_MS } from './motion';
 import { Theme } from './theme';
 
 /** The same button in every app: where else to go, and which theme to use. */
@@ -15,6 +17,7 @@ import { Theme } from './theme';
   selector: 'org-app-switcher',
   imports: [
     LucideAngularModule,
+    MoveEnterDirective,
     VoltNativeButton,
     VoltPopoverContent,
     VoltPopoverTrigger,
@@ -36,7 +39,7 @@ import { Theme } from './theme';
     </button>
 
     <ng-template #panel>
-      <volt-popover-content>
+      <volt-popover-content [moveEnter]="opening" [moveDuration]="openingMs">
         <nav aria-label="Apps">
           <ul class="space-y-1">
             @for (app of apps(); track app.id) {
@@ -86,4 +89,6 @@ export class AppSwitcher {
   protected readonly apps = computed(() => appLinks(this.current()));
   protected readonly theme = inject(Theme);
   protected readonly icon = LayoutGrid;
+  protected readonly opening = OPENING;
+  protected readonly openingMs = OPENING_MS;
 }

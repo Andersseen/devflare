@@ -18,8 +18,10 @@ import {
   type VoltDialogRef,
 } from '@voltui/components/quartz';
 import { LucideAngularModule, Search } from 'lucide-angular';
+import { MoveEnterDirective } from 'angular-movement';
 import { groupCommands, searchCommands, type Command } from './commands';
 import { Confirm } from './confirm';
+import { OPENING, OPENING_MS } from './motion';
 
 /**
  * The search button of an app and the palette it opens, also with Ctrl/⌘ K.
@@ -32,6 +34,7 @@ import { Confirm } from './confirm';
   selector: 'org-command-palette',
   imports: [
     LucideAngularModule,
+    MoveEnterDirective,
     VoltDialogContent,
     VoltDialogOverlay,
     VoltDialogTitle,
@@ -62,6 +65,8 @@ import { Confirm } from './confirm';
       <div voltDialogOverlay></div>
       <div
         voltDialogContent
+        [moveEnter]="opening"
+        [moveDuration]="openingMs"
         class="top-[10vh] flex max-h-[80vh] w-[calc(100%-2rem)] max-w-xl translate-y-0 flex-col overflow-hidden p-0"
         data-testid="palette"
       >
@@ -146,6 +151,8 @@ export class CommandPalette {
   #ref: VoltDialogRef | null = null;
 
   protected readonly icon = Search;
+  protected readonly opening = OPENING;
+  protected readonly openingMs = OPENING_MS;
   protected readonly query = signal('');
   protected readonly results = computed(() =>
     // The order on screen is by group, and the arrows must follow it.

@@ -116,6 +116,9 @@ https://devtools.example.com` proves it (PR #56). Owner step.
 
 ## Session log
 
+- **2026-12-31** — Third prompt, phase 6: Angular Movement on dialogs, menus,
+  toasts (`libs/shared/shell/src/lib/motion.ts`) and card reordering, under
+  250 ms and off with `prefers-reduced-motion`.
 - **2026-12-31** — Third prompt, phase 5: app switcher, theme choice, Ctrl/⌘ K
   palette, `Confirm` and toasts in `libs/shared/shell`; DevRadar's filters live
   in the address; DevTools' strip of tools became the palette.
@@ -128,6 +131,3 @@ https://devtools.example.com` proves it (PR #56). Owner step.
   SDK checked from its tarballs (`scripts/check-sdk-consumers.mjs`), README,
   security policy and templates. README screenshots use example data:
   `scripts/readme-screenshots.mjs`.
-- **2026-12-31** — Personal configuration left the repository:
-  `deploy/config.json` (ignored) → `pnpm deploy:configure` → one Wrangler file
-  per app. `scripts/no-personal-data.test.mjs` keeps it out.

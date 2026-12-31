@@ -8,6 +8,7 @@ import {
   signal,
   type TemplateRef,
 } from '@angular/core';
+import { MoveLayoutDirective } from 'angular-movement';
 import {
   DraggableDirective,
   DropZoneDirective,
@@ -69,6 +70,7 @@ const DRAG_TYPE = 'dashboard-item';
     LucideAngularModule,
     DraggableDirective,
     DropZoneDirective,
+    MoveLayoutDirective,
   ],
   template: `
     <div class="space-y-8" data-testid="dashboard-board">
@@ -156,6 +158,11 @@ const DRAG_TYPE = 'dashboard-item';
             ) {
               <div
                 class="dash-item relative rounded-lg"
+                moveLayout
+                [moveLayoutId]="id"
+                moveLayoutScope="dashboard"
+                [moveDuration]="200"
+                [moveDisabled]="!editing()"
                 [class.stacked]="stacked()"
                 [class.arranging]="editing()"
                 data-dnd-item
