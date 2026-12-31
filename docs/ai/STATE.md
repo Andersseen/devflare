@@ -440,13 +440,11 @@ The app and the auth service each run as a Cloudflare Worker, deployed from
 
 **Provisioned 2026-07-28** (account `c32a93ee83fe9b5d53c63fcc73b90bb9`):
 
-| Resource | Name                          | ID                                     |
-| -------- | ----------------------------- | -------------------------------------- |
-| D1       | `devflare-db`                 | `399d5c02-d2b0-4537-9899-b28771b2c645` |
-| D1       | `dev-auth-db-prod`            | `6028a3b7-c545-46fb-aba2-b8b444d2dce0` |
-| D1       | `dev-auth-db-staging`         | `fccd953b-0780-40d5-80b1-e9444c01cfe7` |
-| KV       | `dev-auth-rate-limit-prod`    | `2a96a69362c9460fbf1dc6715ab0ed38`     |
-| KV       | `dev-auth-rate-limit-staging` | `38f688fba9d1466ea801902f36dbe2d2`     |
+| Resource | Name                  | ID                                     |
+| -------- | --------------------- | -------------------------------------- |
+| D1       | `devflare-db`         | `399d5c02-d2b0-4537-9899-b28771b2c645` |
+| D1       | `dev-auth-db-prod`    | `6028a3b7-c545-46fb-aba2-b8b444d2dce0` |
+| D1       | `dev-auth-db-staging` | `fccd953b-0780-40d5-80b1-e9444c01cfe7` |
 
 Migrations are already applied to all three D1 databases (remote).
 
@@ -783,8 +781,7 @@ failure only appears when the app is actually run. Hence`project-rows.ts`.
 4. Wire up a transactional email provider, then re-enable
    `requireEmailVerification` / `sendOnSignUp`. Widening who may sign up no
    longer needs a deploy — it is the Access panel in Settings → Identity.
-5. Release `@andersseen/icon` with the `lock`/`user` fix, then bump `CDN.icon`
-   in `apps/dev-auth/src/pages/layout.ts`.
+5. Password recovery for DevAuth needs that email provider too; there is no page for it.
 6. Follow-ups this and earlier work surfaced but did not fix:
    - `VoltInput` has no `label` input, so every `label="…"` in
      `settings.page.ts` renders nothing. The Profile tab's fields are unlabelled

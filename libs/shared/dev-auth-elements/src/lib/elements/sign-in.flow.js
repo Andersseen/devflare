@@ -4,7 +4,7 @@ export function render(context) {
   let output = '';
   if (context.status === 'loading') {
     output += '\n  ';
-    output += '<and-card variant="elevated" padded class="dev-auth-card" role="status" aria-live="polite">\n    <and-skeleton height="1.25rem" width="60%"></and-skeleton>\n    <and-skeleton height="0.875rem" width="90%"></and-skeleton>\n    <and-skeleton height="2.5rem" width="100%"></and-skeleton>\n    <span class="dev-auth-visually-hidden">Checking your session…</span>\n  </and-card>';
+    output += '<and-card variant="elevated" padded class="dev-auth-card" role="status" aria-live="polite">\n    <and-skeleton aria-hidden="true" height="1.25rem" width="60%"></and-skeleton>\n    <and-skeleton aria-hidden="true" height="0.875rem" width="90%"></and-skeleton>\n    <and-skeleton aria-hidden="true" height="2.5rem" width="100%"></and-skeleton>\n    <span class="dev-auth-visually-hidden">Checking your session…</span>\n  </and-card>';
     output += '\n';
   }   else if (context.status === 'authenticated') {
     output += '\n  ';

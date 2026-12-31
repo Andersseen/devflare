@@ -13,7 +13,7 @@ need the prerequisites in their sections before their first successful run.
 │  Worker + Static Assets   │      │  Worker (Hono + better-auth) │
 │  Nitro `cloudflare-module`│      │                              │
 │  D1: devflare-db          │      │  D1: dev-auth-db-prod        │
-│                           │      │  KV: rate limiting           │
+│                           │      │  Rate limit bindings         │
 └───────────────────────────┘      └──────────────────────────────┘
 ```
 
@@ -32,17 +32,14 @@ cross-origin credential handling is needed.
 `wrangler.toml` files, and all migrations have been applied remotely. This
 section is for rebuilding from scratch or adding an environment.
 
-| Resource | Name                          | Used by                            |
-| -------- | ----------------------------- | ---------------------------------- |
-| D1       | `devflare-db`                 | app, `apps/devflare/wrangler.toml` |
-| D1       | `dev-auth-db-prod`            | auth, `[env.production]`           |
-| D1       | `dev-auth-db-staging`         | auth, `[env.staging]`              |
-| KV       | `dev-auth-rate-limit-prod`    | auth rate limiting, production     |
-| KV       | `dev-auth-rate-limit-staging` | auth rate limiting, staging        |
+| Resource | Name                  | Used by                            |
+| -------- | --------------------- | ---------------------------------- |
+| D1       | `devflare-db`         | app, `apps/devflare/wrangler.toml` |
+| D1       | `dev-auth-db-prod`    | auth, `[env.production]`           |
+| D1       | `dev-auth-db-staging` | auth, `[env.staging]`              |
 
 ```bash
 npx wrangler d1 create <name>
-npx wrangler kv namespace create <name>
 ```
 
 Copy each returned id into the matching `database_id` / `id` field.
@@ -80,17 +77,17 @@ pnpm cf:secret:auth BETTER_AUTH_SECRET
 
 # Cloudflare API token (for GitHub Actions)
 # Create at: https://dash.cloudflare.com/profile/api-tokens
-# Required permissions: Cloudflare Workers Edit, D1 Edit, KV Edit
+# Required permissions: Cloudflare Workers Edit, D1 Edit
 ```
 
 ### GitHub Repository Secrets
 
 Go to **Settings → Secrets and variables → Actions** and add:
 
-| Secret                  | Description                                    |
-| ----------------------- | ---------------------------------------------- |
-| `CLOUDFLARE_API_TOKEN`  | API token with Workers, D1, and KV permissions |
-| `CLOUDFLARE_ACCOUNT_ID` | Your Cloudflare account ID                     |
+| Secret                  | Description                               |
+| ----------------------- | ----------------------------------------- |
+| `CLOUDFLARE_API_TOKEN`  | API token with Workers and D1 permissions |
+| `CLOUDFLARE_ACCOUNT_ID` | Your Cloudflare account ID                |
 
 Account ID for this project: `c32a93ee83fe9b5d53c63fcc73b90bb9`
 (`pnpm cf:app whoami` prints it).
@@ -229,25 +226,6 @@ emailVerification: {
 },
 ```
 
-### Analytics
-
-Track events from the frontend:
-
-```ts
-fetch('/api/analytics/event', {
-  method: 'POST',
-  headers: { 'Content-Type': 'application/json' },
-  body: JSON.stringify({ event: 'page_view', path: '/projects' }),
-});
-```
-
-View events (admin only):
-
-```bash
-curl -H "Authorization: Bearer $ADMIN_SECRET" \
-  https://auth-devflare.andersseen.dev/api/analytics/events
-```
-
 ## 8. Security Checklist
 
 - [ ] `BETTER_AUTH_SECRET` is a strong random string (32+ chars)
@@ -255,7 +233,7 @@ curl -H "Authorization: Bearer $ADMIN_SECRET" \
 - [ ] `DEV_AUTH_CORS_ORIGINS` is explicitly set (no wildcards)
 - [ ] `COOKIE_DOMAIN` matches your root domain
 - [ ] D1 database has migrations applied
-- [ ] KV namespace is created for rate limiting
+- [ ] The three `*_RATE_LIMITER` bindings have account-unique `namespace_id`s
 - [ ] `/api/setup/*` endpoints return 403 in production
 - [ ] `ENVIRONMENT=production` is set
 - [ ] `ADMIN_SECRET` is set for protected endpoints

@@ -1,3 +1,4 @@
+import type { RouteMeta } from '@analogjs/router';
 import {
   Component,
   ElementRef,
@@ -18,6 +19,10 @@ import {
   VoltButton,
   VoltSwitch,
 } from '@voltui/components';
+
+export const routeMeta: RouteMeta = {
+  title: 'Social Card Designer · DevTools',
+};
 
 @Component({
   selector: 'app-og-generator-page',
@@ -50,14 +55,34 @@ import {
               <volt-card-title>Content</volt-card-title>
             </volt-card-header>
             <volt-card-content class="space-y-4">
-              <volt-input label="Title" [(value)]="title" />
-              <volt-textarea
-                label="Description"
-                [(value)]="description"
-                [rows]="3"
-              />
-              <volt-input label="Category" [(value)]="category" />
-              <volt-input label="Author Name" [(value)]="authorName" />
+              <div class="space-y-1">
+                <label for="ogTitle" class="text-sm font-medium block"
+                  >Title</label
+                >
+                <volt-input [id]="'ogTitle'" [(value)]="title" />
+              </div>
+              <div class="space-y-1">
+                <label for="ogDescription" class="text-sm font-medium block"
+                  >Description</label
+                >
+                <volt-textarea
+                  [id]="'ogDescription'"
+                  [(value)]="description"
+                  [rows]="3"
+                />
+              </div>
+              <div class="space-y-1">
+                <label for="ogCategory" class="text-sm font-medium block"
+                  >Category</label
+                >
+                <volt-input [id]="'ogCategory'" [(value)]="category" />
+              </div>
+              <div class="space-y-1">
+                <label for="ogAuthor" class="text-sm font-medium block"
+                  >Author Name</label
+                >
+                <volt-input [id]="'ogAuthor'" [(value)]="authorName" />
+              </div>
 
               <div>
                 <label for="avatarInput" class="text-sm font-medium block mb-1"
@@ -65,25 +90,23 @@ import {
                 >
                 <div class="flex items-center gap-4">
                   @if (authorAvatar()) {
-                    <div
+                    <button
+                      type="button"
+                      aria-label="Remove author avatar"
                       class="relative w-12 h-12 rounded-full overflow-hidden border border-border group cursor-pointer"
-                      tabindex="0"
-                      role="button"
                       (click)="removeAvatar()"
-                      (keydown.enter)="removeAvatar()"
-                      (keydown.space)="removeAvatar()"
                     >
                       <img
                         [src]="authorAvatar()"
                         class="w-full h-full object-cover"
-                        alt="Author avatar"
+                        alt=""
                       />
-                      <div
-                        class="absolute inset-0 bg-black/50 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                      <span
+                        class="absolute inset-0 bg-black/50 flex items-center justify-center opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity"
                       >
                         <lucide-icon name="x" class="w-5 h-5 text-white" />
-                      </div>
-                    </div>
+                      </span>
+                    </button>
                   }
                   <button
                     class="flex-1 h-10 border border-dashed border-border rounded-lg flex items-center justify-center text-sm text-muted-foreground hover:border-primary hover:text-primary transition-colors"
@@ -93,6 +116,7 @@ import {
                   </button>
                   <input
                     #avatarInput
+                    id="avatarInput"
                     type="file"
                     class="hidden"
                     accept="image/*"
@@ -137,13 +161,13 @@ import {
                 </div>
               </div>
               <div class="flex items-center gap-4">
-                <volt-switch id="showLogo" [(checked)]="showLogo" />
+                <volt-switch [id]="'showLogo'" [(checked)]="showLogo" />
                 <label for="showLogo" class="text-sm font-medium select-none"
                   >Show Brand Logo</label
                 >
               </div>
               <div class="flex items-center gap-4">
-                <volt-switch id="darkText" [(checked)]="darkText" />
+                <volt-switch [id]="'darkText'" [(checked)]="darkText" />
                 <label for="darkText" class="text-sm font-medium select-none"
                   >Dark Text Mode</label
                 >
@@ -224,11 +248,9 @@ import {
 
               <!-- Main Content -->
               <div class="space-y-6 max-w-4xl relative z-10">
-                <h1
-                  class="text-7xl font-extrabold leading-[1.1] tracking-tight"
-                >
+                <p class="text-7xl font-extrabold leading-[1.1] tracking-tight">
                   {{ title() }}
-                </h1>
+                </p>
                 <p class="text-3xl opacity-80 leading-relaxed max-w-3xl">
                   {{ description() }}
                 </p>

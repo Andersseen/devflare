@@ -1,4 +1,4 @@
-<and-card variant="elevated" padded
+<div class="card"
   and-layout="vertical gap:md"
   and-motion="fade-in slide-in-up"
   and-motion-trigger="enter"
@@ -21,22 +21,24 @@
     <ul id="scope-list" and-text="p-sm color:muted" style="margin:0;padding-left:1.25rem"></ul>
   </div>
 
+  <p id="message" class="message" role="alert"></p>
+
   <div and-layout="vertical gap:sm">
-    <and-button id="allow-btn" variant="default" data-full>
-      <and-icon slot="start" name="check" size="16"></and-icon>
+    <button type="button" class="btn btn-full" id="allow-btn">
+      <and-icon name="check" size="16"></and-icon>
       Allow
-    </and-button>
-    <and-button id="deny-btn" variant="outline" data-full>
+    </button>
+    <button type="button" class="btn btn-outline btn-full" id="deny-btn">
       Cancel
-    </and-button>
+    </button>
   </div>
-</and-card>
+</div>
 
 <script type="module">
   (function() {
+    const { showMessage, setBusy } = window.authPage;
     const allowBtn = document.getElementById('allow-btn');
     const denyBtn = document.getElementById('deny-btn');
-    const toaster = document.getElementById('toaster');
 
     // The provider signs the authorization request into this page's query
     // string and verifies that signature when the decision comes back, so the
@@ -66,7 +68,7 @@
     });
 
     async function decide(accept, button) {
-      button.loading = true;
+      setBusy(button, true);
 
       try {
         const res = await fetch('/api/auth/oauth2/consent', {
@@ -91,8 +93,8 @@
 
         window.location.href = target;
       } catch (err) {
-        button.loading = false;
-        toaster.present(err.message || 'Could not complete authorization', 'error');
+        setBusy(button, false);
+        showMessage(err.message || 'Could not complete authorization', 'error');
       }
     }
 

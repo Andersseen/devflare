@@ -162,7 +162,7 @@ import { CloudflareAccount, formatRelative } from '@org/core';
               <label for="cf-client-id" class="block space-y-1">
                 <span class="text-sm font-medium">Client ID</span>
                 <volt-input
-                  id="cf-client-id"
+                  [id]="'cf-client-id'"
                   [(value)]="clientId"
                   placeholder="32 hex characters"
                 />
@@ -170,7 +170,7 @@ import { CloudflareAccount, formatRelative } from '@org/core';
               <label for="cf-client-secret" class="block space-y-1">
                 <span class="text-sm font-medium">Client secret</span>
                 <volt-input
-                  id="cf-client-secret"
+                  [id]="'cf-client-secret'"
                   type="password"
                   [(value)]="clientSecret"
                   [placeholder]="secretPlaceholder()"
@@ -188,13 +188,13 @@ import { CloudflareAccount, formatRelative } from '@org/core';
 
             @if (cloud.oauthClient(); as client) {
               @if (!client.encryptionKeyConfigured) {
-                <p class="text-sm text-amber-600">
+                <p class="text-sm text-amber-700 dark:text-amber-400">
                   <code>SECRET_ENCRYPTION_KEY</code> is not set on this server,
                   so a secret cannot be stored. Set it with
                   <code>wrangler secret put SECRET_ENCRYPTION_KEY</code>.
                 </p>
               } @else if (client.secretUnreadable) {
-                <p class="text-sm text-amber-600">
+                <p class="text-sm text-amber-700 dark:text-amber-400">
                   The stored secret cannot be decrypted with this server's
                   <code>SECRET_ENCRYPTION_KEY</code> — it was probably rotated.
                   Enter the secret again.
@@ -235,6 +235,12 @@ import { CloudflareAccount, formatRelative } from '@org/core';
             </p>
           </volt-card-content>
         </volt-card>
+      } @else {
+        <p
+          class="rounded-md border border-border p-4 text-sm text-muted-foreground"
+        >
+          Only administrators can connect a Cloudflare account.
+        </p>
       }
     }
   `,

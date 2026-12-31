@@ -7,6 +7,8 @@ import type { SqlDatabase } from '../../db';
  *
  *   webhook_deliveries — 14 days (long enough to cover GitHub's redelivery
  *                        window and any debugging; the payload is never kept)
+ *                        The newest one is always kept: it is what tells a
+ *                        quiet account from webhooks that never worked.
  *   repository_events  — 30 days, and at most 200 per repository
  *   app_session        — expired rows
  */
@@ -27,7 +29,8 @@ export async function pruneHistory(
     now.getTime() - EVENT_RETENTION_DAYS * DAY_MS,
   ).toISOString();
 
-  await db.sql`DELETE FROM webhook_deliveries WHERE received_at < ${deliveries}`;
+  await db.sql`DELETE FROM webhook_deliveries WHERE received_at < ${deliveries}
+    AND received_at < (SELECT MAX(received_at) FROM webhook_deliveries)`;
   await db.sql`DELETE FROM repository_events WHERE occurred_at < ${events}`;
   await db.sql`DELETE FROM repository_events WHERE repository_id IS NOT NULL AND id NOT IN (
     SELECT id FROM (

@@ -310,6 +310,11 @@ persistence: DevFlare `dashboard_group`/`dashboard_item`/`discovery_identity`
 presentation concern; Cloudflare ownership and GitHub synchronization are not
 touched by it.
 
+DevFlare's discovery groups (which unowned resources to suggest together) are
+rows in `discovery_identity`, never a list in the code. `/import` turns them and
+what it infers by name and domain into projects, after a confirmation
+([spec 024](../specs/024-import-and-group.md)).
+
 ## apps/dev-radar (GitHub monitoring)
 
 Spec: [021](../specs/021-dev-radar-foundation.md). Operator docs:
@@ -381,11 +386,13 @@ Spec: [021](../specs/021-dev-radar-foundation.md). Operator docs:
   dashboard, dynamic registration off. An invalid entry is dropped with a logged
   error instead of breaking sign-in for everything else.
 - **Routes**: `src/routes/auth.ts` (better-auth mount), `setup.ts` (Cloudflare
-  setup wizard — disabled when `ENVIRONMENT=production`), `admin.ts` (needs
-  `ADMIN_SECRET` bearer), `analytics.ts`.
-- **Pages (flowview pipeline — important)**: HTML for login/signup/forgot/setup/
-  verify/not-found lives in `src/pages/*.flow` templates (custom syntax using
-  `@andersseen/web-components` `<and-*>` elements + inline `<script>`).
+  setup wizard — disabled when `ENVIRONMENT=production` or once an
+  administrator exists), `admin.ts` (needs `ADMIN_SECRET` bearer).
+- **Rate limits**: three Workers Rate Limiting bindings, per IP and path
+  (`src/middleware/rate-limit.ts`). A missing or failing one allows the request.
+- **Pages (flowview pipeline — important)**: HTML for login/signup/setup/
+  verify/not-found lives in `src/pages/*.flow` templates (plain HTML plus
+  Flowview syntax and an inline `<script>`; everything is served by this Worker).
   `scripts/compile-flow.mjs` compiles each `.flow` → `.flow.js` (an ES module
   importing `@flowview/runtime`); it runs automatically via the `[build] command`
   in `wrangler.toml`, or manually via `build:flow` / `watch:flow` scripts.

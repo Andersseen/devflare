@@ -1,3 +1,4 @@
+import type { RouteMeta } from '@analogjs/router';
 import {
   Component,
   ElementRef,
@@ -15,6 +16,10 @@ import {
   VoltCardContent,
   VoltButton,
 } from '@voltui/components';
+
+export const routeMeta: RouteMeta = {
+  title: 'Cinematic Palette · DevTools',
+};
 
 @Component({
   selector: 'app-palette-page',
@@ -37,6 +42,13 @@ import {
       </div>
 
       @if (!imageSrc()) {
+        <input
+          #fileInput
+          type="file"
+          accept="image/*"
+          class="hidden"
+          (change)="onFileSelected($event)"
+        />
         <div
           class="border-2 border-dashed border-border rounded-xl p-12 text-center cursor-pointer hover:border-primary hover:bg-accent/50 transition-all"
           tabindex="0"
@@ -47,13 +59,6 @@ import {
           (keydown.enter)="fileInput.click()"
           (keydown.space)="fileInput.click()"
         >
-          <input
-            #fileInput
-            type="file"
-            accept="image/*"
-            class="hidden"
-            (change)="onFileSelected($event)"
-          />
           <lucide-icon
             name="palette"
             class="w-12 h-12 text-muted-foreground mx-auto mb-4"
