@@ -53,6 +53,6 @@ export class QrGenerator {
   }
 
   #escapeWifi(str: string): string {
-    return str.replace(/([\\;,:])/g, '\\$1');
+    return str.replace(/([\\;,:"])/g, '\\$1');
   }
 }
