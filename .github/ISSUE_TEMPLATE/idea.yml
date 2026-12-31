@@ -1,0 +1,28 @@
+name: Idea
+description: Something the apps could do
+labels: [enhancement]
+body:
+  - type: dropdown
+    id: app
+    attributes:
+      label: App
+      options:
+        - DevFlare
+        - DevTools
+        - DevRadar
+        - DevAuth
+        - DevAuth SDK
+        - Installation or deployment
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: The problem, before the solution
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What would help?

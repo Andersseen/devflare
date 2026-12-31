@@ -5,7 +5,7 @@ Thank you for your interest in contributing! This document provides guidelines f
 ## Prerequisites
 
 - **Node.js**: `>= 22` (see `.nvmrc`)
-- **pnpm**: `>= 9.0.0`
+- **pnpm**: 10
 - **Git**: latest stable
 
 ## Getting Started
@@ -28,7 +28,9 @@ pnpm dev:all
 
 # Or run separately
 pnpm dev:auth  # Auth service on :8787
-pnpm dev:app   # DevFlare app on :4200
+pnpm dev:app   # DevFlare on :4200
+pnpm dev:tools # DevTools on :4300; needs nothing else for its local tools
+pnpm dev:radar # DevRadar on :4400
 ```
 
 ### Test user
@@ -72,33 +74,34 @@ docs(readme): update setup instructions
 test(e2e): add login flow tests
 ```
 
-## Pull Request Process
+## Pull requests
 
-1. Create a feature branch from `main`
-2. Make your changes with tests
-3. Run `pnpm ci` locally
-4. Push and open a PR against `main`
-5. Ensure CI checks pass
-6. Request review from code owners
+1. Branch from `main` (`feature/*` or `fix/*`).
+2. For a new feature, write a short spec first: [docs/specs](docs/specs/README.md).
+   Open an issue before a large change.
+3. A fix comes with a test that failed before it.
+4. Run `pnpm check`, and `pnpm test:scripts` if you touched `scripts/`,
+   `deploy/` or `.github/`.
+5. Open the pull request against `main` and fill in the template. CI repeats the
+   checks and adds the browser tests. From a fork it never deploys anything.
 
-## Project Structure
+The repository is public. Never commit secrets, real domains, account ids or
+emails: use `example.com`. A test enforces it.
 
-```
-apps/
-  devflare/        # Main frontend (AnalogJS + Angular)
-  dev-auth/        # Auth service (Hono + better-auth)
-  devflare-e2e/    # Playwright E2E tests
-libs/
-  shared/auth/     # Shared auth client
-  shared/core/     # Core utilities
-  shared/ui/       # UI components
-```
+## Project structure
 
-## Reporting Issues
+The map is in the [README](README.md#repository-layout), and the rules between
+apps and libraries in
+[docs/ai/ARCHITECTURE.md](docs/ai/ARCHITECTURE.md). Two that surprise people:
 
-- Use GitHub Issues
-- Provide reproduction steps
-- Include environment details (Node.js version, OS, etc.)
+- Apps never import each other.
+- `*.flow.js` files are generated. Edit the `.flow` file and rebuild
+  (`pnpm --filter @devflare/dev-auth build:flow`).
+
+## Reporting issues
+
+Use the [issue forms](https://github.com/Andersseen/devflare/issues/new/choose).
+Vulnerabilities go through [SECURITY.md](SECURITY.md), never in a public issue.
 
 ## License
 

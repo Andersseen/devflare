@@ -101,13 +101,16 @@ https://devtools.example.com` proves it (PR #56). Owner step.
 1. Owner: register the `devtools` client, add the `DEPLOY_CONFIG` secrets (with
    `allowedUsers` filled in), and enter the webhook secret in the GitHub App.
 2. Owner: approve merging the audit pull requests.
-3. Make the repository deployable by anyone (second audit prompt), then the
-   visual and usability pass (third).
+3. Visual and usability pass (third audit prompt).
 4. Decide what to remove among the unused parts listed in the phase 8 pull
    request.
 
 ## Session log
 
+- **2026-12-31** — Second audit prompt finished: deploy from an empty account,
+  SDK checked from its tarballs (`scripts/check-sdk-consumers.mjs`), README,
+  security policy and templates. README screenshots use example data:
+  `scripts/readme-screenshots.mjs`.
 - **2026-12-31** — Personal configuration left the repository:
   `deploy/config.json` (ignored) → `pnpm deploy:configure` → one Wrangler file
   per app. `scripts/no-personal-data.test.mjs` keeps it out.
