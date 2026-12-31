@@ -70,6 +70,61 @@ beforeEach(() => {
 
 afterEach(() => d1.close());
 
+describe('a configured client without its secret', () => {
+  const FORGOTTEN = {
+    OAUTH_CLIENTS: JSON.stringify([
+      ...JSON.parse(CONFIG_CLIENTS),
+      {
+        clientId: 'forgotten',
+        name: 'Forgotten',
+        type: 'web',
+        redirectURIs: ['https://forgotten.test/api/auth/callback'],
+      },
+    ]),
+  };
+
+  it('is listed as missing its secret instead of vanishing', async () => {
+    const request = createApp(createEnv(FORGOTTEN));
+    const { clients } = (await (await request('', asAdmin())).json()) as {
+      clients: Record<string, unknown>[];
+    };
+
+    expect(clients.map((client) => client['clientId'])).toEqual([
+      'devflare',
+      'forgotten',
+    ]);
+    expect(clients[0]['missingSecret']).toBeUndefined();
+    expect(clients[1]).toMatchObject({
+      missingSecret: true,
+      readOnly: true,
+      redirectUris: ['https://forgotten.test/api/auth/callback'],
+    });
+  });
+
+  it('gives way to a managed client registered under the same id', async () => {
+    const request = createApp(createEnv(FORGOTTEN));
+    const created = await request(
+      '',
+      asAdmin({
+        method: 'POST',
+        body: JSON.stringify({
+          clientId: 'forgotten',
+          redirectUris: ['https://forgotten.test/api/auth/callback'],
+        }),
+      }),
+    );
+    expect(created.status).toBe(201);
+
+    const { clients } = (await (await request('', asAdmin())).json()) as {
+      clients: Record<string, unknown>[];
+    };
+    const matching = clients.filter((c) => c['clientId'] === 'forgotten');
+    expect(matching).toHaveLength(1);
+    expect(matching[0]).toMatchObject({ source: 'managed' });
+    expect(matching[0]['missingSecret']).toBeUndefined();
+  });
+});
+
 describe('admin clients API — who may call it', () => {
   it('refuses an anonymous request', async () => {
     const request = createApp(createEnv());

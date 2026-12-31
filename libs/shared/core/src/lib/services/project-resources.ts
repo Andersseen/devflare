@@ -239,6 +239,13 @@ export function resolveProjectResources(
       }
 
       const ref = byKey.get(resourceKey(link.type, link.resourceId));
+      if (!ref && inventory[link.type].truncated) {
+        return {
+          ...base,
+          state: 'unverifiable',
+          reason: 'The account has more resources than DevFlare could list',
+        };
+      }
       if (!ref) {
         return {
           ...base,

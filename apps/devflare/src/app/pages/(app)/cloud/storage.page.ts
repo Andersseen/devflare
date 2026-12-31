@@ -16,6 +16,7 @@ import {
 } from '@org/core';
 import { CloudGate } from './cloud-gate';
 import { ResourceOwner } from './resource-owner';
+import { TruncatedNotice } from './truncated-notice';
 
 /**
  * The data side of the account: D1 databases and KV namespaces.
@@ -30,6 +31,7 @@ import { ResourceOwner } from './resource-owner';
 @Component({
   selector: 'app-cloud-storage-page',
   imports: [
+    TruncatedNotice,
     ResourceOwner,
     LucideAngularModule,
     VoltCard,
@@ -91,6 +93,10 @@ import { ResourceOwner } from './resource-owner';
                 >
               </volt-card-header>
               <volt-card-content>
+                <app-truncated-notice
+                  [truncated]="data.d1.truncated"
+                  what="databases"
+                />
                 @if (data.d1.error) {
                   <volt-error>{{ data.d1.error }}</volt-error>
                 } @else if (data.d1.items.length === 0) {
@@ -146,6 +152,10 @@ import { ResourceOwner } from './resource-owner';
                 >
               </volt-card-header>
               <volt-card-content>
+                <app-truncated-notice
+                  [truncated]="data.kv.truncated"
+                  what="namespaces"
+                />
                 @if (data.kv.error) {
                   <volt-error>{{ data.kv.error }}</volt-error>
                 } @else if (data.kv.items.length === 0) {

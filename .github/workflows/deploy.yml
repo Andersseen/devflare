@@ -181,3 +181,22 @@ jobs:
       - name: Deploy DevRadar
         working-directory: apps/dev-radar
         run: npx wrangler deploy --env production
+
+  # Read-only, no credentials: a deploy can be green while nobody can sign in,
+  # because DevAuth answers an unregistered client with a normal login page.
+  check-login:
+    needs: [deploy-auth, deploy-app, deploy-tools, deploy-radar]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - name: Follow each app's sign-in to DevAuth
+        run: >
+          node scripts/check-login.mjs
+          https://devflare.andersseen.dev
+          https://devtools.andersseen.dev
+          https://devradar.andersseen.dev
