@@ -135,6 +135,57 @@ describe('dev-auth Hono app', () => {
     });
   });
 
+  describe('rate limiting', () => {
+    const credentials = '/api/auth/oauth2/register';
+
+    function requestWith(bindings: Partial<Env>, path = credentials) {
+      return app.fetch(
+        new Request(`https://auth.test${path}`, {
+          method: 'POST',
+          headers: { 'cf-connecting-ip': '203.0.113.7' },
+        }),
+        { ...env, ...bindings },
+      );
+    }
+
+    it('answers 429 when the limiter says so, counting by IP and path', async () => {
+      const keys: string[] = [];
+      const response = await requestWith({
+        OAUTH_RATE_LIMITER: {
+          limit: async ({ key }) => {
+            keys.push(key);
+            return { success: false };
+          },
+        },
+      });
+
+      expect(response.status).toBe(429);
+      expect(response.headers.get('retry-after')).toBe('60');
+      expect(keys).toEqual([`203.0.113.7:${credentials}`]);
+    });
+
+    it('lets the request through when the limiter fails', async () => {
+      const response = await requestWith({
+        OAUTH_RATE_LIMITER: {
+          limit: () => Promise.reject(new Error('limiter down')),
+        },
+      });
+
+      // The route's own answer, not a 500.
+      expect(response.status).toBe(404);
+    });
+  });
+
+  it('no longer takes anonymous analytics events', async () => {
+    const response = await request('/api/analytics/event', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ event: 'page_view' }),
+    });
+
+    expect(response.status).toBe(404);
+  });
+
   it('renders a 404 page for anything else', async () => {
     const response = await request('/nope');
 

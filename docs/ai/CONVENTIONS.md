@@ -60,6 +60,15 @@
 - Errors: `throw createError({ statusCode, statusMessage })`.
 - New API routes go under `src/server/routes/api/v1/…` (file path = URL path).
 
+## Every web server (DevFlare, DevTools, DevRadar)
+
+- Security headers live in each app's `src/server/security-headers.ts` and reach
+  both the Worker's answers and the static files. The full CSP is report-only: a
+  new external source goes in that list. `scripts/check-security-headers.mjs`
+  checks the build.
+- DevFlare refuses any request that can change data from another origin in
+  `src/server/middleware/same-origin.ts`; routes do not repeat the check.
+
 ## Server code (apps/devtools/src/server)
 
 Same h3 + `db.sql` rules, with DevTools' own guards (spec 020):

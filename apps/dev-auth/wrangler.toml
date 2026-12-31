@@ -10,10 +10,26 @@ database_name = "dev-auth-db"
 database_id = "local-dev-auth-db"
 migrations_dir = "src/db/migrations"
 
-# KV Namespace for rate limiting (persistent across workers)
-[[kv_namespaces]]
-binding = "RATE_LIMIT_KV"
-id = "local-rate-limit-kv"
+# Workers Rate Limiting bindings (src/middleware/rate-limit.ts). Approximate, per
+# Cloudflare location: a brake on abuse, not a quota. `namespace_id` must be
+# unique within the account (DevTools uses 2001-2003, DevRadar 2101-2104), and
+# environments do not inherit these, so each one repeats them. `period` is 10 or
+# 60. Token exchanges come from a consumer app's server, one IP for every user,
+# hence the looser OAuth limit.
+[[ratelimits]]
+name = "OAUTH_RATE_LIMITER"
+namespace_id = "2201"
+simple = { limit = 60, period = 60 }
+
+[[ratelimits]]
+name = "CREDENTIAL_RATE_LIMITER"
+namespace_id = "2202"
+simple = { limit = 10, period = 60 }
+
+[[ratelimits]]
+name = "ADMIN_RATE_LIMITER"
+namespace_id = "2203"
+simple = { limit = 30, period = 60 }
 
 # Environment variables
 [vars]
@@ -97,9 +113,20 @@ database_name = "dev-auth-db-prod"
 database_id = "6028a3b7-c545-46fb-aba2-b8b444d2dce0"
 migrations_dir = "src/db/migrations"
 
-[[env.production.kv_namespaces]]
-binding = "RATE_LIMIT_KV"
-id = "2a96a69362c9460fbf1dc6715ab0ed38"
+[[env.production.ratelimits]]
+name = "OAUTH_RATE_LIMITER"
+namespace_id = "2211"
+simple = { limit = 60, period = 60 }
+
+[[env.production.ratelimits]]
+name = "CREDENTIAL_RATE_LIMITER"
+namespace_id = "2212"
+simple = { limit = 10, period = 60 }
+
+[[env.production.ratelimits]]
+name = "ADMIN_RATE_LIMITER"
+namespace_id = "2213"
+simple = { limit = 30, period = 60 }
 
 [env.production.vars]
 BETTER_AUTH_URL = "https://auth-devflare.andersseen.dev"
@@ -199,9 +226,20 @@ database_name = "dev-auth-db-staging"
 database_id = "fccd953b-0780-40d5-80b1-e9444c01cfe7"
 migrations_dir = "src/db/migrations"
 
-[[env.staging.kv_namespaces]]
-binding = "RATE_LIMIT_KV"
-id = "38f688fba9d1466ea801902f36dbe2d2"
+[[env.staging.ratelimits]]
+name = "OAUTH_RATE_LIMITER"
+namespace_id = "2221"
+simple = { limit = 60, period = 60 }
+
+[[env.staging.ratelimits]]
+name = "CREDENTIAL_RATE_LIMITER"
+namespace_id = "2222"
+simple = { limit = 10, period = 60 }
+
+[[env.staging.ratelimits]]
+name = "ADMIN_RATE_LIMITER"
+namespace_id = "2223"
+simple = { limit = 30, period = 60 }
 
 [env.staging.vars]
 BETTER_AUTH_URL = "https://auth-devflare-staging.andersseen.dev"
