@@ -120,7 +120,7 @@ export const routeMeta: RouteMeta = {
           }
         </section>
 
-        <div class="grid gap-6 lg:grid-cols-2">
+        <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
           <volt-card>
             <volt-card-header>
               <volt-card-title>Needs attention</volt-card-title>

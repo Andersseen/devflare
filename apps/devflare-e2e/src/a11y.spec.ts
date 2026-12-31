@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { test, expect, type Page, type Route } from '@playwright/test';
+import { WIDTHS, clippedElements } from '@org/e2e';
 
 /**
  * Every page, at desktop and phone width, in light and dark: no WCAG A/AA
@@ -202,6 +203,14 @@ for (const { path, title, signedOut } of PAGES) {
     await expect(page).toHaveTitle(title);
     await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
     await expect(page.locator('.animate-spin')).toHaveCount(0);
+
+    for (const width of WIDTHS) {
+      await page.setViewportSize({ width, height: 844 });
+      // Panels slide when the width changes; what counts is where they stop.
+      await expect
+        .soft(async () => expect(await clippedElements(page)).toEqual([]))
+        .toPass({ timeout: 5000 });
+    }
 
     for (const width of [1280, 390]) {
       await page.setViewportSize({ width, height: 844 });

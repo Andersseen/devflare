@@ -168,7 +168,7 @@ export const routeMeta: RouteMeta = {
           >
         </section>
 
-        <div class="grid gap-6 lg:grid-cols-2">
+        <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
           <section
             class="space-y-2 rounded-lg border border-border bg-card p-4"
             aria-labelledby="context-heading"

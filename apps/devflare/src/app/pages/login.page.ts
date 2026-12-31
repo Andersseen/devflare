@@ -6,6 +6,7 @@ import {
   inject,
 } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
+import { guestGuard } from '@dev-auth/angular';
 
 /**
  * DevFlare no longer collects credentials. dev-auth is an OAuth 2.1 / OIDC
@@ -25,6 +26,7 @@ const ERRORS: Record<string, string> = {
 
 export const routeMeta: RouteMeta = {
   title: 'Sign in · DevFlare',
+  canActivate: [guestGuard],
 };
 
 @Component({

@@ -213,7 +213,7 @@ export const routeMeta: RouteMeta = {
           ></div>
 
           <div
-            class="origin-center transform scale-[0.35] sm:scale-[0.45] md:scale-[0.5] lg:scale-[0.55] transition-transform duration-300 shadow-2xl"
+            class="-my-[230px] origin-center transform scale-[0.25] sm:my-0 sm:scale-[0.45] md:scale-[0.5] lg:scale-[0.55] transition-transform duration-300 shadow-2xl"
           >
             <div
               #cardRef

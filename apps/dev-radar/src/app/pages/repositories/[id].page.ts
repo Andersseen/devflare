@@ -103,7 +103,7 @@ export const routeMeta: RouteMeta = {
           </div>
         </div>
 
-        <div class="grid gap-6 lg:grid-cols-2">
+        <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
           <volt-card class="lg:col-span-2" data-testid="automation-card">
             <volt-card-header>
               <volt-card-title>Automation</volt-card-title>
