@@ -270,9 +270,12 @@ export async function getOverview(
     toRepositoryDto(row, true),
   );
   const synced = repositories
-    .map((r) => r.lastSyncedAt)
-    .filter((v): v is string => v !== null)
-    .sort();
+    .flatMap((r) =>
+      r.lastSyncedAt
+        ? [{ repositoryId: r.id, fullName: r.fullName, at: r.lastSyncedAt }]
+        : [],
+    )
+    .sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
 
   const attention = repositories
     .filter((r) => !r.archived && ciNeedsAttention(r.ci.state))
@@ -303,7 +306,9 @@ export async function getOverview(
     recentActivity: (await listEvents(db, { userId, limit: 8 })).map(
       toActivityDto,
     ),
-    lastSyncedAt: synced.at(-1) ?? null,
+    lastSyncedAt: synced.at(-1)?.at ?? null,
+    oldestSync: synced[0] ?? null,
+    neverSynced: repositories.length - synced.length,
   };
 }
 

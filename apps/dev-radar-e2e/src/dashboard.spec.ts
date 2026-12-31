@@ -267,6 +267,23 @@ test.describe('Pull Requests', () => {
     await page.getByLabel('Hide drafts').check();
     await expect(items).toHaveCount(2);
   });
+
+  test('hides bots and remembers it on the next visit', async ({ page }) => {
+    await page.goto('/pull-requests');
+    const release = page.locator('[data-pr="e2e-org/api#42"]');
+    await expect(release).toContainText('[bot]');
+
+    await page.getByLabel('Hide bots').check();
+    await expect(release).toHaveCount(0);
+
+    await page.reload();
+    await expect(page.getByLabel('Hide bots')).toBeChecked();
+    await expect(page.getByTestId('pr-list')).toBeVisible();
+    await expect(release).toHaveCount(0);
+
+    await page.getByLabel('Hide bots').uncheck();
+    await expect(release).toBeVisible();
+  });
 });
 
 test.describe('Settings', () => {

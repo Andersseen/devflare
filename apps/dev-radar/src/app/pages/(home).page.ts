@@ -223,9 +223,23 @@ import { Remote } from '../radar/remote';
           </volt-card-content>
         </volt-card>
 
-        <p class="text-xs text-muted-foreground">
-          Last synchronized {{ ago(data.lastSyncedAt) }}. Dashboards read stored
-          state; webhooks and scheduled syncs keep it current.
+        <p class="text-xs text-muted-foreground" data-testid="freshness">
+          Last synchronized {{ ago(data.lastSyncedAt) }}.
+          @if (data.oldestSync; as oldest) {
+            Oldest data:
+            <a
+              [routerLink]="['/repositories', oldest.repositoryId]"
+              class="font-medium text-primary underline"
+              >{{ oldest.fullName }}</a
+            >, {{ ago(oldest.at) }}.
+          }
+          @if (data.neverSynced > 0) {
+            {{ data.neverSynced }} followed
+            {{ data.neverSynced === 1 ? 'repository' : 'repositories' }} not
+            synchronized yet.
+          }
+          Dashboards read stored state; webhooks and scheduled syncs keep it
+          current.
         </p>
       }
     </div>

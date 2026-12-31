@@ -43,6 +43,7 @@ export interface PullRequestFilter {
   query: string;
   repositoryId: number | 'all';
   hideDrafts: boolean;
+  hideBots: boolean;
   releaseOnly: boolean;
 }
 
@@ -50,8 +51,14 @@ export const DEFAULT_PULL_REQUEST_FILTER: PullRequestFilter = {
   query: '',
   repositoryId: 'all',
   hideDrafts: false,
+  hideBots: false,
   releaseOnly: false,
 };
+
+/** GitHub ends the login of every app account with `[bot]`; no person can. */
+function isBot(author: string | null): boolean {
+  return author?.endsWith('[bot]') ?? false;
+}
 
 export function filterPullRequests(
   pullRequests: readonly PullRequestDto[],
@@ -66,6 +73,7 @@ export function filterPullRequests(
       return false;
     }
     if (filter.hideDrafts && pr.draft) return false;
+    if (filter.hideBots && isBot(pr.author)) return false;
     if (filter.releaseOnly && !pr.releaseHint) return false;
     if (!query) return true;
     return (
