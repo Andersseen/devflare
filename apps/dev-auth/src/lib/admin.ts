@@ -19,7 +19,10 @@
  */
 
 import type { Context } from 'hono';
+import { inArray, sql } from 'drizzle-orm';
 import type { Env } from '../index';
+import { createDb } from '../db';
+import { user } from '../db/schema';
 import { createAuth } from '../auth.config';
 import { constantTimeEqual } from './client-secret';
 
@@ -60,6 +63,26 @@ export function parseAdminEmails(raw: string | undefined): string[] {
 export function isAdminEmail(email: string, admins: string[]): boolean {
   if (admins.length === 0) return false;
   return admins.includes(email.trim().toLowerCase());
+}
+
+/**
+ * Whether somebody can already administer this provider: an account exists for
+ * one of `ADMIN_EMAILS`. Before the migrations have run there is no table to
+ * ask, which is a provider nobody has set up yet.
+ */
+export async function hasAdministrator(env: Env): Promise<boolean> {
+  const admins = parseAdminEmails(env.ADMIN_EMAILS);
+  if (admins.length === 0) return false;
+  try {
+    const [existing] = await createDb(env.DB)
+      .select({ id: user.id })
+      .from(user)
+      .where(inArray(sql`lower(${user.email})`, admins))
+      .limit(1);
+    return existing !== undefined;
+  } catch {
+    return false;
+  }
 }
 
 /**

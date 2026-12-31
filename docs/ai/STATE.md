@@ -781,8 +781,7 @@ failure only appears when the app is actually run. Hence`project-rows.ts`.
 4. Wire up a transactional email provider, then re-enable
    `requireEmailVerification` / `sendOnSignUp`. Widening who may sign up no
    longer needs a deploy — it is the Access panel in Settings → Identity.
-5. Release `@andersseen/icon` with the `lock`/`user` fix, then bump `CDN.icon`
-   in `apps/dev-auth/src/pages/layout.ts`.
+5. Password recovery for DevAuth needs that email provider too; there is no page for it.
 6. Follow-ups this and earlier work surfaced but did not fix:
    - `VoltInput` has no `label` input, so every `label="…"` in
      `settings.page.ts` renders nothing. The Profile tab's fields are unlabelled

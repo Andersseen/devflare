@@ -57,7 +57,8 @@ Scoped/faster variants: `nx test devflare`, `nx test devtools`, `nx lint dev-aut
    ```
 3. App API change → `curl http://localhost:4200/api/v1/projects -b /tmp/c.txt`
    (cookies from step 2 work through the proxy).
-4. E2E: `nx e2e devflare-e2e` (starts DevFlare itself; the sign-in tests stop at
+4. E2E: `nx e2e dev-auth` (its own port and database, every other site
+   blocked), `nx e2e devflare-e2e` (starts DevFlare itself; the sign-in tests stop at
    the provider boundary) and `nx e2e devtools-e2e` (starts DevTools and
    migrates its local D1). `DEVTOOLS_E2E_AUTH=1 nx e2e devtools-e2e` adds the
    full DevAuth round trip — needs `pnpm dev:auth` + `pnpm seed:user`.
@@ -137,12 +138,11 @@ testing, security, git, data; `rtk` enabled; targets `claude`, `codex`).
 
 ## Troubleshooting quick hits
 
-| Symptom                                | Likely cause / fix                                                                                                                                                                                                               |
-| -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Auth pages render unstyled             | The `@andersseen/*` CDN hosts must be in **both** `script-src` and `style-src` of the CSP in `apps/dev-auth/src/middleware/security-headers.ts`. With only `script-src`, the components upgrade but every stylesheet is blocked. |
-| An auth form says "fill in all fields" | `and-input` emits `andInputChange`, not `andInput`. Read `input.value` off the element instead of accumulating events. Check the pinned CDN version in `pages/layout.ts` after any upstream bump.                                |
-| Login returns "Invalid origin"         | `BETTER_AUTH_URL` mismatch, or missing `Origin` header on direct curl calls.                                                                                                                                                     |
-| Session not visible at :4200           | Both services running? The Nitro catch-all proxies `/api/auth/*` to :8787.                                                                                                                                                       |
-| Cookies lost in staging/prod           | `COOKIE_DOMAIN` must be the root domain (`.yourdomain.com`), same for both apps.                                                                                                                                                 |
-| Rate-limited during testing (429)      | KV rate limit ~10 req/min/IP on auth endpoints — wait or restart local state.                                                                                                                                                    |
-| Port already in use                    | A previous `pnpm dev:all` (or an E2E dev server) still alive — kill node/wrangler processes. Vite silently moves DevFlare to :4201, which breaks the registered OAuth redirect URI.                                              |
+| Symptom                           | Likely cause / fix                                                                                                                                                                  |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Auth pages render unstyled        | `apps/dev-auth/public/assets` is missing: run `node scripts/copy-assets.mjs` there (wrangler's `[build]` does it).                                                                  |
+| Login returns "Invalid origin"    | `BETTER_AUTH_URL` mismatch, or missing `Origin` header on direct curl calls.                                                                                                        |
+| Session not visible at :4200      | Both services running? The Nitro catch-all proxies `/api/auth/*` to :8787.                                                                                                          |
+| Cookies lost in staging/prod      | `COOKIE_DOMAIN` must be the root domain (`.yourdomain.com`), same for both apps.                                                                                                    |
+| Rate-limited during testing (429) | KV rate limit ~10 req/min/IP on auth endpoints — wait or restart local state.                                                                                                       |
+| Port already in use               | A previous `pnpm dev:all` (or an E2E dev server) still alive — kill node/wrangler processes. Vite silently moves DevFlare to :4201, which breaks the registered OAuth redirect URI. |

@@ -2,9 +2,8 @@ import { renderValue } from '@flowview/runtime';
 
 export function render(context) {
   let output = '';
-  output += '<and-card';
-  output += ' variant="elevated"';
-  output += ' padded';
+  output += '<div';
+  output += ' class="card"';
   output += ' and-layout="vertical gap:md"';
   output += ' and-motion="fade-in slide-in-up"';
   output += ' and-motion-trigger="enter"';
@@ -28,7 +27,7 @@ export function render(context) {
     output += '\n\n  ';
     output += '<p and-text="p-sm align:center color:muted">\n    Didn\'t receive it? <a href="/login">Try logging in</a> to resend.\n  </p>';
     output += '\n';
-  output += '</and-card>';
+  output += '</div>';
   output += '\n';
 
   return output;
