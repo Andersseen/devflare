@@ -235,7 +235,7 @@ dogfoods instead. See
     decisions live in h3-free `lib/project-service.ts` (+ `project-store.ts`
     SQL, `resource-verification.ts`), tested over the real migrations on
     `node:sqlite` via `db/sqlite-test-db.ts`.
-  - `api/health.ts`, `api/v1/hello.ts`.
+  - `api/health.ts`.
 - **Server auth**: `src/server/lib/session.ts` → `getAppSession(event)` (looks up
   the hashed `df_session` cookie in D1) and `requireAuth(session)` (throws 401).
   `src/server/lib/oidc.ts` holds the OAuth client half — deliberately free of any
@@ -418,8 +418,8 @@ Spec: [021](../specs/021-dev-radar-foundation.md). Operator docs:
   `apps/dev-auth/e2e`.
 - **Deploy targets**: dev-auth → Cloudflare Worker (`auth-devflare.andersseen.dev`);
   devflare → Cloudflare Worker + Static Assets (`devflare.andersseen.dev`);
-  devtools → Cloudflare Worker + Static Assets, **not deployed yet** (no
-  domain, no CI deploy job; manual steps in DEPLOY.md › DevTools);
-  dev-radar → Cloudflare Worker + Static Assets + Cron Trigger, **not deployed
-  yet** (manual steps in DEPLOY.md › DevRadar).
+  devtools → Cloudflare Worker + Static Assets (`devtools.andersseen.dev`, short
+  links on `go.andersseen.dev`); dev-radar → Cloudflare Worker + Static Assets +
+  Cron Triggers (`devradar.andersseen.dev`). `deploy.yml` ships all four on every
+  push to `main`.
   Full guide: [/DEPLOY.md](../../DEPLOY.md).
