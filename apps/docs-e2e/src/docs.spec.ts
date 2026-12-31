@@ -41,9 +41,15 @@ for (const colorScheme of ['light', 'dark'] as const) {
       const { violations } = await new AxeBuilder({ page })
         .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
         .analyze();
-      expect(
-        violations.map(({ id, nodes }) => `${path} ${id} ${nodes[0].html}`),
-      ).toEqual([]);
+      expect
+        .soft(
+          violations.map(
+            ({ id, nodes }) =>
+              `${id}: ${nodes[0].html} ${nodes[0].any[0]?.message}`,
+          ),
+          path,
+        )
+        .toEqual([]);
     }
     expect(problems).toEqual([]);
   });

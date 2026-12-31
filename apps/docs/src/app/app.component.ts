@@ -7,9 +7,7 @@ import { VoltNativeSelect } from '@voltui/components/quartz';
   selector: 'app-root',
   imports: [RouterLink, RouterOutlet, VoltNativeSelect],
   template: `
-    <header
-      class="sticky top-0 z-30 border-b border-border bg-background/95 backdrop-blur"
-    >
+    <header class="sticky top-0 z-30 border-b border-border bg-background">
       <div class="mx-auto flex h-14 max-w-7xl items-center gap-4 px-4 sm:px-6">
         <a routerLink="/" class="font-semibold">DevFlare docs</a>
         <a
