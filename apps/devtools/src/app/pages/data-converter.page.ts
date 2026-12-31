@@ -32,7 +32,9 @@ import { LucideAngularModule } from 'lucide-angular';
         </p>
       </div>
 
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
+      <div
+        class="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-4 items-start"
+      >
         <!-- JSON Panel -->
         <volt-card>
           <volt-card-header class="flex flex-row items-center justify-between">
@@ -65,7 +67,9 @@ import { LucideAngularModule } from 'lucide-angular';
         </volt-card>
 
         <!-- Controls -->
-        <div class="flex lg:flex-col items-center justify-center gap-4 py-2">
+        <div
+          class="flex lg:flex-col items-center justify-center gap-4 py-2 lg:self-center"
+        >
           <volt-button
             variant="solid"
             (click)="convertJsonToCsv()"
