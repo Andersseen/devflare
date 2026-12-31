@@ -381,11 +381,12 @@ Spec: [021](../specs/021-dev-radar-foundation.md). Operator docs:
   dashboard, dynamic registration off. An invalid entry is dropped with a logged
   error instead of breaking sign-in for everything else.
 - **Routes**: `src/routes/auth.ts` (better-auth mount), `setup.ts` (Cloudflare
-  setup wizard — disabled when `ENVIRONMENT=production`), `admin.ts` (needs
+  setup wizard — disabled when `ENVIRONMENT=production` or once an
+  administrator exists), `admin.ts` (needs
   `ADMIN_SECRET` bearer), `analytics.ts`.
-- **Pages (flowview pipeline — important)**: HTML for login/signup/forgot/setup/
-  verify/not-found lives in `src/pages/*.flow` templates (custom syntax using
-  `@andersseen/web-components` `<and-*>` elements + inline `<script>`).
+- **Pages (flowview pipeline — important)**: HTML for login/signup/setup/
+  verify/not-found lives in `src/pages/*.flow` templates (plain HTML plus
+  Flowview syntax and an inline `<script>`; everything is served by this Worker).
   `scripts/compile-flow.mjs` compiles each `.flow` → `.flow.js` (an ES module
   importing `@flowview/runtime`); it runs automatically via the `[build] command`
   in `wrangler.toml`, or manually via `build:flow` / `watch:flow` scripts.

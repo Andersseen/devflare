@@ -3,6 +3,7 @@ import {
   oauthProviderAuthServerMetadata,
   oauthProviderOpenIdConfigMetadata,
 } from '@better-auth/oauth-provider';
+import { hasAdministrator } from './lib/admin';
 import { createAuth } from './auth.config';
 import { withSentry } from './instrument';
 import { createCorsMiddleware } from './middleware/cors';
@@ -18,7 +19,6 @@ import adminSessionRoutes from './routes/admin-sessions';
 import analyticsRoutes from './routes/analytics';
 import { renderLoginPage } from './pages/login';
 import { renderSignupPage } from './pages/signup';
-import { renderForgotPage } from './pages/forgot';
 import { renderConsentPage } from './pages/consent';
 import { renderSetupPage } from './pages/setup';
 import { renderNotFoundPage } from './pages/not-found';
@@ -215,10 +215,6 @@ app.get('/signup', (c) => {
   return c.html(renderSignupPage());
 });
 
-app.get('/forgot', (c) => {
-  return c.html(renderForgotPage());
-});
-
 /**
  * Consent. Unreachable for every client registered today — they are all my own
  * applications and the registry marks them `skipConsent` — but the provider
@@ -230,8 +226,9 @@ app.get('/consent', (c) => {
   return c.html(renderConsentPage());
 });
 
-// Setup page
-app.get('/setup', (c) => {
+// Setup wizard: only while there is nobody to administer this provider.
+app.get('/setup', async (c) => {
+  if (await hasAdministrator(c.env)) return c.notFound();
   return c.html(renderSetupPage());
 });
 
