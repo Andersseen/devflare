@@ -4,6 +4,7 @@ import { resolve } from 'node:path';
 import analog from '@analogjs/platform';
 import { defineConfig } from 'vite';
 import { nxViteTsPaths } from '@nx/vite/plugins/nx-tsconfig-paths.plugin';
+import { addSecurityHeaders } from './src/server/security-headers';
 
 /** Static routes prerendered into Static Assets. `/repositories/:id` cannot be
  * prerendered (the id is data) and is server-rendered by the Worker. */
@@ -45,6 +46,7 @@ export default defineConfig(() => {
         },
         nitro: {
           preset: 'cloudflare-module',
+          modules: [addSecurityHeaders],
           // REQUIRED for local dev — without it Nitro filters out the
           // `cloudflare-dev` preset, the wrangler getPlatformProxy() plugin
           // never loads and every D1 query fails with "binding `DB` not

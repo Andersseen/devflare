@@ -27,6 +27,8 @@ forward — a stale STATE.md is worse than a short one.
 
 ## 2. Rewrite, do not append
 
+Keep `STATE.md` under 150 lines.
+
 Keep the existing section structure and rewrite each in place:
 
 - **`_Last updated:`** — today's date, `YYYY-MM-DD`. Never a relative date.
@@ -41,8 +43,8 @@ Keep the existing section structure and rewrite each in place:
   remove ones that were closed.
 - **Next steps** — the owner's apparent intent. Mark inferred items as
   inferred; this file is read as fact by the next agent.
-- **Session log** — prepend one entry, newest first, then **truncate to the
-  last 5 entries.** Format:
+- **Session log** — prepend one entry, newest first, then **keep the last
+  5** and move older ones to `docs/ai/STATE-HISTORY.md`. Format:
 
   ```
   - **YYYY-MM-DD** — What changed, in one or two lines. Files or areas touched.

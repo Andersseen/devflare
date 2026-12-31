@@ -38,7 +38,15 @@ interface Layout {
 
 async function mockApis(page: Page) {
   let layout: Layout | null = null;
-  let identities: unknown[] = [];
+  let identities: unknown[] = [
+    {
+      slug: 'strata',
+      name: 'Strata',
+      aliases: ['strata-www', 'strata-sc-qualification'],
+      domains: [],
+    },
+    { slug: 'other', name: 'Other', aliases: ['other-app'], domains: [] },
+  ];
   const links: { projectId: string; resourceId: string }[] = [];
 
   const json = (route: Route, body: unknown, status = 200) =>
@@ -135,7 +143,6 @@ async function mockApis(page: Page) {
         identities = (request.postDataJSON() as { identities: unknown[] })
           .identities;
       }
-      if (method === 'DELETE') identities = [];
       return json(route, { identities });
     }
 
@@ -286,7 +293,7 @@ test.describe('Dashboard customization', () => {
     const api = await mockApis(page);
     await page.goto('/');
 
-    // Both strata Workers are grouped by the built-in identity.
+    // Both strata Workers are grouped by the saved discovery group.
     const strata = page
       .getByTestId('discovered-grid')
       .locator('[data-discovered="strata"]');
@@ -320,5 +327,7 @@ test.describe('Dashboard customization', () => {
         (i) => i.slug === 'strata',
       )?.aliases,
     ).toEqual(['strata-www']);
+    // The whole list is sent: the group nobody touched is still there.
+    expect(api.identities()).toHaveLength(2);
   });
 });

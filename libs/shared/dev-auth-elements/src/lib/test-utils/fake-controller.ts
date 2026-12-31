@@ -48,8 +48,8 @@ export function createFakeController(
 
 export const TEST_USER: AuthUser = {
   id: 'u1',
-  email: 'andrii@example.com',
-  name: 'Andrii Pap',
+  email: 'ada@example.com',
+  name: 'Ada Price',
   image: null,
   emailVerified: true,
   createdAt: new Date('2026-01-01'),

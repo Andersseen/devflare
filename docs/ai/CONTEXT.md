@@ -60,6 +60,6 @@ separate repository.
 
 ## Who works on it
 
-Solo project by **andersseen** (Andrii Papierovyi, andriipap01@gmail.com). MIT
+Solo project by **andersseen** (Andrii Papierovyi, you@example.com). MIT
 licensed, public repo. There is no team process beyond `feature/*` → PR → `main`;
 optimize for maintainability by one person plus AI agents.

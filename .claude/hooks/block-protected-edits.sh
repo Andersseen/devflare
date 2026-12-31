@@ -30,7 +30,7 @@ Edit ${path%.js} instead — the compile-flow hook will regenerate this file."
     ;;
 
   *.env | *.env.local | *.env.*.local | *.dev.vars)
-    block "Local secrets file (gitignored). Add the key to .env.sample with a
+    block "Local secrets file (gitignored). Add the key to the .dev.vars.example with a
 placeholder value and let the user fill in the real secret themselves."
     ;;
 

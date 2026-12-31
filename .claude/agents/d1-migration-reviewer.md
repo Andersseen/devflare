@@ -70,14 +70,11 @@ Cross-check new tables against the `db.sql` queries in
 `apps/devflare/src/server/routes/api/**`. A user-scoped table with no index on
 its owner column is a full scan on every request.
 
-**7. Binding vs database name in wrangler.toml.**
-Migration commands must target the **binding** (`DB`), not the database name.
-Under `--env production` the bound database differs per env
-(`dev-auth-db-prod`, `dev-auth-db-staging`), so passing a literal name fails to
-resolve — this already broke the deploy workflows once and the fix is
-documented in comments in `.github/workflows/deploy.yml`. Also verify any new
-`[[env.*.d1_databases]]` block sets `migrations_dir`, or `migrations apply`
-looks in the wrong place.
+**7. Binding vs database name.**
+Migration commands must target the **binding** (`DB`), not the database name,
+which each deployment chooses in `deploy/config.json`. Verify any new
+`[[d1_databases]]` block in `wrangler.toml` sets `migrations_dir`, or
+`migrations apply` looks in the wrong place.
 
 ## Output
 

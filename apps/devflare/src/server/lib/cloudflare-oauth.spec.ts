@@ -206,7 +206,7 @@ describe('revokeToken', () => {
 
 describe('accountHints', () => {
   it('reads ids out of a string, a list, or a URL', () => {
-    const id = 'c32a93ee83fe9b5d53c63fcc73b90bb9';
+    const id = '0123456789abcdef0123456789abcdef';
 
     expect(accountHints({ access_token: 'a', token_type: 'bearer' })).toEqual(
       [],

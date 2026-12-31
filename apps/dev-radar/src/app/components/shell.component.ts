@@ -103,10 +103,10 @@ export const NAV: readonly NavItem[] = [
             @for (item of nav; track item.path) {
               <a
                 [routerLink]="item.path"
-                routerLinkActive="bg-primary/10 text-primary"
+                routerLinkActive="bg-primary/10"
                 [routerLinkActiveOptions]="{ exact: item.exact }"
                 ariaCurrentWhenActive="page"
-                class="inline-flex shrink-0 items-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                class="inline-flex shrink-0 items-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground aria-[current=page]:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <lucide-icon
                   [name]="item.icon"

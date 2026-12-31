@@ -12,16 +12,26 @@
 # token deliberately does not have. Create one at
 # https://dash.cloudflare.com/profile/api-tokens and pass it in:
 #
-#   CF_ADMIN_TOKEN=… ./scripts/create-cloudflare-oauth-client.sh
+#   CF_ADMIN_TOKEN=… ./scripts/create-cloudflare-oauth-client.sh <account-id> <domain>
+#
+# where <domain> is DevFlare's, for example devflare.example.com.
 #
 # The client secret is printed once and never again. Put it in
 # apps/devflare/.dev.vars as CLOUDFLARE_OAUTH_CLIENT_SECRET, and the printed
-# client id in apps/devflare/wrangler.toml as CLOUDFLARE_OAUTH_CLIENT_ID.
+# client id in deploy/config.json as apps.devflare.cloudflareOauthClientId.
 
 set -euo pipefail
 
-ACCOUNT_ID="${CF_ACCOUNT_ID:-c32a93ee83fe9b5d53c63fcc73b90bb9}"
+ACCOUNT_ID="${1:-}"
+DOMAIN="${2:-}"
 TOKEN="${CF_ADMIN_TOKEN:-}"
+
+if [[ ! "$ACCOUNT_ID" =~ ^[0-9a-f]{32}$ ]] || [[ ! "$DOMAIN" =~ ^[a-z0-9-]+(\.[a-z0-9-]+)+$ ]]; then
+	echo "Usage: CF_ADMIN_TOKEN=… $0 <account-id> <domain>" >&2
+	echo "  <account-id>  32 hexadecimal characters, from the Cloudflare dashboard" >&2
+	echo "  <domain>      where DevFlare is served, without https://" >&2
+	exit 1
+fi
 
 if [ -z "$TOKEN" ]; then
 	echo "CF_ADMIN_TOKEN is not set (needs the 'OAuth Clients Write' permission)." >&2
@@ -35,15 +45,15 @@ fi
 # `offline_access` scope: that scope is refused by the authorization server and
 # does not exist in the catalog clients are registered from (checked
 # 2026-08-17), so the grant type is the only place left to ask.
-read -r -d '' PAYLOAD <<'JSON' || true
+read -r -d '' PAYLOAD <<JSON || true
 {
   "client_name": "DevFlare",
-  "client_uri": "https://devflare.andersseen.dev",
+  "client_uri": "https://${DOMAIN}",
   "grant_types": ["authorization_code", "refresh_token"],
   "response_types": ["code"],
   "token_endpoint_auth_method": "client_secret_post",
   "redirect_uris": [
-    "https://devflare.andersseen.dev/api/v1/cloud/connect/callback",
+    "https://${DOMAIN}/api/v1/cloud/connect/callback",
     "http://localhost:4200/api/v1/cloud/connect/callback"
   ],
   "scopes": [

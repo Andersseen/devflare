@@ -4,7 +4,7 @@
 
 ```bash
 pnpm install
-cp .env.sample .env        # fill in at least BETTER_AUTH_SECRET
+pnpm local:setup           # apps/*/.dev.vars, local D1 and the test user; safe to repeat
 ```
 
 ## Daily development
@@ -14,10 +14,10 @@ pnpm dev:all      # auth (:8787) + DevFlare (:4200) + DevTools (:4300) + DevRada
 pnpm dev:app      # DevFlare only  → http://localhost:4200
 pnpm dev:tools    # DevTools only  → http://localhost:4300 (local tools need nothing
                   # else; connected tools need dev:auth + db:migrate:tools:local)
-pnpm dev:radar    # DevRadar only → http://localhost:4400 (needs dev:auth + db:migrate:radar:local
-                  # + the dev-radar-dev client secret; see apps/dev-radar/README.md)
+pnpm dev:radar    # DevRadar only → http://localhost:4400 (needs dev:auth; see apps/dev-radar/README.md)
 pnpm dev:auth     # auth only      → http://localhost:8787
 pnpm seed:user    # create test user (auth service must be running)
+pnpm check:local  # sign the test user in to the three running apps over HTTP
 ```
 
 Test login: `test@devflare.com` / `TestPass123`.
@@ -57,7 +57,8 @@ Scoped/faster variants: `nx test devflare`, `nx test devtools`, `nx lint dev-aut
    ```
 3. App API change → `curl http://localhost:4200/api/v1/projects -b /tmp/c.txt`
    (cookies from step 2 work through the proxy).
-4. E2E: `nx e2e devflare-e2e` (starts DevFlare itself; the sign-in tests stop at
+4. E2E: `nx e2e dev-auth` (its own port and database, every other site
+   blocked), `nx e2e devflare-e2e` (starts DevFlare itself; the sign-in tests stop at
    the provider boundary) and `nx e2e devtools-e2e` (starts DevTools and
    migrates its local D1). `DEVTOOLS_E2E_AUTH=1 nx e2e devtools-e2e` adds the
    full DevAuth round trip — needs `pnpm dev:auth` + `pnpm seed:user`.
@@ -71,47 +72,39 @@ Every app that has data uses its own Cloudflare D1. Locally that is wrangler's m
 `apps/<app>/.wrangler/state` — there is no SQLite file to delete any more.
 
 ```bash
-pnpm db:migrate:local    # apply migrations to both local D1s
-pnpm db:migrate          # both, production, remote
+pnpm db:migrate:local    # apply migrations to every local D1
+pnpm db:migrate:app      # one deployed database (also :auth, :tools, :radar)
 ```
 
 - **App DB** (`devflare-db`): migrations in
   `apps/devflare/src/server/db/migrations/`.
 - **Auth DB** (`dev-auth-db*`): migrations in `apps/dev-auth/src/db/migrations/`.
-- **DevTools DB** (`devtools-db`): migrations in
-  `apps/devtools/src/server/db/migrations/`. `pnpm db:migrate:tools:local`
-  locally; `pnpm db:migrate:tools` is production and deliberately **not** part
-  of `db:migrate` until DevTools is deployed.
-- **DevRadar DB** (`dev-radar-db`): migrations in
-  `apps/dev-radar/src/server/db/migrations/`. `pnpm db:migrate:radar:local`
-  locally (part of `db:migrate:local`); `pnpm db:migrate:radar` is production
-  and likewise **not** part of `db:migrate` until DevRadar is deployed.
+- **DevTools DB** (`devtools-db`): `apps/devtools/src/server/db/migrations/`.
+- **DevRadar DB** (`dev-radar-db`): `apps/dev-radar/src/server/db/migrations/`.
 
-Migration commands take the **binding** (`DB`), not a database name — under
-`--env production` the bound database is `dev-auth-db-prod`, so a bare
-`dev-auth-db` will not resolve.
+Migration commands take the **binding** (`DB`), not a database name: the name is
+each deployment's choice.
 
 ## Deploy
 
-Everything is on Cloudflare Workers: the app at `devflare.andersseen.dev`, the
-auth service at `auth-devflare.andersseen.dev`. Push to `main` triggers
-`.github/workflows/deploy.yml`.
-
-All scripts run **from the repo root** (they wrap `wrangler --cwd`, so no `cd`):
+Pushing to `main` runs `.github/workflows/deploy.yml`, which deploys the apps in
+the `DEPLOY_CONFIG` secret. By hand, from the repo root:
 
 ```bash
-pnpm deploy:dry       # build + validate both workers, ships nothing
-pnpm deploy:all       # auth then app, each migrating its D1 first
-pnpm deploy:auth      # just the auth worker
-pnpm deploy:app       # build:prod + migrate + deploy the app worker
-pnpm deploy:staging   # auth service only — the app has no staging env
+pnpm deploy:configure # deploy/config.json → apps/*/wrangler.deploy.json
+pnpm deploy:dry       # build + validate every configured app, ships nothing
+pnpm deploy:all       # auth first; each app: build, migrate, deploy
+pnpm deploy:tools     # one app (also :auth, :app, :radar)
+pnpm deploy:staging   # deploy/config.staging.json
 pnpm cf:tail:app      # live logs
 ```
 
-`deploy:app` builds first on purpose: `apps/devflare/wrangler.toml` points
-`main` and `[assets]` at `dist/`, so deploying without a fresh build ships stale
-output. Full production setup (resources, secrets, domains): see
-[/DEPLOY.md](../../DEPLOY.md).
+`cf:*` commands always mean the **deployed** app (`wrangler.deploy.json`). For
+local D1 or a local Worker call `pnpm exec wrangler --cwd apps/<app> …`.
+
+**Nothing personal goes in the repository**: no domain, id or email of a real
+deployment, not even in a comment or a test. Use `example.com`.
+`scripts/no-personal-data.test.mjs` fails otherwise. Setup: [/DEPLOY.md](../../DEPLOY.md).
 
 ## Agent tooling (Agentyx)
 
@@ -137,12 +130,11 @@ testing, security, git, data; `rtk` enabled; targets `claude`, `codex`).
 
 ## Troubleshooting quick hits
 
-| Symptom                                | Likely cause / fix                                                                                                                                                                                                               |
-| -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Auth pages render unstyled             | The `@andersseen/*` CDN hosts must be in **both** `script-src` and `style-src` of the CSP in `apps/dev-auth/src/middleware/security-headers.ts`. With only `script-src`, the components upgrade but every stylesheet is blocked. |
-| An auth form says "fill in all fields" | `and-input` emits `andInputChange`, not `andInput`. Read `input.value` off the element instead of accumulating events. Check the pinned CDN version in `pages/layout.ts` after any upstream bump.                                |
-| Login returns "Invalid origin"         | `BETTER_AUTH_URL` mismatch, or missing `Origin` header on direct curl calls.                                                                                                                                                     |
-| Session not visible at :4200           | Both services running? The Nitro catch-all proxies `/api/auth/*` to :8787.                                                                                                                                                       |
-| Cookies lost in staging/prod           | `COOKIE_DOMAIN` must be the root domain (`.yourdomain.com`), same for both apps.                                                                                                                                                 |
-| Rate-limited during testing (429)      | KV rate limit ~10 req/min/IP on auth endpoints — wait or restart local state.                                                                                                                                                    |
-| Port already in use                    | A previous `pnpm dev:all` (or an E2E dev server) still alive — kill node/wrangler processes. Vite silently moves DevFlare to :4201, which breaks the registered OAuth redirect URI.                                              |
+| Symptom                           | Likely cause / fix                                                                                                                                                                  |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Auth pages render unstyled        | `apps/dev-auth/public/assets` is missing: run `node scripts/copy-assets.mjs` there (wrangler's `[build]` does it).                                                                  |
+| Login returns "Invalid origin"    | `BETTER_AUTH_URL` mismatch, or missing `Origin` header on direct curl calls.                                                                                                        |
+| Session not visible at :4200      | Both services running? The Nitro catch-all proxies `/api/auth/*` to :8787.                                                                                                          |
+| Cookies lost in staging/prod      | `COOKIE_DOMAIN` must be the root domain (`.yourdomain.com`), same for both apps.                                                                                                    |
+| Rate-limited during testing (429) | KV rate limit ~10 req/min/IP on auth endpoints — wait or restart local state.                                                                                                       |
+| Port already in use               | A previous `pnpm dev:all` (or an E2E dev server) still alive — kill node/wrangler processes. Vite silently moves DevFlare to :4201, which breaks the registered OAuth redirect URI. |

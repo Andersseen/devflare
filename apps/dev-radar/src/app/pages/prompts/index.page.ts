@@ -1,3 +1,4 @@
+import type { RouteMeta } from '@analogjs/router';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -26,6 +27,10 @@ const CI_STATES: readonly string[] = [
   'none',
   'unknown',
 ];
+
+export const routeMeta: RouteMeta = {
+  title: 'Prompt Inbox · DevRadar',
+};
 
 @Component({
   selector: 'app-prompt-inbox-page',
@@ -106,7 +111,7 @@ const CI_STATES: readonly string[] = [
               Nothing matches these filters.
             } @else {
               Prompts appear when an enabled
-              <a routerLink="/automations" class="text-primary hover:underline"
+              <a routerLink="/automations" class="text-primary underline"
                 >automation</a
               >
               finds a green default-branch commit, or when you prepare one by

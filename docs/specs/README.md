@@ -59,5 +59,9 @@ the code is the implementation of it.
 | 021 | [DevRadar v0.1.0: GitHub monitoring foundation](021-dev-radar-foundation.md)                            | Done (verified locally with a fake GitHub; needs owner setup) |
 | 022 | [Persistent dashboard customization (DevFlare + DevRadar)](022-dashboard-customization.md)              | Done (verified locally; migrations to apply in production)    |
 | 023 | [DevRadar v0.2.0: repository automation + Prompt Inbox](023-dev-radar-automation.md)                    | Done (verified locally with a fake GitHub; needs owner setup) |
+| 024 | [Import and group projects; discovery groups as data](024-import-and-group.md)                          | Done                                                          |
+| 025 | [The owner's account needs a one-time code](025-owner-signup-code.md)                                   | Draft (waiting for the owner)                                 |
+| 026 | [DevRadar's GitHub App from a manifest](026-devradar-app-manifest.md)                                   | Draft (assessment)                                            |
+| 027 | [Cloudflare Connect: installer or central service](027-cloudflare-connect-options.md)                   | Draft (comparison)                                            |
 
 (Keep this table updated — it's how agents discover active work.)

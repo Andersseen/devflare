@@ -11,9 +11,10 @@ import { listR2Buckets } from '../../../../../lib/cloudflare';
  */
 export default defineEventHandler((event) =>
   withCloudflare(event, async (config, refresh) => {
-    const buckets = await listR2Buckets(config, refresh);
+    const { items: buckets, truncated } = await listR2Buckets(config, refresh);
 
     return {
+      truncated,
       items: buckets.map((bucket) => ({
         name: bucket.name,
         createdAt: bucket.creation_date,
