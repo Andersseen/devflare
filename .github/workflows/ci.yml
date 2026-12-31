@@ -21,7 +21,9 @@ concurrency:
 jobs:
   main:
     name: Nx Cloud - Main Job
-    runs-on: ubuntu-latest
+    # Not `ubuntu-latest`: it moved to 26.04, which the pinned Playwright does
+    # not support, and installing the browsers fails there.
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
         with:
@@ -64,8 +66,14 @@ jobs:
       - name: Unit Tests
         run: pnpm nx run-many -t test --parallel=3 --coverage
 
+      - name: Script Tests
+        run: pnpm test:scripts
+
       - name: Build
         run: pnpm nx run-many -t build --parallel=3
+
+      - name: Security headers in the built webs
+        run: node scripts/check-security-headers.mjs
 
       - name: E2E Tests
         run: pnpm nx run-many -t e2e --parallel=1
@@ -80,3 +88,33 @@ jobs:
           files: ./apps/devflare/coverage/clover.xml,./apps/dev-auth/coverage/clover.xml,./coverage/libs/shared/auth/clover.xml
           fail_ci_if_error: false
           verbose: true
+
+  # What a newcomer does, with nothing cached or configured: the README's steps,
+  # then a real sign-in to each app.
+  clean-clone:
+    name: Clean clone signs in
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: 'pnpm'
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm local:setup
+
+      - name: Setup can be repeated and leaves Git clean
+        run: pnpm local:setup && git diff --exit-code
+
+      - name: Sign in to the three apps
+        run: |
+          pnpm dev:all > dev.log 2>&1 &
+          WAIT_SECONDS=180 pnpm check:local || { tail -n 200 dev.log; exit 1; }

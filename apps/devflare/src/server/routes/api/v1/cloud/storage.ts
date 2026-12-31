@@ -4,6 +4,7 @@ import {
   CloudflareApiError,
   listD1Databases,
   listKvNamespaces,
+  type Listing,
 } from '../../../../lib/cloudflare';
 
 /**
@@ -19,15 +20,17 @@ import {
 
 interface Section<T> {
   items: T[];
+  truncated: boolean;
   error: string | null;
 }
 
-async function settle<T>(load: Promise<T[]>): Promise<Section<T>> {
+async function settle<T>(load: Promise<Listing<T>>): Promise<Section<T>> {
   try {
-    return { items: await load, error: null };
+    return { ...(await load), error: null };
   } catch (error) {
     return {
       items: [],
+      truncated: false,
       error:
         error instanceof CloudflareApiError
           ? error.message
@@ -46,6 +49,7 @@ export default defineEventHandler((event) =>
     return {
       d1: {
         error: d1.error,
+        truncated: d1.truncated,
         items: d1.items.map((database) => ({
           id: database.uuid,
           name: database.name,
@@ -60,6 +64,7 @@ export default defineEventHandler((event) =>
       },
       kv: {
         error: kv.error,
+        truncated: kv.truncated,
         items: kv.items.map((namespace) => ({
           id: namespace.id,
           name: namespace.title,

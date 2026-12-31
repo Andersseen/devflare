@@ -4,7 +4,7 @@ Thank you for your interest in contributing! This document provides guidelines f
 
 ## Prerequisites
 
-- **Node.js**: `>= 20.0.0` (see `.nvmrc`)
+- **Node.js**: `>= 22` (see `.nvmrc`)
 - **pnpm**: `>= 9.0.0`
 - **Git**: latest stable
 
@@ -15,6 +15,7 @@ Thank you for your interest in contributing! This document provides guidelines f
 3. Install dependencies:
    ```bash
    pnpm install
+   pnpm local:setup   # local secrets, databases and test user
    ```
 
 ## Development Workflow
@@ -22,7 +23,7 @@ Thank you for your interest in contributing! This document provides guidelines f
 ### Running Locally
 
 ```bash
-# Run both services (auth + app)
+# Run the four services
 pnpm dev:all
 
 # Or run separately
@@ -30,13 +31,9 @@ pnpm dev:auth  # Auth service on :8787
 pnpm dev:app   # DevFlare app on :4200
 ```
 
-### Seed Test Data
+### Test user
 
-```bash
-pnpm seed:user
-```
-
-Default test credentials:
+`pnpm local:setup` creates it; `pnpm check:local` signs it in to the three apps.
 
 - Email: `test@devflare.com`
 - Password: `TestPass123`

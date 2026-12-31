@@ -1,3 +1,4 @@
+import type { RouteMeta } from '@analogjs/router';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -40,6 +41,10 @@ const CI_VALUES: readonly string[] = [
 ];
 const FIELD =
   'h-9 rounded-md border border-border bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
+
+export const routeMeta: RouteMeta = {
+  title: 'Repositories · DevRadar',
+};
 
 @Component({
   selector: 'app-repositories-page',

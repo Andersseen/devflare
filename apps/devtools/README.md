@@ -152,7 +152,7 @@ pnpm cf:tools dev         # run the built Worker locally with wrangler
 
 Local sign-in needs `apps/devtools/.dev.vars` with `DEV_AUTH_CLIENT_SECRET`
 equal to `OAUTH_CLIENT_SECRETS["devtools-dev"]` in `apps/dev-auth/.dev.vars`
-(see `.dev.vars.example`). Locally short links live under
+(`pnpm local:setup` writes both). Locally short links live under
 `http://localhost:4300/api/go/<slug>`, because the Analog dev server forwards
 only `/api/*` to Nitro.
 

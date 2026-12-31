@@ -96,6 +96,7 @@ interface Envelope<T> {
     page?: number;
     per_page?: number;
     total_count?: number;
+    total_pages?: number;
     delimited?: string[];
     cursor?: string;
     is_truncated?: boolean;
@@ -252,6 +253,104 @@ export async function cfFetch<T>(
   else clearCloudflareCache();
 
   return result;
+}
+
+/** A whole listing, and whether the safety cap cut it short. */
+export interface Listing<T> {
+  items: T[];
+  /**
+   * More items exist than `MAX_PAGES` allowed reading. Screens must say so, and
+   * "not in this list" must not be read as "does not exist".
+   */
+  truncated: boolean;
+}
+
+interface ListOptions<R, T> {
+  /** Page size to ask for. Omitted when the endpoint's default is its maximum. */
+  perPage?: number;
+  /** What a page holds when the answer does not say. */
+  defaultPerPage: number;
+  /** `page` numbers, or R2's opaque `cursor`. */
+  mode: 'page' | 'cursor';
+  items: (result: R | null) => T[];
+  maxPages?: number;
+  refresh?: boolean;
+}
+
+/**
+ * Safety cap per listing. A Worker invocation on the free plan may make 50
+ * subrequests, and these calls share it with everything else on the page.
+ */
+export const MAX_PAGES = 20;
+
+/**
+ * Every page of a listing, memoized as one value.
+ *
+ * Cloudflare's page sizes differ wildly (10 for Pages projects, 1000 for KV and
+ * R2) and an unpaginated call silently answers with the first page only — which
+ * looked exactly like "this account has 10 Pages projects".
+ */
+export async function cfFetchAll<R, T>(
+  config: CloudflareConfig,
+  path: `/${string}`,
+  options: ListOptions<R, T>,
+): Promise<Listing<T>> {
+  const cacheKey = `all:${config.accountId}${path}`;
+  if (!options.refresh) {
+    const hit = readCache(cacheKey);
+    if (hit !== undefined) return hit as Listing<T>;
+  }
+
+  const maxPages = options.maxPages ?? MAX_PAGES;
+  const items: T[] = [];
+  let truncated = false;
+  let cursor: string | undefined;
+  let previous = '';
+
+  for (let page = 1; ; page++) {
+    const query = new URLSearchParams();
+    if (options.perPage) query.set('per_page', String(options.perPage));
+    if (options.mode === 'page') query.set('page', String(page));
+    else if (cursor) query.set('cursor', cursor);
+    const search = query.toString();
+
+    const envelope = await cfRequestEnvelope<R | null>(
+      `${API_BASE}/accounts/${config.accountId}${path}${search ? `?${search}` : ''}`,
+      { headers: { Authorization: `Bearer ${config.token}` } },
+    );
+    const found = options.items(envelope.result);
+
+    // An endpoint that ignored `page` would repeat itself until the cap.
+    const fingerprint = JSON.stringify(found);
+    if (found.length && fingerprint === previous) break;
+    previous = fingerprint;
+    items.push(...found);
+
+    const info = envelope.result_info;
+    let more: boolean;
+    if (options.mode === 'cursor') {
+      cursor = info?.cursor || undefined;
+      more = Boolean(cursor) && found.length > 0;
+    } else if (info?.total_pages !== undefined) {
+      more = page < info.total_pages;
+    } else if (info?.total_count !== undefined) {
+      more = found.length > 0 && items.length < info.total_count;
+    } else {
+      more =
+        found.length >=
+        (info?.per_page ?? options.perPage ?? options.defaultPerPage);
+    }
+
+    if (!more) break;
+    if (page >= maxPages) {
+      truncated = true;
+      break;
+    }
+  }
+
+  const listing: Listing<T> = { items, truncated };
+  writeCache(cacheKey, listing);
+  return listing;
 }
 
 function safeParse<T>(text: string): T | null {
@@ -476,19 +575,33 @@ export function listWorkerVersions(
   config: CloudflareConfig,
   script: string,
   refresh?: boolean,
-): Promise<WorkerVersion[]> {
-  return cfFetch<{ items?: WorkerVersion[] }>(
+): Promise<Listing<WorkerVersion>> {
+  return cfFetchAll<{ items?: WorkerVersion[] }, WorkerVersion>(
     config,
     `/workers/scripts/${encodeURIComponent(script)}/versions`,
-    { refresh },
-  ).then((result) => result?.items ?? []);
+    {
+      mode: 'page',
+      // The maximum is not documented, so the default is not overridden.
+      defaultPerPage: 10,
+      // A hundred versions is history enough; the page says there are more.
+      maxPages: 10,
+      items: (result) => result?.items ?? [],
+      refresh,
+    },
+  );
 }
 
 export function listPagesProjects(
   config: CloudflareConfig,
   refresh?: boolean,
-): Promise<PagesProject[]> {
-  return cfFetch<PagesProject[]>(config, '/pages/projects', { refresh });
+): Promise<Listing<PagesProject>> {
+  return cfFetchAll<PagesProject[], PagesProject>(config, '/pages/projects', {
+    mode: 'page',
+    // 10 is both the default and the maximum; asking for more is error 8000024.
+    defaultPerPage: 10,
+    items: (result) => result ?? [],
+    refresh,
+  });
 }
 
 export function listPagesDeployments(
@@ -506,8 +619,13 @@ export function listPagesDeployments(
 export function listD1Databases(
   config: CloudflareConfig,
   refresh?: boolean,
-): Promise<D1Database[]> {
-  return cfFetch<D1Database[]>(config, '/d1/database?per_page=100', {
+): Promise<Listing<D1Database>> {
+  return cfFetchAll<D1Database[], D1Database>(config, '/d1/database', {
+    mode: 'page',
+    // The maximum is 10000; 1000 (the default) keeps a response reasonable.
+    perPage: 1000,
+    defaultPerPage: 1000,
+    items: (result) => result ?? [],
     refresh,
   });
 }
@@ -515,19 +633,31 @@ export function listD1Databases(
 export function listKvNamespaces(
   config: CloudflareConfig,
   refresh?: boolean,
-): Promise<KvNamespace[]> {
-  return cfFetch<KvNamespace[]>(config, '/storage/kv/namespaces?per_page=100', {
-    refresh,
-  });
+): Promise<Listing<KvNamespace>> {
+  return cfFetchAll<KvNamespace[], KvNamespace>(
+    config,
+    '/storage/kv/namespaces',
+    {
+      mode: 'page',
+      perPage: 1000,
+      defaultPerPage: 20,
+      items: (result) => result ?? [],
+      refresh,
+    },
+  );
 }
 
 export function listR2Buckets(
   config: CloudflareConfig,
   refresh?: boolean,
-): Promise<R2Bucket[]> {
-  return cfFetch<{ buckets?: R2Bucket[] }>(config, '/r2/buckets', {
+): Promise<Listing<R2Bucket>> {
+  return cfFetchAll<{ buckets?: R2Bucket[] }, R2Bucket>(config, '/r2/buckets', {
+    mode: 'cursor',
+    perPage: 1000,
+    defaultPerPage: 20,
+    items: (result) => result?.buckets ?? [],
     refresh,
-  }).then((result) => result?.buckets ?? []);
+  });
 }
 
 export interface R2Object {

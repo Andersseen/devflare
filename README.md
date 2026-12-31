@@ -27,13 +27,13 @@ service.
 "DevFlare repo" is this monorepo. "DevFlare" on its own means the project-hub
 app. They are not the same thing.
 
-| Product                | Path                      | Purpose                                                     | Status                                                            |
-| ---------------------- | ------------------------- | ----------------------------------------------------------- | ----------------------------------------------------------------- |
-| **DevFlare**           | `apps/devflare`           | Personal project hub — projects, where they run, deploys    | Live at `devflare.andersseen.dev`                                 |
-| **DevTools**           | `apps/devtools`           | Curated developer tools: local (in-browser) + connected     | Builds and runs locally; not deployed yet                         |
-| **DevAuth**            | `apps/dev-auth` + SDK     | OAuth 2.1 / OIDC identity provider + `@dev-auth/*` SDK      | Live at `auth-devflare.andersseen.dev`                            |
-| **DevRadar**           | `apps/dev-radar`          | GitHub monitoring + prompt automation (rules, Prompt Inbox) | v0.2.0 (spec 023): monitoring + prompt automation; deploys via CI |
-| **Cloudflare Connect** | `apps/cloudflare-connect` | Future delegated Cloudflare authorization broker            | Placeholder only — health endpoint, no OAuth                      |
+| Product                | Path                      | Purpose                                                     | Status                                       |
+| ---------------------- | ------------------------- | ----------------------------------------------------------- | -------------------------------------------- |
+| **DevFlare**           | `apps/devflare`           | Personal project hub — projects, where they run, deploys    | Live at `devflare.andersseen.dev`            |
+| **DevTools**           | `apps/devtools`           | Curated developer tools: local (in-browser) + connected     | Live at `devtools.andersseen.dev`            |
+| **DevAuth**            | `apps/dev-auth` + SDK     | OAuth 2.1 / OIDC identity provider + `@dev-auth/*` SDK      | Live at `auth-devflare.andersseen.dev`       |
+| **DevRadar**           | `apps/dev-radar`          | GitHub monitoring + prompt automation (rules, Prompt Inbox) | Live at `devradar.andersseen.dev`            |
+| **Cloudflare Connect** | `apps/cloudflare-connect` | Future delegated Cloudflare authorization broker            | Placeholder only — health endpoint, no OAuth |
 
 Each app has its own README defining what it is and is not.
 
@@ -74,7 +74,7 @@ Image compression and SVG optimisation live in Imageryx, a separate project.
 ### DevAuth — identity provider
 
 A standalone OAuth 2.1 / OIDC provider (Hono + better-auth + D1) that DevFlare
-and applications in other repositories sign in against, plus the published
+and applications in other repositories sign in against, plus the
 `@dev-auth/core`, `@dev-auth/client`, `@dev-auth/angular` and
 `@dev-auth/elements` SDK packages. → [apps/dev-auth/README.md](apps/dev-auth/README.md)
 
@@ -119,12 +119,12 @@ Browser ──► DevFlare (Analog/Nitro Worker)        devflare.andersseen.dev
               │  /api/v1/cloud ── Cloudflare API (owner's account)
               │  /tools/*      ── 302 ──────────► DevTools (when DEVTOOLS_URL is set)
 
-Browser ──► DevTools (Worker + Static Assets; every page prerendered)
+Browser ──► DevTools (Worker + Static Assets)       devtools.andersseen.dev
               │  /api/auth/*   ── OIDC (own client) ► DevAuth
               │  /api/v1/*     ── connected tools ─► D1  devtools-db
               │  short links   ── 302 ─────────────► destination
 
-Browser ──► DevRadar (Worker + Static Assets)       :4400
+Browser ──► DevRadar (Worker + Static Assets)       devradar.andersseen.dev
               │  /api/auth/*   ── OIDC (own client) ► DevAuth
               │  /api/v1/*     ── dashboard ───────► D1  dev-radar-db
               │  /api/github/webhook ◄── GitHub App (HMAC-verified)
@@ -134,17 +134,17 @@ Databases: DevAuth → identity · DevFlare → projects/infra · DevTools → i
 session + short links · DevRadar → its session + mirrored GitHub state.
 No app reads another's database.
 
-DevAuth ──► D1 dev-auth-db-prod (users, sessions, OAuth) · KV (rate limits)
+DevAuth ──► D1 dev-auth-db-prod (users, sessions, OAuth)
 ```
 
 No app imports another; shared code goes through
 `libs/shared/*`. Full map and dependency rules:
 [docs/ai/ARCHITECTURE.md](docs/ai/ARCHITECTURE.md).
 
-| Environment | DevFlare                  | DevTools         | DevRadar         | DevAuth                        |
-| ----------- | ------------------------- | ---------------- | ---------------- | ------------------------------ |
-| Production  | `devflare.andersseen.dev` | — (not deployed) | — (not deployed) | `auth-devflare.andersseen.dev` |
-| Local       | `localhost:4200`          | `localhost:4300` | `localhost:4400` | `localhost:8787`               |
+| Environment | DevFlare                  | DevTools                  | DevRadar                  | DevAuth                        |
+| ----------- | ------------------------- | ------------------------- | ------------------------- | ------------------------------ |
+| Production  | `devflare.andersseen.dev` | `devtools.andersseen.dev` | `devradar.andersseen.dev` | `auth-devflare.andersseen.dev` |
+| Local       | `localhost:4200`          | `localhost:4300`          | `localhost:4400`          | `localhost:8787`               |
 
 ## Tech stack
 
@@ -166,16 +166,17 @@ No app imports another; shared code goes through
 
 ```bash
 pnpm install
-cp .env.sample .env       # fill in your values
-pnpm db:migrate:local     # set up the local D1 databases
+pnpm local:setup          # secrets, databases and test user; safe to repeat
 pnpm dev:all              # DevAuth :8787 · DevFlare :4200 · DevTools :4300 · DevRadar :4400
-pnpm seed:user            # in another terminal
 ```
 
 Open <http://localhost:4200> and sign in with `test@devflare.com` /
-`TestPass123`. DevTools at <http://localhost:4300> needs no account and no
-other service. DevRadar (<http://localhost:4400>) needs DevAuth plus its own
-OAuth client secret — see [apps/dev-radar/README.md](apps/dev-radar/README.md).
+`TestPass123`. The same account signs
+in to DevTools (<http://localhost:4300>), whose local tools need no account, and
+to DevRadar (<http://localhost:4400>). `pnpm check:local` proves all three.
+
+Secrets go to `apps/*/.dev.vars`, which Git ignores. An existing one is never
+replaced or printed.
 
 | Script           | Starts                |
 | ---------------- | --------------------- |
@@ -195,13 +196,12 @@ Everything runs from the repo root — the Cloudflare scripts wrap
 | `pnpm check`            | format → lint → typecheck → test → build                                        |
 | `pnpm build`            | Build DevFlare, DevTools and DevRadar (`build:app`/`build:tools`/`build:radar`) |
 | `pnpm db:migrate:local` | Apply D1 migrations locally                                                     |
-| `pnpm db:migrate`       | Apply D1 migrations to production                                               |
-| `pnpm deploy:dry`       | Build and validate DevAuth + DevFlare, ship nothing                             |
-| `pnpm deploy:all`       | Deploy DevAuth, then DevFlare                                                   |
+| `pnpm deploy:dry`       | Build and validate every configured app, ship nothing                           |
+| `pnpm deploy:all`       | Deploy DevAuth, then the rest                                                   |
 | `pnpm cf:tail:app`      | Live DevFlare production logs                                                   |
-| `pnpm cf:app <args>`    | Escape hatch → `wrangler --cwd apps/devflare`                                   |
-| `pnpm cf:tools <args>`  | Escape hatch → `wrangler --cwd apps/devtools`                                   |
-| `pnpm cf:radar <args>`  | Escape hatch → `wrangler --cwd apps/dev-radar`                                  |
+| `pnpm cf:app <args>`    | Any Wrangler command on the deployed DevFlare                                   |
+| `pnpm cf:tools <args>`  | The same for DevTools                                                           |
+| `pnpm cf:radar <args>`  | The same for DevRadar                                                           |
 
 Run `pnpm check` before opening a PR — CI runs the same gates plus E2E.
 
@@ -212,7 +212,7 @@ devflare/
 ├── apps/
 │   ├── devflare/            # Project hub: Analog app + Nitro server → Worker
 │   ├── devflare-e2e/        # Playwright E2E for DevFlare
-│   ├── devtools/            # Browser utilities: Analog, prerendered → static assets
+│   ├── devtools/            # Developer tools: Analog + Nitro → Worker, own D1
 │   ├── devtools-e2e/        # Playwright E2E for DevTools
 │   ├── dev-radar/           # GitHub monitoring: Analog + Nitro → Worker, own D1
 │   ├── dev-radar-e2e/       # Playwright E2E for DevRadar (seeds its own local D1)
@@ -221,7 +221,7 @@ devflare/
 ├── libs/
 │   ├── shared/core/         # @org/core — DevFlare platform services
 │   ├── shared/ui/           # @org/ui — shared primitives + design tokens (theme.css)
-│   ├── shared/dev-auth-*/   # @dev-auth/* — DevAuth consumer SDK (published to npm)
+│   ├── shared/dev-auth-*/   # @dev-auth/* — DevAuth consumer SDK (not on npm yet)
 │   └── deploy/              # @org/deploy — DevFlare's Pages direct-upload helpers
 └── docs/
     ├── ai/                  # Architecture, conventions, workflows, state
@@ -234,7 +234,7 @@ devflare/
 - **Signals over RxJS** for component state; `inject()` over constructor injection.
 - **Business logic out of pages** — DevFlare's in `@org/core`, DevTools' in
   colocated services under `apps/devtools/src/app/tools`.
-- **Tools run in the browser.** A DevTools utility never gets a server route.
+- **Local tools stay in the browser.** Only connected DevTools tools use its server.
 - **Apps never import apps.** Enforced by Nx `domain:*` tags.
 - Server routes use h3 `defineEventHandler`, with `db.sql` tagged templates —
   never string-concatenated SQL.
@@ -243,12 +243,14 @@ Full detail in [AGENTS.md](AGENTS.md) and [docs/ai/CONVENTIONS.md](docs/ai/CONVE
 
 ## Deployment
 
-Push to `main` deploys DevAuth and DevFlare via GitHub Actions. DevTools and
-DevRadar have build and preview configuration but no domain or deploy job yet. Manual:
+Push to `main` applies the D1 migrations and deploys DevAuth, DevFlare, DevTools
+and DevRadar via GitHub Actions. Manual:
 
 ```bash
 pnpm deploy:dry     # validate first
-pnpm deploy:all
+pnpm deploy:all     # DevAuth, then DevFlare
+pnpm deploy:tools
+pnpm deploy:radar
 ```
 
 Full setup — resources, secrets, domains, verification — in [DEPLOY.md](DEPLOY.md).

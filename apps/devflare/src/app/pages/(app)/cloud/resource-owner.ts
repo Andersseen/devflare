@@ -91,7 +91,7 @@ let nextId = 0;
         }
       }
       @if (error()) {
-        <p role="alert" class="basis-full text-red-600 dark:text-red-400">
+        <p role="alert" class="basis-full text-red-700 dark:text-red-400">
           {{ error() }}
         </p>
       }

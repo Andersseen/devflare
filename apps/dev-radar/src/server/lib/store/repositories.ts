@@ -85,22 +85,34 @@ export async function deleteRepository(
 }
 
 /**
+ * True when `candidate` is an earlier moment than `current`. GitHub writes the
+ * same instant in several ways (`14:50Z`, `15:50+01:00`), so the texts cannot be
+ * compared; one that cannot be read as a date never counts as earlier.
+ */
+function isEarlier(candidate: string | null, current: string | null): boolean {
+  if (!candidate || !current) return false;
+  return Date.parse(candidate) < Date.parse(current);
+}
+
+/**
  * Moves the head forward, never back: webhooks can be delivered out of order,
  * and a stale push must not replace a newer commit.
+ *
+ * A full sync asks GitHub for the branch as it is now, so it may also go back,
+ * which is what a force-push does. It passes the head it saw before asking: if a
+ * webhook changed it since, the answer may already be old and the rule applies.
  */
 export async function applyHead(
   db: SqlDatabase,
   id: number,
   head: HeadCommitRecord,
   pushedAt: string | null,
+  sync?: { headBefore: string | null },
 ): Promise<boolean> {
   const current = await getRepository(db, id);
   if (!current) return false;
-  if (
-    current.head_committed_at &&
-    head.committedAt &&
-    head.committedAt < current.head_committed_at
-  ) {
+  const mayGoBack = sync !== undefined && sync.headBefore === current.head_sha;
+  if (!mayGoBack && isEarlier(head.committedAt, current.head_committed_at)) {
     return false;
   }
   await db.sql`UPDATE repositories SET head_sha = ${head.sha}, head_message = ${head.message},
@@ -145,16 +157,33 @@ export async function markRepositorySynced(
   await db.sql`UPDATE repositories SET last_synced_at = ${now} WHERE id = ${id}`;
 }
 
-/** Never-synced first, then the longest-unsynced, so budgeted runs rotate. */
+/** Of every four places in the sync queue, how many go to followed repositories. */
+const FOLLOWED_SHARE = 3;
+
+/**
+ * The order a budgeted sync works through. Followed repositories come first, but
+ * every fourth place belongs to the others, so a run that cannot cover
+ * everything still reaches all of them in time. Within each half: never synced,
+ * then the longest unsynced.
+ */
 export async function listSyncOrder(
   db: SqlDatabase,
   installationId: number,
 ): Promise<RepositoryRow[]> {
   const result = await db.sql<
-    Rows<RepositoryRow>
-  >`SELECT * FROM repositories WHERE installation_id = ${installationId}
-    ORDER BY last_synced_at IS NOT NULL, last_synced_at ASC, id ASC`;
-  return result.rows ?? [];
+    Rows<RepositoryRow & { followed: number }>
+  >`SELECT r.*, EXISTS (SELECT 1 FROM followed_repository f WHERE f.repository_id = r.id) AS followed
+    FROM repositories r WHERE r.installation_id = ${installationId}
+    ORDER BY r.last_synced_at IS NOT NULL, r.last_synced_at ASC, r.id ASC`;
+  const rows = result.rows ?? [];
+  const followed = rows.filter((row) => row.followed === 1);
+  const others = rows.filter((row) => row.followed !== 1);
+
+  const order: RepositoryRow[] = [];
+  while (followed.length > 0 || others.length > 0) {
+    order.push(...followed.splice(0, FOLLOWED_SHARE), ...others.splice(0, 1));
+  }
+  return order;
 }
 
 /**

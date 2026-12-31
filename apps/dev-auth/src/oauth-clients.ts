@@ -102,8 +102,22 @@ export interface RegisteredClient {
   responseTypes: ['code'];
 }
 
+/**
+ * A confidential client that is configured except for its secret. It is not
+ * registered — nothing can sign in through it — but the operator has to be able
+ * to see that, instead of finding it missing from the list.
+ */
+export interface IncompleteClient {
+  clientId: string;
+  name: string;
+  type: ClientType;
+  redirectUris: string[];
+}
+
 export interface ParsedClientRegistry {
   clients: RegisteredClient[];
+  /** Dropped only because `OAUTH_CLIENT_SECRETS` has no entry for them. */
+  missingSecret: IncompleteClient[];
   /**
    * Why entries were rejected. A rejected entry is not registered at all.
    * Never contains secrets.
@@ -167,11 +181,13 @@ export async function parseOAuthClients(
   );
   errors.push(...secretsErrors);
 
-  if (parsedClients === undefined) return { clients: [], errors, warnings };
+  if (parsedClients === undefined) {
+    return { clients: [], missingSecret: [], errors, warnings };
+  }
 
   if (!Array.isArray(parsedClients)) {
     errors.push('OAUTH_CLIENTS must be a JSON array of client objects.');
-    return { clients: [], errors, warnings };
+    return { clients: [], missingSecret: [], errors, warnings };
   }
 
   const secrets: Record<string, string> =
@@ -186,6 +202,7 @@ export async function parseOAuthClients(
   }
 
   const clients: RegisteredClient[] = [];
+  const missingSecret: IncompleteClient[] = [];
   const seen = new Set<string>();
   // Two clients sharing a callback would mean one endpoint receiving codes
   // issued to two different identities — never intentional on a provider this
@@ -273,6 +290,12 @@ export async function parseOAuthClients(
       errors.push(
         `${where} (${clientId}): confidential clients need an OAUTH_CLIENT_SECRETS entry.`,
       );
+      missingSecret.push({
+        clientId,
+        name,
+        type,
+        redirectUris: redirects.uris,
+      });
       continue;
     }
     if (isPublic && clientSecret) {
@@ -319,7 +342,7 @@ export async function parseOAuthClients(
     });
   }
 
-  return { clients, errors, warnings };
+  return { clients, missingSecret, errors, warnings };
 }
 
 /**

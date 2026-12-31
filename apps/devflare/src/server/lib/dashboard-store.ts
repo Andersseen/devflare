@@ -147,69 +147,67 @@ export async function resetLayout(userId: string): Promise<void> {
   await db.sql`DELETE FROM dashboard_group WHERE userId = ${userId}`;
 }
 
-export interface IdentityOverride {
+/** A discovery group: which unowned resources to suggest together (matching, never ownership). */
+export interface DiscoveryIdentity {
   slug: string;
   name: string;
   aliases: string[];
-  removed: boolean;
+  domains: string[];
 }
 
 interface IdentityRow {
   slug: string;
   name: string;
   aliases: string;
-  removed: number;
+  domains: string;
 }
 
-export async function getIdentityOverrides(
+/** `removed` rows are what an earlier version left behind; see migration 0007. */
+export async function getIdentities(
   userId: string,
-): Promise<IdentityOverride[]> {
+): Promise<DiscoveryIdentity[]> {
   const rows = rowsOf<IdentityRow>(
-    await db.sql`SELECT slug, name, aliases, removed FROM discovery_identity WHERE userId = ${userId} ORDER BY slug`,
+    await db.sql`SELECT slug, name, aliases, domains FROM discovery_identity WHERE userId = ${userId} AND removed = 0 ORDER BY slug`,
   );
   return rows.map((row) => ({
     slug: row.slug,
     name: row.name,
-    aliases: parseAliases(row.aliases),
-    removed: row.removed === 1,
+    aliases: parseStrings(row.aliases),
+    domains: parseStrings(row.domains),
   }));
 }
 
-/** Replaces the user's overrides wholesale (the client sends only differences). */
-export async function saveIdentityOverrides(
+/** Replaces the user's groups: the client sends the whole list. */
+export async function saveIdentities(
   userId: string,
-  overrides: readonly IdentityOverride[],
+  identities: readonly DiscoveryIdentity[],
   now: Date = new Date(),
 ): Promise<void> {
   const updatedAt = now.toISOString();
   const json = JSON.stringify(
-    overrides.map((o) => ({
-      slug: o.slug,
-      name: o.name,
-      aliases: JSON.stringify(o.aliases),
-      removed: o.removed ? 1 : 0,
+    identities.map((identity) => ({
+      slug: identity.slug,
+      name: identity.name,
+      aliases: JSON.stringify(identity.aliases),
+      domains: JSON.stringify(identity.domains),
     })),
   );
-  await db.sql`INSERT INTO discovery_identity (userId, slug, name, aliases, removed, updatedAt)
+  await db.sql`INSERT INTO discovery_identity (userId, slug, name, aliases, domains, removed, updatedAt)
     SELECT ${userId}, json_extract(value, '$.slug'), json_extract(value, '$.name'),
-      json_extract(value, '$.aliases'), json_extract(value, '$.removed'), ${updatedAt}
+      json_extract(value, '$.aliases'), json_extract(value, '$.domains'), 0, ${updatedAt}
     FROM json_each(${json}) WHERE true
     ON CONFLICT (userId, slug) DO UPDATE SET
-      name = excluded.name, aliases = excluded.aliases, removed = excluded.removed,
-      updatedAt = excluded.updatedAt`;
+      name = excluded.name, aliases = excluded.aliases, domains = excluded.domains,
+      removed = 0, updatedAt = excluded.updatedAt`;
   await db.sql`DELETE FROM discovery_identity WHERE userId = ${userId}
     AND slug NOT IN (SELECT json_extract(value, '$.slug') FROM json_each(${json}))`;
 }
 
-export async function resetIdentityOverrides(userId: string): Promise<void> {
-  await db.sql`DELETE FROM discovery_identity WHERE userId = ${userId}`;
-}
-
-function parseAliases(raw: string): string[] {
+function parseStrings(raw: string): string[] {
   try {
     const parsed: unknown = JSON.parse(raw);
     return Array.isArray(parsed)
-      ? parsed.filter((alias): alias is string => typeof alias === 'string')
+      ? parsed.filter((item): item is string => typeof item === 'string')
       : [];
   } catch {
     return [];
@@ -217,12 +215,14 @@ function parseAliases(raw: string): string[] {
 }
 
 const IDENTITY_SLUG = /^[a-z0-9][a-z0-9-]{0,63}$/;
+const HOST_NAME =
+  /^(?=.{4,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]*[a-z0-9]$/;
 export const MAX_IDENTITIES = 100;
 const MAX_ALIASES = 20;
 const MAX_TEXT = 60;
 
 /** Validates an untrusted identity list. Throws DashboardInputError. */
-export function parseIdentityOverrides(input: unknown): IdentityOverride[] {
+export function parseIdentities(input: unknown): DiscoveryIdentity[] {
   if (typeof input !== 'object' || input === null) {
     throw new DashboardInputError('Body must be an object');
   }
@@ -232,11 +232,11 @@ export function parseIdentityOverrides(input: unknown): IdentityOverride[] {
   }
 
   const seen = new Set<string>();
-  return list.map((raw): IdentityOverride => {
+  return list.map((raw): DiscoveryIdentity => {
     if (typeof raw !== 'object' || raw === null) {
       throw new DashboardInputError('Invalid identity');
     }
-    const { slug, name, aliases, removed } = raw as Record<string, unknown>;
+    const { slug, name, aliases, domains } = raw as Record<string, unknown>;
     if (
       typeof slug !== 'string' ||
       !IDENTITY_SLUG.test(slug) ||
@@ -259,14 +259,31 @@ export function parseIdentityOverrides(input: unknown): IdentityOverride[] {
     ) {
       throw new DashboardInputError('Invalid aliases');
     }
-    if (removed !== undefined && typeof removed !== 'boolean') {
-      throw new DashboardInputError('Invalid removed flag');
+    // A tab opened before groups became plain data sends only what differs from
+    // the old built-in list, without domains. Saving that as the whole list
+    // would delete every other group.
+    if (domains === undefined) {
+      throw new DashboardInputError(
+        'This page is out of date. Reload it and try again',
+      );
+    }
+    if (!Array.isArray(domains) || domains.length > MAX_ALIASES) {
+      throw new DashboardInputError('Invalid domains');
+    }
+    const hosts = domains.map((domain) =>
+      typeof domain === 'string' ? domain.trim().toLowerCase() : '',
+    );
+    const wrong = hosts.findIndex((host) => !HOST_NAME.test(host));
+    if (wrong !== -1) {
+      throw new DashboardInputError(
+        `"${String(domains[wrong]).slice(0, MAX_TEXT)}" is not a domain name`,
+      );
     }
     return {
       slug,
       name: cleanName,
       aliases: [...new Set((aliases as string[]).map((a) => a.trim()))],
-      removed: removed === true,
+      domains: [...new Set(hosts)],
     };
   });
 }
