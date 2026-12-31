@@ -22,6 +22,7 @@ import {
 } from '@voltui/components';
 import {
   CloudflareAccount,
+  DashboardCustomization,
   ProjectHub,
   Projects,
   RESOURCE_TYPE_META,
@@ -107,7 +108,12 @@ interface ProjectDeployment {
           </div>
           @if (view(); as current) {
             <p class="mt-1 text-sm text-muted-foreground">
-              {{ countsLine() || 'No resources linked' }}
+              {{
+                countsLine() ||
+                  (current.kind === 'saved'
+                    ? 'No resources linked'
+                    : 'No Worker or Pages found for its domain')
+              }}
               @if (current.lastActivity; as lastActivity) {
                 · latest activity {{ relative(lastActivity) }}
               }
@@ -158,7 +164,7 @@ interface ProjectDeployment {
         <volt-error>{{ message }}</volt-error>
       }
 
-      @if (hub.loading() && !view()) {
+      @if (loading()) {
         <div class="flex items-center justify-center py-12">
           <lucide-icon
             name="loader"
@@ -594,12 +600,14 @@ export default class ProjectDetailPage {
   protected readonly hub = inject(ProjectHub);
   readonly #cloud = inject(CloudflareAccount);
   readonly #projects = inject(Projects);
+  readonly #custom = inject(DashboardCustomization);
   readonly #router = inject(Router);
 
   protected readonly meta = RESOURCE_TYPE_META;
   protected readonly relative = formatRelative;
   protected readonly repoText = repoLabel;
 
+  readonly #asked = signal(false);
   protected readonly notice = signal('');
   protected readonly errors = signal<string[]>([]);
   protected readonly linking = signal(false);
@@ -624,11 +632,20 @@ export default class ProjectDetailPage {
       saved: this.hub.projects() ?? [],
       inventory: this.hub.inventory(),
       unavailable: this.hub.unavailable() ?? undefined,
+      identities: this.#custom.identities() ?? [],
     }),
   );
 
   protected readonly view = computed(() =>
     findProjectView(this.slug(), this.views()),
+  );
+
+  /**
+   * A project's own links arrive with it; what is only discovered needs the
+   * Cloudflare inventory, and the groups that decide its name.
+   */
+  protected readonly loading = computed(
+    () => !this.view() && (this.hub.loading() || !this.#asked()),
   );
 
   protected readonly countsLine = computed(() =>
@@ -644,7 +661,7 @@ export default class ProjectDetailPage {
     return [
       ...new Set([
         ...(view.url ? [view.url] : []),
-        ...view.verifiedUrls,
+        ...view.groupUrls,
         ...view.pages.flatMap((project) => resourceUrls(project, null)),
         ...view.workers.flatMap((worker) => resourceUrls(null, worker)),
       ]),
@@ -669,7 +686,14 @@ export default class ProjectDetailPage {
 
   constructor() {
     afterNextRender(() => {
-      if (typeof window !== 'undefined') void this.hub.load();
+      if (typeof window === 'undefined') return;
+      void Promise.all([
+        this.hub.load(),
+        // Names and suggestions depend on the groups; the page works without.
+        this.#custom.identities()
+          ? undefined
+          : this.#custom.load().catch(() => undefined),
+      ]).then(() => this.#asked.set(true));
     });
 
     effect(() => {

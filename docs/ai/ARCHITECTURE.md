@@ -310,6 +310,11 @@ persistence: DevFlare `dashboard_group`/`dashboard_item`/`discovery_identity`
 presentation concern; Cloudflare ownership and GitHub synchronization are not
 touched by it.
 
+DevFlare's discovery groups (which unowned resources to suggest together) are
+rows in `discovery_identity`, never a list in the code. `/import` turns them and
+what it infers by name and domain into projects, after a confirmation
+([spec 024](../specs/024-import-and-group.md)).
+
 ## apps/dev-radar (GitHub monitoring)
 
 Spec: [021](../specs/021-dev-radar-foundation.md). Operator docs:
