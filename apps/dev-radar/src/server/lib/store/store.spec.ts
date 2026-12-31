@@ -18,6 +18,7 @@ import {
   mapRepository,
   mapWorkflowRun,
 } from '../github/mapping';
+import { lastDeliveryAt } from './deliveries';
 import { createEventStoreSink } from './events';
 import { upsertInstallation } from './installations';
 import { replaceOpenPullRequests, upsertPullRequest } from './pulls';
@@ -244,6 +245,24 @@ describe('persistence', () => {
       expect(raw.prepare('SELECT token_hash FROM app_session').all()).toEqual([
         { token_hash: 'live' },
       ]);
+    });
+
+    it('keeps the newest delivery whatever its age, so "never received" stays true', async () => {
+      const { db, raw } = await seed();
+      const insert = raw.prepare(
+        "INSERT INTO webhook_deliveries (delivery_id, event, status, received_at) VALUES (?, 'push', 'processed', ?)",
+      );
+      insert.run('older', iso(daysAgo(DELIVERY_RETENTION_DAYS + 9)));
+      insert.run('newest', iso(daysAgo(DELIVERY_RETENTION_DAYS + 5)));
+
+      await pruneHistory(db, NOW);
+
+      expect(await lastDeliveryAt(db)).toBe(
+        iso(daysAgo(DELIVERY_RETENTION_DAYS + 5)),
+      );
+      expect(
+        raw.prepare('SELECT delivery_id FROM webhook_deliveries').all(),
+      ).toEqual([{ delivery_id: 'newest' }]);
     });
 
     it(`caps events at ${EVENTS_KEPT_PER_REPOSITORY} per repository, newest kept`, async () => {
@@ -473,6 +492,8 @@ describe('persistence', () => {
       expect(settings).toMatchObject({
         repositories: 1,
         lastSyncedAt: iso(NOW),
+        // A secret set here proves nothing until GitHub gets an event in.
+        lastWebhookAt: null,
         setup: { webhookUrl: 'https://radar.test/api/github/webhook' },
         installations: [
           {

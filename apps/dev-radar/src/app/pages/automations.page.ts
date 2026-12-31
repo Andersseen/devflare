@@ -14,6 +14,7 @@ import type { AutomationsDto } from '../../shared/dto';
 import { AutomationPanelComponent } from '../components/automation-panel.component';
 import { AutomationStateComponent } from '../components/automation-state.component';
 import { PageStateComponent } from '../components/page-state.component';
+import { WebhookStatusComponent } from '../components/webhook-status.component';
 import { shortSha, timeAgo } from '../radar/format';
 import { RadarApi } from '../radar/radar-api.service';
 import { Remote } from '../radar/remote';
@@ -28,6 +29,7 @@ import { Remote } from '../radar/remote';
     AutomationPanelComponent,
     AutomationStateComponent,
     PageStateComponent,
+    WebhookStatusComponent,
   ],
   template: `
     <div class="space-y-6">
@@ -61,6 +63,12 @@ import { Remote } from '../radar/remote';
             be set up, but no prompt can be prepared until it is. See Settings.
           </p>
         }
+
+        <app-webhook-status
+          [configured]="data.webhook.configured"
+          [lastEventAt]="data.webhook.lastEventAt"
+          [problemsOnly]="true"
+        />
 
         @if (selected(); as repositoryId) {
           <app-automation-panel

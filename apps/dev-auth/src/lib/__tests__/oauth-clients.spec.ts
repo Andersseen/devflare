@@ -231,6 +231,7 @@ describe('parseOAuthClients', () => {
   it('registers nothing when unconfigured, and says nothing is wrong', async () => {
     expect(await parseOAuthClients(undefined, undefined)).toEqual({
       clients: [],
+      missingSecret: [],
       errors: [],
       warnings: [],
     });

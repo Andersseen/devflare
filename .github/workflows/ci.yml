@@ -64,6 +64,9 @@ jobs:
       - name: Unit Tests
         run: pnpm nx run-many -t test --parallel=3 --coverage
 
+      - name: Script Tests
+        run: pnpm test:scripts
+
       - name: Build
         run: pnpm nx run-many -t build --parallel=3
 

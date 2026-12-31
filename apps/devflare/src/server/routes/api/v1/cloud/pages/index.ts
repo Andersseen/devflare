@@ -12,7 +12,10 @@ import {
  */
 export default defineEventHandler((event) =>
   withCloudflare(event, async (config, refresh) => {
-    const found = await listPagesProjects(config, refresh);
+    const { items: found, truncated } = await listPagesProjects(
+      config,
+      refresh,
+    );
 
     const projects = found
       .map((project) => ({
@@ -35,6 +38,6 @@ export default defineEventHandler((event) =>
         ),
       );
 
-    return { projects };
+    return { projects, truncated };
   }),
 );

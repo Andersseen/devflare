@@ -308,6 +308,7 @@ test.describe('Settings', () => {
           installations: [],
           repositories: 0,
           lastSyncedAt: null,
+          lastWebhookAt: null,
           setup: {
             webhookUrl: 'http://localhost:4400/api/github/webhook',
             callbackNote: 'n/a',
