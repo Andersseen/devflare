@@ -1,0 +1,45 @@
+{
+  "name": "docs",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "application",
+  "prefix": "app",
+  "sourceRoot": "apps/docs/src",
+  "tags": ["scope:frontend", "type:app", "domain:docs"],
+  "targets": {
+    "build": {
+      "executor": "nx:run-commands",
+      "options": {
+        "parallel": false,
+        "commands": [
+          "vite build --config apps/docs/vite.config.ts",
+          "doq-search index dist/apps/docs/analog/public",
+          "node apps/docs/scripts/markdown-for-agents.mjs --content apps/docs/src/content/docs --out dist/apps/docs/analog/public"
+        ]
+      },
+      "outputs": ["{workspaceRoot}/dist/apps/docs"]
+    },
+    "serve": {
+      "executor": "nx:run-commands",
+      "continuous": true,
+      "options": {
+        "command": "vite --config apps/docs/vite.config.ts --port 4500"
+      }
+    },
+    "lint": {
+      "executor": "@nx/eslint:lint"
+    },
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "tsc --noEmit -p apps/docs/tsconfig.app.json"
+      }
+    },
+    "test": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "node --test apps/docs/scripts/*.test.mjs",
+        "forwardAllArgs": false
+      }
+    }
+  }
+}

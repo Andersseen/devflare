@@ -1,4 +1,4 @@
-import { DiscoveryError } from './errors';
+import { DiscoveryError } from './errors.js';
 
 /**
  * The subset of RFC 8414 / OpenID Connect Discovery metadata this SDK reads.

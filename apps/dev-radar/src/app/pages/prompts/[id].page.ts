@@ -1,3 +1,4 @@
+import type { RouteMeta } from '@analogjs/router';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -8,6 +9,7 @@ import {
   signal,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { VoltNativeButton } from '@voltui/components/quartz';
 import { LucideAngularModule } from 'lucide-angular';
 import { RUN_REASON_LABEL, RUN_STATUS_LABEL } from '../../../shared/automation';
 import type { CiState } from '../../../shared/ci-state';
@@ -20,12 +22,17 @@ import { shortSha, timeAgo } from '../../radar/format';
 import { RadarApi } from '../../radar/radar-api.service';
 import { Remote } from '../../radar/remote';
 
+export const routeMeta: RouteMeta = {
+  title: 'Prompt · DevRadar',
+};
+
 @Component({
   selector: 'app-prompt-detail-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     RouterLink,
     LucideAngularModule,
+    VoltNativeButton,
     CiBadgeComponent,
     PageStateComponent,
   ],
@@ -89,7 +96,7 @@ import { Remote } from '../../radar/remote';
         <div class="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            class="inline-flex h-9 items-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground"
+            voltButton
             (click)="copy(data.prompt)"
             data-testid="copy-prompt"
           >
@@ -101,7 +108,8 @@ import { Remote } from '../../radar/remote';
               [href]="url"
               target="_blank"
               rel="noopener noreferrer"
-              class="inline-flex h-9 items-center gap-2 rounded-md border border-border px-3 text-sm hover:bg-muted"
+              voltButton
+              variant="outline"
               data-testid="open-chatgpt"
             >
               <lucide-icon name="message-square" class="h-4 w-4" />
@@ -112,7 +120,8 @@ import { Remote } from '../../radar/remote';
             [href]="data.repositoryUrl"
             target="_blank"
             rel="noreferrer"
-            class="inline-flex h-9 items-center gap-2 rounded-md border border-border px-3 text-sm hover:bg-muted"
+            voltButton
+            variant="outline"
           >
             Open repository
             <lucide-icon name="external-link" class="h-3.5 w-3.5" />
@@ -120,7 +129,8 @@ import { Remote } from '../../radar/remote';
           @if (data.status === 'dismissed') {
             <button
               type="button"
-              class="h-9 rounded-md px-3 text-sm text-muted-foreground hover:bg-muted"
+              voltButton
+              variant="ghost"
               (click)="mark('read')"
             >
               Restore to inbox
@@ -128,7 +138,8 @@ import { Remote } from '../../radar/remote';
           } @else {
             <button
               type="button"
-              class="h-9 rounded-md px-3 text-sm text-muted-foreground hover:bg-muted"
+              voltButton
+              variant="ghost"
               (click)="mark('dismissed')"
               data-testid="dismiss"
             >
@@ -155,6 +166,7 @@ import { Remote } from '../../radar/remote';
         <section class="space-y-2" aria-labelledby="prompt-heading">
           <h2 id="prompt-heading" class="text-lg font-semibold">Prompt</h2>
           <pre
+            tabindex="0"
             class="max-h-[32rem] overflow-auto whitespace-pre-wrap break-words rounded-lg border border-border bg-muted/30 p-4 text-sm"
             data-testid="prompt-text"
             tabindex="0"
@@ -162,7 +174,7 @@ import { Remote } from '../../radar/remote';
           >
         </section>
 
-        <div class="grid gap-6 lg:grid-cols-2">
+        <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
           <section
             class="space-y-2 rounded-lg border border-border bg-card p-4"
             aria-labelledby="context-heading"

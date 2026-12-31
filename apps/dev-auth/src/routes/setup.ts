@@ -1,11 +1,13 @@
 import { Hono } from 'hono';
 import { createMiddleware } from 'hono/factory';
 import type { Env } from '../index';
+import { hasAdministrator } from '../lib/admin';
 
 const setupRoutes = new Hono<{ Bindings: Env }>();
 
 /**
- * Middleware: disable setup endpoints in production.
+ * Middleware: disable setup endpoints in production, and anywhere else once
+ * there is an administrator.
  */
 setupRoutes.use(
   '*',
@@ -15,6 +17,9 @@ setupRoutes.use(
         { error: 'Setup endpoints are disabled in production' },
         403,
       );
+    }
+    if (await hasAdministrator(c.env)) {
+      return c.json({ error: 'This provider is already set up' }, 404);
     }
     await next();
   }),

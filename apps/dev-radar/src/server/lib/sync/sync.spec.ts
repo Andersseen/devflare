@@ -116,6 +116,25 @@ describe('synchronization', () => {
     ]);
   });
 
+  it('follows a force-push back to an older commit', async () => {
+    const t = setup();
+    const state = repoState({
+      repo: ghRepo(100, 'acme/api'),
+      commit: ghCommit('sha-gone'),
+    });
+    oneRepoWorld(t.world, state);
+    await t.run();
+
+    const older = ghCommit('sha-kept');
+    older.commit.committer = { date: '2026-09-01T10:00:00Z' };
+    state.commit = older;
+    await t.run();
+
+    expect(t.rows('SELECT head_sha FROM repositories')).toEqual([
+      { head_sha: 'sha-kept' },
+    ]);
+  });
+
   it('a repository with no workflow runs is "none", never success', async () => {
     const t = setup();
     oneRepoWorld(

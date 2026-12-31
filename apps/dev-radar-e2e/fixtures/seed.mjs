@@ -216,7 +216,7 @@ const statements = [
     repository_id: 1001,
     number: 42,
     title: 'chore(main): release 1.5.0',
-    author_login: 'release-bot',
+    author_login: 'release-please[bot]',
     draft: 0,
     html_url: 'https://github.com/e2e-org/api/pull/42',
     base_ref: 'main',

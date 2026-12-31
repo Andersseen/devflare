@@ -1,6 +1,7 @@
 import { Component } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { ShellComponent } from './components/shell.component';
+import { animateToasts } from '@org/shell';
 
 @Component({
   selector: 'app-root',
@@ -11,4 +12,8 @@ import { ShellComponent } from './components/shell.component';
     </app-shell>
   `,
 })
-export class AppComponent {}
+export class AppComponent {
+  constructor() {
+    animateToasts();
+  }
+}

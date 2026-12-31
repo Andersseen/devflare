@@ -10,8 +10,10 @@ import {
   VoltInput,
   VoltButton,
   VoltError,
-} from '@voltui/components';
+  VoltToastService,
+} from '@voltui/components/quartz';
 import { DevAuthAdminService, type AdminUser } from '@org/core';
+import { Confirm } from '@org/shell';
 
 /**
  * Identities known to dev-auth. Reads the real better-auth user/account
@@ -41,6 +43,7 @@ import { DevAuthAdminService, type AdminUser } from '@org/core';
           <volt-input
             [(value)]="query"
             placeholder="Search by name or email…"
+            ariaLabel="Search users by name or email"
             (keyup.enter)="search()"
             class="flex-1"
           />
@@ -66,7 +69,7 @@ import { DevAuthAdminService, type AdminUser } from '@org/core';
                     [class]="
                       user.banned
                         ? 'bg-destructive/10 text-destructive'
-                        : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+                        : 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
                     "
                     >{{ user.banned ? 'banned' : 'active' }}</span
                   >
@@ -79,6 +82,10 @@ import { DevAuthAdminService, type AdminUser } from '@org/core';
                 </div>
                 <p class="text-sm text-muted-foreground truncate">
                   {{ user.email }}
+                </p>
+                <!-- The id is what the apps' allowlists take. -->
+                <p class="text-xs text-muted-foreground font-mono break-all">
+                  {{ user.id }}
                 </p>
                 <p class="mt-1 text-xs text-muted-foreground">
                   Providers: {{ user.providers.join(', ') || 'none' }} ·
@@ -128,6 +135,8 @@ import { DevAuthAdminService, type AdminUser } from '@org/core';
 })
 export class UsersPanel {
   readonly admin = inject(DevAuthAdminService);
+  readonly #toast = inject(VoltToastService);
+  readonly #confirm = inject(Confirm);
   readonly query = signal('');
   readonly busy = signal(false);
 
@@ -139,11 +148,12 @@ export class UsersPanel {
     void this.admin.loadUsers(this.query().trim() || undefined);
   }
 
-  private async run(action: () => Promise<void>): Promise<void> {
+  private async run(action: () => Promise<void>, done: string): Promise<void> {
     this.busy.set(true);
     this.admin.setError('');
     try {
       await action();
+      this.#toast.success(done);
     } catch (error) {
       this.admin.setError(
         error instanceof Error ? error.message : 'Something went wrong',
@@ -153,31 +163,28 @@ export class UsersPanel {
     }
   }
 
-  ban(user: AdminUser): Promise<void> {
-    if (
-      typeof window !== 'undefined' &&
-      !window.confirm(
-        `Ban "${user.email}"? They will not be able to sign in again until unbanned. Existing sessions keep working — revoke those separately in the Sessions tab.`,
-      )
-    ) {
-      return Promise.resolve();
-    }
-
-    const reason =
-      typeof window !== 'undefined'
-        ? (window.prompt('Reason (optional):') ?? undefined)
-        : undefined;
+  async ban(user: AdminUser): Promise<void> {
+    const reason = await this.#confirm.askWithNote(
+      {
+        title: `Ban ${user.email}?`,
+        body: 'They will not be able to sign in again until unbanned. Existing sessions keep working: revoke those separately in the Sessions tab.',
+        action: 'Ban user',
+        destructive: true,
+      },
+      'Reason (optional)',
+    );
+    if (reason === null) return;
 
     return this.run(async () => {
       await this.admin.banUser(user.id, reason || undefined);
       await this.admin.loadUsers(this.query().trim() || undefined);
-    });
+    }, `${user.email} banned.`);
   }
 
   unban(user: AdminUser): Promise<void> {
     return this.run(async () => {
       await this.admin.unbanUser(user.id);
       await this.admin.loadUsers(this.query().trim() || undefined);
-    });
+    }, `${user.email} unbanned.`);
   }
 }

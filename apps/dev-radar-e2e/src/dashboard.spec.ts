@@ -1,5 +1,6 @@
 import { createHmac } from 'node:crypto';
 import { test, expect } from '@playwright/test';
+import { setChecked } from './support';
 import {
   OWNER_SESSION_TOKEN,
   SESSION_COOKIE,
@@ -88,6 +89,12 @@ test.describe('Overview — connected', () => {
     const attention = page.getByTestId('attention');
     await expect(attention).toContainText('e2e-org/api');
     await expect(attention).toContainText('Failing');
+    await expect(
+      attention.getByRole('link', { name: 'CI #128' }),
+    ).toHaveAttribute(
+      'href',
+      'https://github.com/e2e-org/api/actions/runs/7001',
+    );
     await expect(attention).not.toContainText('e2e-org/web');
     await expect(attention).not.toContainText('e2e-org/docs');
   });
@@ -160,6 +167,60 @@ test.describe('Repositories', () => {
     const docs = list.locator('[data-repo="e2e-org/docs"] [data-ci]').first();
     await expect(docs).toHaveAttribute('data-ci', 'none');
     await expect(docs).toHaveText('No CI');
+  });
+
+  test('the CI state sits in the same place of every card, whatever the description', async ({
+    page,
+  }) => {
+    await page.route('**/api/v1/repositories?**', async (route) => {
+      const response = await route.fetch();
+      const body = await response.json();
+      body.repositories.forEach(
+        (repo: { description: string | null }, i: number) => {
+          repo.description = i % 2 ? 'A long description. '.repeat(20) : null;
+        },
+      );
+      await route.fulfill({ response, json: body });
+    });
+    for (const width of [390, 1280]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto('/repositories');
+      const shown = page.getByTestId('repository-card');
+      await expect(shown).toHaveCount(3);
+      const offsets = await shown.evaluateAll((cards) =>
+        cards.map((card) => {
+          const box = card.getBoundingClientRect();
+          const ci = card.querySelector('[data-ci]')?.getBoundingClientRect();
+          return ci
+            ? [
+                Math.round(ci.top - box.top),
+                Math.round(box.right - ci.right),
+              ].join()
+            : 'none';
+        }),
+      );
+      expect(new Set(offsets).size, offsets.join(' | ')).toBe(1);
+    }
+  });
+
+  test('marks a repository whose data is more than a day old', async ({
+    page,
+  }) => {
+    await page.route('**/api/v1/repositories?**', async (route) => {
+      const response = await route.fetch();
+      const body = await response.json();
+      for (const repo of body.repositories) {
+        if (repo.fullName === 'e2e-org/web') {
+          repo.lastSyncedAt = new Date(Date.now() - 25 * 3600e3).toISOString();
+        }
+      }
+      await route.fulfill({ response, json: body });
+    });
+    await page.goto('/repositories');
+    await expect(
+      page.locator('[data-repo="e2e-org/web"]').getByTestId('stale'),
+    ).toHaveText('More than 24 h old');
+    await expect(page.getByTestId('stale')).toHaveCount(1);
   });
 
   test('searches and filters', async ({ page }) => {
@@ -261,11 +322,30 @@ test.describe('Pull Requests', () => {
     await page.getByLabel('Search pull requests').fill('#41');
     await expect(items).toHaveCount(1);
     await page.getByLabel('Search pull requests').fill('');
-    await page.getByLabel('Release PRs only').check();
+    await setChecked(page.getByLabel('Release PRs only'), true);
     await expect(items).toHaveCount(1);
-    await page.getByLabel('Release PRs only').uncheck();
-    await page.getByLabel('Hide drafts').check();
+    // The words beside the box are part of it.
+    await page.getByText('Release PRs only').click();
+    await expect(page.getByLabel('Release PRs only')).not.toBeChecked();
+    await setChecked(page.getByLabel('Hide drafts'), true);
     await expect(items).toHaveCount(2);
+  });
+
+  test('hides bots and remembers it on the next visit', async ({ page }) => {
+    await page.goto('/pull-requests');
+    const release = page.locator('[data-pr="e2e-org/api#42"]');
+    await expect(release).toContainText('[bot]');
+
+    await setChecked(page.getByLabel('Hide bots'), true);
+    await expect(release).toHaveCount(0);
+
+    await page.reload();
+    await expect(page.getByLabel('Hide bots')).toBeChecked();
+    await expect(page.getByTestId('pr-list')).toBeVisible();
+    await expect(release).toHaveCount(0);
+
+    await setChecked(page.getByLabel('Hide bots'), false);
+    await expect(release).toBeVisible();
   });
 });
 
@@ -308,6 +388,7 @@ test.describe('Settings', () => {
           installations: [],
           repositories: 0,
           lastSyncedAt: null,
+          lastWebhookAt: null,
           setup: {
             webhookUrl: 'http://localhost:4400/api/github/webhook',
             callbackNote: 'n/a',
@@ -411,4 +492,76 @@ test.describe('responsive layout', () => {
     );
     expect(overflow).toBeLessThanOrEqual(1);
   });
+});
+
+test.describe('Filters in the address', () => {
+  test('a shared link opens filtered, and Back undoes one step', async ({
+    page,
+  }) => {
+    await page.goto('/repositories?visibility=private');
+    const repos = page.getByTestId('repository-list').locator('[data-repo]');
+    await expect(repos).toHaveCount(1);
+    await expect(page.getByLabel('Filter by visibility')).toHaveValue(
+      'private',
+    );
+    await page.getByLabel('Filter by visibility').selectOption('all');
+    await expect(page).toHaveURL(/\/repositories$/);
+    await expect(repos).toHaveCount(3);
+    await page.getByLabel('Search repositories').pressSequentially('billing');
+    await expect(repos).toHaveCount(1);
+    await expect(page).toHaveURL(/q=billing/);
+    // One step back leaves the search, not one letter of it.
+    await page.goBack();
+    await expect(repos).toHaveCount(3);
+    await expect(page.getByLabel('Search repositories')).toHaveValue('');
+    await page.goBack();
+    await expect(repos).toHaveCount(1);
+    await page.goForward();
+    await expect(repos).toHaveCount(3);
+  });
+
+  test('pull requests: every filter but the habit of hiding bots', async ({
+    page,
+  }) => {
+    await page.goto('/pull-requests?repo=1001&release=1');
+    const items = page.getByTestId('pr-list').locator('[data-pr]');
+    await expect(items).toHaveCount(1);
+    await expect(page.getByLabel('Release PRs only')).toBeChecked();
+    await setChecked(page.getByLabel('Release PRs only'), false);
+    await expect(items).toHaveCount(2);
+    await setChecked(page.getByLabel('Hide drafts'), true);
+    await expect(page).toHaveURL(/repo=1001&drafts=hidden$/);
+    await page.goBack();
+    await expect(page.getByLabel('Hide drafts')).not.toBeChecked();
+    await setChecked(page.getByLabel('Hide bots'), true);
+    await expect(page).toHaveURL(/repo=1001$/);
+  });
+
+  test('prompts load again when Back changes the status', async ({ page }) => {
+    await page.goto('/prompts');
+    const status = page.getByTestId('filter-status');
+    await status.selectOption('dismissed');
+    await expect(page).toHaveURL(/status=dismissed/);
+    const again = page.waitForRequest(/\/api\/v1\/prompts/);
+    await page.goBack();
+    await again;
+    await expect(status).toHaveValue('active');
+  });
+});
+
+test('the palette finds repositories and pull requests', async ({ page }) => {
+  await page.goto('/');
+  await expect(
+    page.getByRole('button', { name: 'Search repositories' }),
+  ).toBeVisible();
+  await page.keyboard.press('Control+k');
+  const field = page.getByRole('combobox', { name: 'Search repositories' });
+  await expect(
+    page.getByRole('group', { name: 'Pull requests' }).getByRole('option'),
+  ).toHaveCount(3);
+  await field.fill('e2e-org/docs');
+  await field.press('Enter');
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'e2e-org/docs' }),
+  ).toBeVisible();
 });

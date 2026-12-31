@@ -1,0 +1,17 @@
+{
+  "name": "sdk-consumer-vanilla",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "node server.mjs && tsc && vite build"
+  },
+  "dependencies": {
+    "@dev-auth/client": "0.1.0",
+    "@dev-auth/core": "0.1.0",
+    "@dev-auth/elements": "0.1.0"
+  },
+  "devDependencies": {
+    "typescript": "~5.9.3",
+    "vite": "^7.3.2"
+  }
+}

@@ -38,7 +38,15 @@ interface Layout {
 
 async function mockApis(page: Page) {
   let layout: Layout | null = null;
-  let identities: unknown[] = [];
+  let identities: unknown[] = [
+    {
+      slug: 'strata',
+      name: 'Strata',
+      aliases: ['strata-www', 'strata-sc-qualification'],
+      domains: [],
+    },
+    { slug: 'other', name: 'Other', aliases: ['other-app'], domains: [] },
+  ];
   const links: { projectId: string; resourceId: string }[] = [];
 
   const json = (route: Route, body: unknown, status = 200) =>
@@ -135,7 +143,6 @@ async function mockApis(page: Page) {
         identities = (request.postDataJSON() as { identities: unknown[] })
           .identities;
       }
-      if (method === 'DELETE') identities = [];
       return json(route, { identities });
     }
 
@@ -203,7 +210,7 @@ test.describe('Dashboard customization', () => {
     await expect(page.getByTestId(`item-${initial[1]}`)).toBeVisible();
 
     await page.getByTestId('save-layout').click();
-    await expect(page.getByTestId('notice')).toContainText('Dashboard saved');
+    await expect(page.getByText('Dashboard saved').first()).toBeVisible();
     expect(api.layout()?.groups[0].name).toBe('Client work');
 
     const afterSave = await order(page);
@@ -250,11 +257,14 @@ test.describe('Dashboard customization', () => {
 
     const zone = page.getByTestId(/^zone-(?!ungrouped)/);
     const dragged = ((await order(page)) as string[])[0];
-    await page.getByTestId(`item-${dragged}`).dragTo(zone);
+    await page
+      .getByTestId(`item-${dragged}`)
+      .getByTestId('drag-handle')
+      .dragTo(zone);
     await expect(zone.locator(`[data-item-id="${dragged}"]`)).toHaveCount(1);
 
     await page.getByTestId('save-layout').click();
-    await expect(page.getByTestId('notice')).toContainText('Dashboard saved');
+    await expect(page.getByText('Dashboard saved').first()).toBeVisible();
     expect(api.layout()?.groups[0].itemIds).toEqual([dragged]);
   });
 
@@ -267,58 +277,134 @@ test.describe('Dashboard customization', () => {
     await page.getByTestId('new-group-name').fill('Temp');
     await page.getByTestId('add-group').click();
     await page.getByTestId('save-layout').click();
-    await expect(page.getByTestId('notice')).toContainText('saved');
+    await expect(page.getByText('Dashboard saved').first()).toBeVisible();
     expect(api.layout()).not.toBeNull();
 
     await page.getByTestId('edit-dashboard').click();
     await page.getByTestId('reset-layout').click();
-    await page.getByTestId('reset-layout').click(); // confirm
-    await expect(page.getByTestId('notice')).toContainText(
-      'Default layout restored',
-    );
+    await page
+      .getByRole('alertdialog')
+      .getByRole('button', { name: 'Restore default' })
+      .click();
+    await expect(
+      page.getByText('Default layout restored').first(),
+    ).toBeVisible();
     expect(api.layout()).toBeNull();
     await expect(page.getByRole('heading', { name: 'Temp' })).toHaveCount(0);
   });
 
-  test('discovered cards: edit their grouping aliases, hide one, assign one to a saved project', async ({
+  test('discovery groups: edited next to the proposal they shape', async ({
     page,
   }) => {
     const api = await mockApis(page);
-    await page.goto('/');
+    await page.goto('/import');
 
-    // Both strata Workers are grouped by the built-in identity.
-    const strata = page
-      .getByTestId('discovered-grid')
-      .locator('[data-discovered="strata"]');
-    await expect(strata).toHaveCount(1);
-    await expect(strata.first()).toContainText('Strata');
+    // Both strata Workers are proposed together by the saved discovery group.
+    const drafts = page.getByTestId('import-draft');
+    await expect(drafts).toHaveCount(1);
+    await expect(drafts.getByTestId('import-resource')).toHaveCount(2);
 
-    // Assign needs an explicit choice; it uses the verified link API.
-    await strata
-      .first()
-      .getByTestId('assign-select')
-      .selectOption({ label: 'Alpha' });
-    await strata.first().getByTestId('assign-button').click();
-    await expect(page.getByTestId('notice')).toContainText(
-      'Linked 2 resources to Alpha',
-    );
-    expect(api.links.map((l) => l.resourceId).sort()).toEqual([
-      'strata-sc-qualification',
-      'strata-www',
-    ]);
-
-    // Edit the discovery group: drop one alias, so one Worker falls out.
-    await page.getByTestId('edit-dashboard').click();
+    // Drop one alias, so one Worker falls out of the group.
     await page.getByTestId('identities-panel').locator('summary').click();
-    const row = page.locator('[data-identity="strata"]');
-    await row.getByTestId('identity-aliases').fill('strata-www');
-    await row.getByTestId('identity-aliases').blur();
-    await page.getByTestId('save-layout').click();
-    await expect(page.getByTestId('notice')).toContainText('Dashboard saved');
+    const aliases = page
+      .locator('[data-identity="strata"]')
+      .getByTestId('identity-aliases');
+    await expect(page.getByTestId('save-groups')).toHaveCount(0);
+    await aliases.fill('strata-www');
+    await aliases.blur();
+    await page.getByTestId('save-groups').click();
+    await expect(page.getByTestId('save-groups')).toHaveCount(0);
     expect(
       (api.identities() as { slug: string; aliases: string[] }[]).find(
         (i) => i.slug === 'strata',
       )?.aliases,
     ).toEqual(['strata-www']);
+    // The whole list is sent: the group nobody touched is still there.
+    expect(api.identities()).toHaveLength(2);
+
+    // Joining a project that exists uses the verified link API.
+    for (const name of ['strata-www', 'strata-sc-qualification']) {
+      await page.getByLabel(`Project for ${name}`).selectOption({
+        label: name === 'strata-www' ? 'Alpha (yours)' : 'Alpha',
+      });
+    }
+    await page.getByTestId('import-review').click();
+    await page.getByTestId('import-run').click();
+    await expect(page.getByTestId('import-result')).toContainText(
+      'Updated Alpha: 2 resources linked.',
+    );
+    expect(api.links.map((l) => l.resourceId).sort()).toEqual([
+      'strata-sc-qualification',
+      'strata-www',
+    ]);
   });
+});
+
+/** Every animation started with the Web Animations API, by its length in ms. */
+async function recordMotion(page: Page) {
+  await page.addInitScript(() => {
+    const started: number[] = [];
+    Object.assign(window, { started });
+    const animate = Element.prototype.animate;
+    Element.prototype.animate = function (frames, options) {
+      const animation = animate.call(this, frames, options);
+      const { endTime } = animation.effect?.getComputedTiming() ?? {};
+      started.push(Number(endTime));
+      return animation;
+    };
+  });
+  /** What started since the last call. */
+  return () =>
+    page.evaluate(() =>
+      (window as unknown as { started: number[] }).started.splice(0),
+    );
+}
+
+test.describe('Motion', () => {
+  for (const reducedMotion of ['no-preference', 'reduce'] as const) {
+    test(`moving a card, a dialog and a toast (${reducedMotion})`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ reducedMotion });
+      const started = await recordMotion(page);
+      await mockApis(page);
+      await page.goto('/');
+      await expect(page.getByTestId('project-card')).toHaveCount(3);
+      // Data arriving does not animate the page.
+      expect(await started()).toEqual([]);
+
+      const check = async (what: string) => {
+        if (reducedMotion === 'reduce') {
+          expect(await started(), what).toEqual([]);
+          return;
+        }
+        const lengths: number[] = [];
+        await expect
+          .poll(async () => lengths.push(...(await started())), what)
+          .toBeGreaterThan(0);
+        expect(Math.max(...lengths), what).toBeLessThan(250);
+      };
+
+      await page.getByTestId('edit-dashboard').click();
+      const before = await order(page);
+      await page.getByTestId('move-down').first().click();
+      await expect.poll(() => order(page)).not.toEqual(before);
+      await check('moving a card');
+
+      await page.getByTestId('save-layout').click();
+      await expect(page.getByText('Dashboard saved').first()).toBeVisible();
+      await check('a toast');
+
+      await page.keyboard.press('Control+k');
+      await expect(page.getByTestId('palette')).toBeVisible();
+      await check('a dialog');
+      await page.keyboard.press('Escape');
+
+      await page.getByRole('button', { name: 'Apps and theme' }).click();
+      await expect(
+        page.getByRole('navigation', { name: 'Apps' }),
+      ).toBeVisible();
+      await check('a menu');
+    });
+  }
 });

@@ -144,7 +144,7 @@ export type ShortLinkMatch =
  * - `invalid`: under an explicit prefix but not a valid slug — answer 404
  *   rather than falling through to the app.
  *
- * With no prefix (a dedicated host such as go.andersseen.dev), only a single
+ * With no prefix (a dedicated host such as go.example.com), only a single
  * path segment that is a valid, non-reserved slug is claimed; everything else
  * falls through, so `/api/*` and assets keep working on that host.
  */

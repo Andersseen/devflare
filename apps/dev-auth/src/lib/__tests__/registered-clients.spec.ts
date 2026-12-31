@@ -2,27 +2,30 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parse } from 'smol-toml';
 import { describe, it, expect } from 'vitest';
+// The deployment scripts are not a project of the workspace.
+// eslint-disable-next-line @nx/enforce-module-boundaries
+import { workerConfig } from '../../../../../scripts/deploy-config.mjs';
 import { parseOAuthClients } from '../../oauth-clients';
 
 /**
- * The client registries actually configured in wrangler.toml — not fixtures.
- * A typo in a redirect URI there silently drops that client at boot, so each
- * environment's list is parsed here exactly as the provider parses it.
+ * The client registries an instance really gets: the local one in wrangler.toml,
+ * and the one `pnpm deploy:configure` derives from the example configuration.
+ * A typo in a redirect URI silently drops that client at boot, so each list is
+ * parsed here exactly as the provider parses it.
  */
 
-interface WranglerConfig {
-  vars: { OAUTH_CLIENTS: string };
-  env: Record<string, { vars: { OAUTH_CLIENTS: string } }>;
-}
-
-const config = parse(
-  readFileSync(join(__dirname, '../../../wrangler.toml'), 'utf8'),
-) as unknown as WranglerConfig;
+const ROOT = join(__dirname, '../../../../..');
+const local = parse(
+  readFileSync(join(ROOT, 'apps/dev-auth/wrangler.toml'), 'utf8'),
+) as unknown as { vars: { OAUTH_CLIENTS: string } };
+const example = JSON.parse(
+  readFileSync(join(ROOT, 'deploy/config.example.json'), 'utf8'),
+);
 
 const registries = {
-  local: config.vars.OAUTH_CLIENTS,
-  production: config.env['production'].vars.OAUTH_CLIENTS,
-  staging: config.env['staging'].vars.OAUTH_CLIENTS,
+  local: local.vars.OAUTH_CLIENTS,
+  production: workerConfig(example, 'dev-auth', local).vars
+    .OAUTH_CLIENTS as string,
 };
 
 /** A secret for every configured id, so only the configuration is on trial. */
@@ -58,7 +61,7 @@ describe('configured OAuth clients', () => {
     [
       'production',
       'devtools',
-      'https://devtools.andersseen.dev/api/auth/callback',
+      'https://devtools.example.com/api/auth/callback',
     ],
   ] as const)(
     '%s: DevTools is its own confidential client with one exact redirect URI',
@@ -87,7 +90,7 @@ describe('configured OAuth clients', () => {
     [
       'production',
       'dev-radar',
-      'https://devradar.andersseen.dev/api/auth/callback',
+      'https://devradar.example.com/api/auth/callback',
     ],
   ] as const)(
     '%s: DevRadar is its own confidential client with one exact redirect URI',

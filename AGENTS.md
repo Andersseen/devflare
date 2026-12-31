@@ -45,8 +45,9 @@ dev-auth-elements:build:flow` respectively (pure npm — `@flowview/compiler`;
    `requireAuth` (`apps/devflare/src/server/lib/session.ts`), SQL via `db.sql`
    tagged templates (never string concatenation).
 6. **Do not commit secrets**. Local secrets: `.env` (root) and
-   `apps/*/.dev.vars` — now gitignored, but `apps/dev-auth/.dev.vars` was
-   committed before that and is still tracked; untrack it rather than adding to it.
+   `apps/*/.dev.vars` — all gitignored and untracked. An early commit of this
+   public repository did contain `apps/dev-auth/.dev.vars`, so never reuse a
+   value from it.
 7. **Before declaring done**: `pnpm format:check && pnpm lint && pnpm typecheck && pnpm test`
    (or `pnpm check` to also build). Fix what you broke, not unrelated failures.
 8. **Update [docs/ai/STATE.md](docs/ai/STATE.md)** when you finish meaningful work
@@ -74,7 +75,7 @@ dev-auth-elements:build:flow` respectively (pure npm — `@flowview/compiler`;
 - Package manager: **pnpm** (never npm/yarn). Node ≥ 22.
 - Run everything: `pnpm dev:all` → DevFlare :4200, DevTools :4300, DevRadar :4400,
   auth :8787.
-- Test user: `test@devflare.com` / `TestPass123` (create with `pnpm seed:user`).
+- Test user: `test@devflare.com` / `TestPass123` (`pnpm local:setup` creates it).
 - TS path aliases: `@org/core`, `@org/ui`, `@dev-auth/angular`, `@org/deploy`,
   `@dev-auth/client`, `@dev-auth/core`, `@dev-auth/elements` (see
   `tsconfig.base.json`).
@@ -89,6 +90,9 @@ dev-auth-elements:build:flow` respectively (pure npm — `@flowview/compiler`;
   `apps/dev-radar/README.md`.
 - Main app API: `apps/devflare/src/server/routes/api/**` (Nitro/h3 file-based).
 - Auth service: `apps/dev-auth/src/index.ts` (Hono on Cloudflare Workers).
+- Public documentation: Markdown in `apps/docs/src/content/docs` (`pnpm dev:docs`
+  → :4500, `pnpm build:docs`). Update a page when what it describes changes; its
+  tests check commands, paths and settings.
 - Generic agent skills (Claude + Codex) are installed by Agentyx from
   `.agentyx.json` — don't hand-edit them; see
   [WORKFLOWS › Agent tooling](docs/ai/WORKFLOWS.md#agent-tooling-agentyx).

@@ -6,8 +6,11 @@ import {
   inject,
 } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
+import { VoltNativeButton } from '@voltui/components/quartz';
 import { LucideAngularModule } from 'lucide-angular';
 import { RadarAccess } from '../radar/radar-access.service';
+import { AppSwitcher, CommandPalette } from '@org/shell';
+import { injectCommands } from '../radar/commands';
 
 const AUTH_ERRORS: Record<string, string> = {
   invalid_state:
@@ -52,7 +55,14 @@ export const NAV: readonly NavItem[] = [
 @Component({
   selector: 'app-shell',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, RouterLinkActive, LucideAngularModule],
+  imports: [
+    RouterLink,
+    RouterLinkActive,
+    LucideAngularModule,
+    VoltNativeButton,
+    AppSwitcher,
+    CommandPalette,
+  ],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   template: `
     <div class="flex min-h-screen flex-col bg-background">
@@ -78,15 +88,19 @@ export const NAV: readonly NavItem[] = [
             Your development command center.
           </span>
 
-          <div class="ml-auto">
+          <div class="ml-auto flex items-center gap-1">
+            @if (access.state() === 'allowed') {
+              <org-command-palette
+                [commands]="palette.commands()"
+                [loading]="palette.loading()"
+                label="Search repositories"
+                placeholder="Repositories and pull requests…"
+                (opened)="palette.load()"
+              />
+            }
+            <org-app-switcher current="devradar" />
             @if (access.state() === 'allowed' || access.state() === 'denied') {
-              <dev-auth-user-button
-                [style.--dev-auth-surface]="'var(--popover, var(--background))'"
-                [style.--dev-auth-foreground]="'var(--foreground)'"
-                [style.--dev-auth-muted]="'var(--muted-foreground)'"
-                [style.--dev-auth-border]="'var(--border)'"
-                [style.--dev-auth-focus]="'var(--ring)'"
-              ></dev-auth-user-button>
+              <dev-auth-user-button></dev-auth-user-button>
             }
           </div>
         </div>
@@ -103,10 +117,10 @@ export const NAV: readonly NavItem[] = [
             @for (item of nav; track item.path) {
               <a
                 [routerLink]="item.path"
-                routerLinkActive="bg-primary/10 text-primary"
+                routerLinkActive="bg-primary/10"
                 [routerLinkActiveOptions]="{ exact: item.exact }"
                 ariaCurrentWhenActive="page"
-                class="inline-flex shrink-0 items-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                class="inline-flex shrink-0 items-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground aria-[current=page]:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <lucide-icon
                   [name]="item.icon"
@@ -163,7 +177,9 @@ export const NAV: readonly NavItem[] = [
                 </p>
                 <button
                   type="button"
-                  class="rounded-md border border-border px-3 py-1.5 text-sm hover:bg-accent"
+                  voltButton
+                  variant="outline"
+                  size="sm"
                   (click)="access.refresh()"
                 >
                   Try again
@@ -193,6 +209,8 @@ export class ShellComponent {
   protected readonly returnTo = computed(
     () => this.#router.url.split(/[?#]/)[0] || '/',
   );
+
+  protected readonly palette = injectCommands();
 
   protected readonly authError = computed(() => {
     const code = new URLSearchParams(this.#router.url.split('?')[1] ?? '').get(

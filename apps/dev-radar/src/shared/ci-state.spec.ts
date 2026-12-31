@@ -1,4 +1,9 @@
-import { ciNeedsAttention, computeCiState, type RunSummary } from './ci-state';
+import {
+  ciNeedsAttention,
+  computeCiState,
+  runsToLookAt,
+  type RunSummary,
+} from './ci-state';
 
 let seq = 0;
 function run(over: Partial<RunSummary> = {}): RunSummary {
@@ -110,6 +115,29 @@ describe('computeCiState', () => {
       run({ conclusion: 'success', createdAt: '2026-10-01T10:30:00Z' }),
     ]);
     expect(result.state).toBe('success');
+  });
+});
+
+describe('runsToLookAt', () => {
+  it('names the failed workflows, not the ones that passed or a retried failure', () => {
+    const retried = run({ workflowId: 2, conclusion: 'failure' });
+    const failed = run({ workflowId: 1, conclusion: 'failure' });
+    const passed = run({ workflowId: 2, conclusion: 'success' });
+    const running = run({
+      workflowId: 3,
+      status: 'in_progress',
+      conclusion: null,
+    });
+    expect(runsToLookAt([retried, failed, passed, running])).toEqual([failed]);
+  });
+
+  it('names what is still running when nothing failed', () => {
+    const running = run({
+      workflowId: 3,
+      status: 'in_progress',
+      conclusion: null,
+    });
+    expect(runsToLookAt([run(), running])).toEqual([running]);
   });
 });
 

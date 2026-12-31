@@ -44,8 +44,8 @@ design tokens in src/styles/theme.css)    domain:shared
   and `domain:shared` (so not `@org/core`, not the DevAuth app), and
   `domain:devflare` has no `domain:devtools` in its allow-list.
   `domain:dev-radar` follows the same shape: itself, `domain:dev-auth-sdk` and
-  `domain:shared` only. DevFlare reaches DevRadar through one configurable
-  external link (`VITE_DEVRADAR_URL`), never an import or a shared database.
+  `domain:shared` only. The apps reach each other through configurable external
+  links (the app switcher in `@org/shell`), never an import or a shared database.
 - Reusable code shared by both goes into a `domain:shared` library. Today that
   is only the design tokens (`libs/shared/ui/src/styles/theme.css`); each app
   keeps its own shell/navigation so the two can evolve independently.
@@ -177,9 +177,11 @@ makes the arrangement work for a consumer on a different domain.
 | `apps/cloudflare-connect`       | —                    | **Boundary placeholder** for a future Cloudflare OAuth broker (Hono/Workers); health endpoint only, see its README                                                            |
 | `apps/devflare-e2e`             | —                    | Playwright E2E tests for DevFlare                                                                                                                                             |
 | `apps/devtools`                 | —                    | DevTools — browser utilities (Angular 21 + Analog, `static: true`, every route prerendered)                                                                                   |
+| `apps/docs-e2e`                 | —                    | Playwright E2E for the built documentation site                                                                                                                               |
 | `apps/devtools-e2e`             | —                    | Playwright E2E tests for DevTools (needs no other service)                                                                                                                    |
 | `apps/dev-radar`                | —                    | DevRadar — GitHub monitoring (Angular 21 + Analog, Worker + Static Assets, own D1)                                                                                            |
 | `apps/dev-radar-e2e`            | —                    | Playwright E2E for DevRadar (migrates + seeds its own local D1; needs no other service)                                                                                       |
+| `apps/docs`                     | —                    | Public documentation: eight Markdown pages rendered by Doqs, static, with search, Markdown copies and `llms.txt`. Not deployed ([README](../../apps/docs/README.md))          |
 | `libs/shared/core`              | `@org/core`          | DevFlare platform services: projects, Cloudflare account, DevAuth admin. No tool code                                                                                         |
 | `libs/shared/ui`                | `@org/ui`            | Small shared components (badge, button, card, input) + shared design tokens (`src/styles/theme.css`)                                                                          |
 | `libs/shared/dev-auth-angular`  | `@dev-auth/angular`  | DevAuth consumer SDK — Angular session adapter for a consumer app's OWN cookie session, guard, types (does not speak OAuth itself)                                            |
@@ -213,10 +215,11 @@ dogfoods instead. See
   views: saved projects (explicit links) plus "discovered" groups of unowned
   Workers/Pages from name heuristics — suggestions only, never ownership.
   Cloud lists/detail pages show the owner via `cloud/resource-owner.ts`.
-- **Layout**: `src/app/components/layout.component.ts` + `sidebar.component.ts`,
-  driven by `shell-navigation.ts` (sections: Projects, Cloud; Settings pinned
-  in the sidebar footer; one external DevTools link from `VITE_DEVTOOLS_URL`,
-  defaulting to `:4300` in dev).
+- **Layout**: `src/app/components/layout.component.ts` + `navbar.component.ts`,
+  driven by `shell-navigation.ts` (sections: Projects, Cloud; Settings in the
+  user menu; no sidebar). Cloud's own tabs are in `pages/(app)/cloud.page.ts`.
+  Its lists share `cloud/cloud-filters.ts` (search, "without a project",
+  order), whose state is the address. What the palette finds: `components/commands.ts`.
 - **Legacy `/tools/*`**: `src/server/routes/tools/` redirects to DevTools using
   the runtime `DEVTOOLS_URL` var (`src/server/lib/legacy-tools.ts`). Only the
   production Worker runs it — the Analog dev server forwards just `/api/*` to
@@ -235,7 +238,7 @@ dogfoods instead. See
     decisions live in h3-free `lib/project-service.ts` (+ `project-store.ts`
     SQL, `resource-verification.ts`), tested over the real migrations on
     `node:sqlite` via `db/sqlite-test-db.ts`.
-  - `api/health.ts`, `api/v1/hello.ts`.
+  - `api/health.ts`.
 - **Server auth**: `src/server/lib/session.ts` → `getAppSession(event)` (looks up
   the hashed `df_session` cookie in D1) and `requireAuth(session)` (throws 401).
   `src/server/lib/oidc.ts` holds the OAuth client half — deliberately free of any
@@ -295,6 +298,24 @@ dogfoods instead. See
   `/tools/shortener` → `/data-converter`, `/screen-recorder`, `/url-shortener`
   (which now forwards to `/short-links`).
 
+## Shared shell
+
+`libs/shared/shell` (`@org/shell`, `domain:shared`) holds what every app's
+shell needs:
+
+- `<org-app-switcher>`: the other apps, from `VITE_DEVFLARE_URL`,
+  `VITE_DEVRADAR_URL` and `VITE_DEVTOOLS_URL` at build time (local ports in
+  dev; an app without a URL is not listed), and the theme.
+- `Theme`: system, light or dark, as `<html data-theme>`. Each app's
+  `public/theme.js` sets it before the first paint (a file, because the CSP
+  allows no inline script). The colours are in `libs/shared/ui`'s `theme.css`.
+- `<org-command-palette>` (Ctrl/⌘ K): each app gives it a list of `Command`s. A
+  command that changes production must carry a `confirm` question.
+- `Confirm`: the one way to ask before something destructive or in production.
+  The outcome is told with `VoltToastService`.
+- `queryParam` (a filter kept in the address) and `stored` (a preference kept in
+  this browser).
+
 ## Dashboard customization (spec 022)
 
 `libs/shared/dashboard-layout` (`@org/dashboard-layout`, `domain:shared`) is the
@@ -309,6 +330,11 @@ persistence: DevFlare `dashboard_group`/`dashboard_item`/`discovery_identity`
 `followed_repository` (`server/lib/store/dashboard.ts`). The layout is always a
 presentation concern; Cloudflare ownership and GitHub synchronization are not
 touched by it.
+
+DevFlare's discovery groups (which unowned resources to suggest together) are
+rows in `discovery_identity`, never a list in the code. `/import` turns them and
+what it infers by name and domain into projects, after a confirmation
+([spec 024](../specs/024-import-and-group.md)).
 
 ## apps/dev-radar (GitHub monitoring)
 
@@ -381,11 +407,13 @@ Spec: [021](../specs/021-dev-radar-foundation.md). Operator docs:
   dashboard, dynamic registration off. An invalid entry is dropped with a logged
   error instead of breaking sign-in for everything else.
 - **Routes**: `src/routes/auth.ts` (better-auth mount), `setup.ts` (Cloudflare
-  setup wizard — disabled when `ENVIRONMENT=production`), `admin.ts` (needs
-  `ADMIN_SECRET` bearer), `analytics.ts`.
-- **Pages (flowview pipeline — important)**: HTML for login/signup/forgot/setup/
-  verify/not-found lives in `src/pages/*.flow` templates (custom syntax using
-  `@andersseen/web-components` `<and-*>` elements + inline `<script>`).
+  setup wizard — disabled when `ENVIRONMENT=production` or once an
+  administrator exists), `admin.ts` (needs `ADMIN_SECRET` bearer).
+- **Rate limits**: three Workers Rate Limiting bindings, per IP and path
+  (`src/middleware/rate-limit.ts`). A missing or failing one allows the request.
+- **Pages (flowview pipeline — important)**: HTML for login/signup/setup/
+  verify/not-found lives in `src/pages/*.flow` templates (plain HTML plus
+  Flowview syntax and an inline `<script>`; everything is served by this Worker).
   `scripts/compile-flow.mjs` compiles each `.flow` → `.flow.js` (an ES module
   importing `@flowview/runtime`); it runs automatically via the `[build] command`
   in `wrangler.toml`, or manually via `build:flow` / `watch:flow` scripts.
@@ -393,26 +421,25 @@ Spec: [021](../specs/021-dev-radar-foundation.md). Operator docs:
   `renderLayout({ title, body: renderBody({}) })`. **Never hand-edit `.flow.js`.**
   Compilation goes through `@flowview/compiler` (the WASM compiler on npm), so
   it works from a plain `pnpm install` — no Rust toolchain anywhere.
-- **Config**: `wrangler.toml` — D1 + KV bindings, `[env.staging]` and
-  `[env.production]` blocks (production/staging D1/KV IDs are placeholders until
-  filled in).
+- **Config**: `wrangler.toml` holds local development and what every deployment
+  shares. Domains, ids and people come from `deploy/config.json` (ignored);
+  `scripts/deploy-config.mjs` merges both into `apps/*/wrangler.deploy.json`.
 
 ## Cross-cutting
 
-- **Env vars**: root `.env` (from `.env.sample`) for the app;
-  `apps/dev-auth/.dev.vars` for Worker secrets in local dev; `wrangler secret put`
-  in prod. Key vars: `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `DEV_AUTH_URL`,
-  `DEV_AUTH_CORS_ORIGINS`, `COOKIE_DOMAIN`, `ENVIRONMENT`.
+- **Env vars**: `wrangler.toml` `[vars]` and `apps/*/.dev.vars` locally (written
+  by `pnpm local:setup`); `deploy/config.json` and Worker secrets when deployed. Key vars: `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `DEV_AUTH_URL`,
+  `DEV_AUTH_CORS_ORIGINS`, `ENVIRONMENT`.
 - **CI/CD**: `.github/workflows/ci.yml` (checks), `staging.yml`, `deploy.yml`
   (push to `main` deploys). Husky pre-commit runs lint-staged
   (Prettier + ESLint on staged files).
 - **Testing**: Vitest (jsdom) with colocated `*.spec.ts`; Playwright in
   `apps/devflare-e2e`, `apps/devtools-e2e`, `apps/dev-radar-e2e` and
   `apps/dev-auth/e2e`.
-- **Deploy targets**: dev-auth → Cloudflare Worker (`auth-devflare.andersseen.dev`);
-  devflare → Cloudflare Worker + Static Assets (`devflare.andersseen.dev`);
-  devtools → Cloudflare Worker + Static Assets, **not deployed yet** (no
-  domain, no CI deploy job; manual steps in DEPLOY.md › DevTools);
-  dev-radar → Cloudflare Worker + Static Assets + Cron Trigger, **not deployed
-  yet** (manual steps in DEPLOY.md › DevRadar).
+- **Deploy targets**: dev-auth → Cloudflare Worker (`auth.example.com`);
+  devflare → Cloudflare Worker + Static Assets (`devflare.example.com`);
+  devtools → Cloudflare Worker + Static Assets (`devtools.example.com`, short
+  links on `go.example.com`); dev-radar → Cloudflare Worker + Static Assets +
+  Cron Triggers (`devradar.example.com`). `deploy.yml` ships the ones in the
+  `DEPLOY_CONFIG` secret on every push to `main`, and nothing without it.
   Full guide: [/DEPLOY.md](../../DEPLOY.md).

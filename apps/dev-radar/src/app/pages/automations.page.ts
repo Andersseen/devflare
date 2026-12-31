@@ -1,22 +1,28 @@
+import type { RouteMeta } from '@analogjs/router';
 import {
   ChangeDetectionStrategy,
   Component,
   computed,
   inject,
-  input,
-  signal,
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
+import { VoltNativeButton, VoltInput } from '@voltui/components/quartz';
 import { LucideAngularModule } from 'lucide-angular';
 import { RUN_REASON_LABEL } from '../../shared/automation';
 import type { AutomationsDto } from '../../shared/dto';
 import { AutomationPanelComponent } from '../components/automation-panel.component';
 import { AutomationStateComponent } from '../components/automation-state.component';
 import { PageStateComponent } from '../components/page-state.component';
+import { WebhookStatusComponent } from '../components/webhook-status.component';
 import { shortSha, timeAgo } from '../radar/format';
 import { RadarApi } from '../radar/radar-api.service';
 import { Remote } from '../radar/remote';
+import { queryParam } from '@org/shell';
+
+export const routeMeta: RouteMeta = {
+  title: 'Automations · DevRadar',
+};
 
 @Component({
   selector: 'app-automations-page',
@@ -25,9 +31,12 @@ import { Remote } from '../radar/remote';
     NgTemplateOutlet,
     RouterLink,
     LucideAngularModule,
+    VoltNativeButton,
+    VoltInput,
     AutomationPanelComponent,
     AutomationStateComponent,
     PageStateComponent,
+    WebhookStatusComponent,
   ],
   template: `
     <div class="space-y-6">
@@ -37,7 +46,7 @@ import { Remote } from '../radar/remote';
           One recipe per repository you follow: when the default branch changes
           and CI passes for that exact commit, DevRadar prepares a contextual
           development prompt in your
-          <a routerLink="/prompts" class="text-primary hover:underline"
+          <a routerLink="/prompts" class="text-primary underline"
             >Prompt Inbox</a
           >. Opt-in, and no AI model is involved.
         </p>
@@ -62,11 +71,17 @@ import { Remote } from '../radar/remote';
           </p>
         }
 
+        <app-webhook-status
+          [configured]="data.webhook.configured"
+          [lastEventAt]="data.webhook.lastEventAt"
+          [problemsOnly]="true"
+        />
+
         @if (selected(); as repositoryId) {
           <app-automation-panel
             [repositoryId]="repositoryId"
             (changed)="rules.load()"
-            (closed)="selected.set(null)"
+            (closed)="repo.set('')"
           />
         }
 
@@ -119,13 +134,11 @@ import { Remote } from '../radar/remote';
             class="flex max-w-md flex-col gap-1 text-xs font-medium text-muted-foreground"
           >
             Search your followed repositories
-            <input
+            <volt-input
               type="search"
-              class="h-9 rounded-md border border-border bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               placeholder="Repository name"
-              [value]="query()"
-              (input)="query.set($any($event.target).value)"
-              data-testid="automation-search"
+              [value]="query.value()"
+              (valueChange)="query.set($event)"
             />
           </label>
           @if (data.eligible.length === 0) {
@@ -140,7 +153,7 @@ import { Remote } from '../radar/remote';
             </app-page-state>
           } @else if (eligible().length === 0) {
             <p class="text-sm text-muted-foreground">
-              No followed repository matches “{{ query() }}”.
+              No followed repository matches “{{ query.value() }}”.
             </p>
           } @else {
             <ul
@@ -157,8 +170,10 @@ import { Remote } from '../radar/remote';
                   }}</span>
                   <button
                     type="button"
-                    class="inline-flex h-8 items-center gap-1 rounded-md border border-border px-3 text-sm hover:bg-muted"
-                    (click)="selected.set(repo.id)"
+                    voltButton
+                    variant="outline"
+                    size="sm"
+                    (click)="open(repo.id)"
                     data-testid="configure-button"
                   >
                     Set up
@@ -201,14 +216,16 @@ import { Remote } from '../radar/remote';
           @if (rule.latestRun?.promptId; as promptId) {
             <a
               [routerLink]="['/prompts', promptId]"
-              class="text-sm text-primary hover:underline"
+              class="text-sm text-primary underline"
               >Open prompt</a
             >
           }
           <button
             type="button"
-            class="inline-flex h-8 items-center gap-1 rounded-md border border-border px-3 text-sm hover:bg-muted"
-            (click)="selected.set(rule.repositoryId)"
+            voltButton
+            variant="outline"
+            size="sm"
+            (click)="open(rule.repositoryId)"
             data-testid="configure-button"
           >
             Configure
@@ -221,18 +238,21 @@ import { Remote } from '../radar/remote';
 export default class AutomationsPage {
   readonly #api = inject(RadarApi);
 
-  /** `?repo=<id>` opens that repository's panel (linked from its detail page). */
-  readonly repo = input<string>();
+  /** `?repo=<id>` opens that repository's panel; its own page links here. */
+  protected readonly repo = queryParam('repo');
 
   protected readonly rules = new Remote<AutomationsDto>(() =>
     this.#api.automations(),
   );
-  protected readonly selected = signal<number | null>(null);
-  protected readonly query = signal('');
+  protected readonly selected = computed(() => {
+    const id = Number(this.repo.value());
+    return Number.isSafeInteger(id) && id > 0 ? id : null;
+  });
+  protected readonly query = queryParam('q', '', { typed: true });
 
   /** The search narrows all three lists: it is "find a followed repository". */
   readonly #matches = (name: string) => {
-    const q = this.query().trim().toLowerCase();
+    const q = this.query.value().trim().toLowerCase();
     return !q || name.toLowerCase().includes(q);
   };
   protected readonly active = computed(() =>
@@ -257,9 +277,10 @@ export default class AutomationsPage {
     r ? RUN_REASON_LABEL[r] : '';
 
   constructor() {
-    void this.rules.load().then(() => {
-      const wanted = Number(this.repo());
-      if (Number.isSafeInteger(wanted) && wanted > 0) this.selected.set(wanted);
-    });
+    void this.rules.load();
+  }
+
+  protected open(repositoryId: number): void {
+    this.repo.set(String(repositoryId));
   }
 }

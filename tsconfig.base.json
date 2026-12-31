@@ -21,6 +21,8 @@
       "@org/dashboard-layout/logic": [
         "libs/shared/dashboard-layout/src/logic.ts"
       ],
+      "@org/shell": ["libs/shared/shell/src/index.ts"],
+      "@org/e2e": ["libs/shared/e2e/src/index.ts"],
       "@org/deploy": ["libs/deploy/src/index.ts"],
       "@dev-auth/angular": ["libs/shared/dev-auth-angular/src/index.ts"],
       "@dev-auth/client": ["libs/shared/dev-auth-client/src/index.ts"],

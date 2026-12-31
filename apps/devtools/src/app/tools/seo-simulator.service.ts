@@ -1,5 +1,14 @@
 import { Injectable } from '@angular/core';
 
+/** The copied code goes into a page as is, so its text must not be markup. */
+function escapeHtml(text: string): string {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
 @Injectable({
   providedIn: 'root',
 })
@@ -19,6 +28,9 @@ export class SeoSimulator {
     imageSrc: string | null,
   ): string {
     const image = imageSrc ? 'YOUR_IMAGE_URL' : '';
+    title = escapeHtml(title);
+    description = escapeHtml(description);
+    url = escapeHtml(url);
     return `
 <title>${title}</title>
 <meta name="description" content="${description}">
@@ -32,11 +44,11 @@ export class SeoSimulator {
 <meta property="og:image" content="${image}">
 
 <!-- Twitter -->
-<meta property="twitter:card" content="summary_large_image">
-<meta property="twitter:url" content="${url}">
-<meta property="twitter:title" content="${title}">
-<meta property="twitter:description" content="${description}">
-<meta property="twitter:image" content="${image}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:url" content="${url}">
+<meta name="twitter:title" content="${title}">
+<meta name="twitter:description" content="${description}">
+<meta name="twitter:image" content="${image}">
     `.trim();
   }
 }
