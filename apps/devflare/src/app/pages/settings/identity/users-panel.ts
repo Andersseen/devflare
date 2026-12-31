@@ -10,8 +10,10 @@ import {
   VoltInput,
   VoltButton,
   VoltError,
+  VoltToastService,
 } from '@voltui/components/quartz';
 import { DevAuthAdminService, type AdminUser } from '@org/core';
+import { Confirm } from '@org/shell';
 
 /**
  * Identities known to dev-auth. Reads the real better-auth user/account
@@ -133,6 +135,8 @@ import { DevAuthAdminService, type AdminUser } from '@org/core';
 })
 export class UsersPanel {
   readonly admin = inject(DevAuthAdminService);
+  readonly #toast = inject(VoltToastService);
+  readonly #confirm = inject(Confirm);
   readonly query = signal('');
   readonly busy = signal(false);
 
@@ -144,11 +148,12 @@ export class UsersPanel {
     void this.admin.loadUsers(this.query().trim() || undefined);
   }
 
-  private async run(action: () => Promise<void>): Promise<void> {
+  private async run(action: () => Promise<void>, done: string): Promise<void> {
     this.busy.set(true);
     this.admin.setError('');
     try {
       await action();
+      this.#toast.success(done);
     } catch (error) {
       this.admin.setError(
         error instanceof Error ? error.message : 'Something went wrong',
@@ -158,31 +163,28 @@ export class UsersPanel {
     }
   }
 
-  ban(user: AdminUser): Promise<void> {
-    if (
-      typeof window !== 'undefined' &&
-      !window.confirm(
-        `Ban "${user.email}"? They will not be able to sign in again until unbanned. Existing sessions keep working — revoke those separately in the Sessions tab.`,
-      )
-    ) {
-      return Promise.resolve();
-    }
-
-    const reason =
-      typeof window !== 'undefined'
-        ? (window.prompt('Reason (optional):') ?? undefined)
-        : undefined;
+  async ban(user: AdminUser): Promise<void> {
+    const reason = await this.#confirm.askWithNote(
+      {
+        title: `Ban ${user.email}?`,
+        body: 'They will not be able to sign in again until unbanned. Existing sessions keep working: revoke those separately in the Sessions tab.',
+        action: 'Ban user',
+        destructive: true,
+      },
+      'Reason (optional)',
+    );
+    if (reason === null) return;
 
     return this.run(async () => {
       await this.admin.banUser(user.id, reason || undefined);
       await this.admin.loadUsers(this.query().trim() || undefined);
-    });
+    }, `${user.email} banned.`);
   }
 
   unban(user: AdminUser): Promise<void> {
     return this.run(async () => {
       await this.admin.unbanUser(user.id);
       await this.admin.loadUsers(this.query().trim() || undefined);
-    });
+    }, `${user.email} unbanned.`);
   }
 }

@@ -285,8 +285,93 @@ test('a project shows its main address and its deployments with the resource', a
   ).toHaveCount(2);
 
   await resource.getByRole('button', { name: 'Redeploy shop-web' }).click();
-  await expect(resource).toContainText('Redeploy main?');
+  const question = page.getByRole('alertdialog');
+  await expect(question).toContainText('Redeploy');
   expect(writes).toEqual([]);
-  await resource.getByRole('button', { name: 'Confirm' }).click();
+  await question.getByRole('button', { name: 'Redeploy' }).click();
   await expect.poll(() => writes.length).toBe(1);
+});
+
+test('the palette finds a project and asks before touching production', async ({
+  page,
+}) => {
+  const { writes } = await mockApis(page);
+  await page.goto('/cloud');
+  await expect(
+    page.getByRole('button', { name: 'Search projects' }),
+  ).toBeVisible();
+
+  await page.keyboard.press('Control+k');
+  const field = page.getByRole('combobox', { name: 'Search projects' });
+  await expect(field).toBeFocused();
+  await field.fill('redeploy shop');
+  await expect(
+    page.getByTestId('palette').getByRole('option', { selected: true }),
+  ).toContainText('Redeploy shop-web');
+  await field.press('Enter');
+
+  const question = page.getByRole('alertdialog');
+  await expect(question).toContainText('puts it in production');
+  // Enter again must not do it by accident.
+  await expect(question.getByRole('button', { name: 'Cancel' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(question).toHaveCount(0);
+  expect(writes).toEqual([]);
+
+  await page.keyboard.press('Control+k');
+  await field.fill('redeploy shop');
+  await field.press('Enter');
+  await question.getByRole('button', { name: 'Redeploy' }).click();
+  await expect.poll(() => writes.length).toBe(1);
+  await expect(
+    page.getByText('Redeploy started for shop-web.').first(),
+  ).toBeVisible();
+
+  await page.keyboard.press('Control+k');
+  await field.press('ArrowDown');
+  await field.press('ArrowUp');
+  await field.fill('shop');
+  await field.press('Enter');
+  await expect(page).toHaveURL(/\/projects\/shop$/);
+
+  await page.keyboard.press('Control+k');
+  await field.press('Escape');
+  await expect(page.getByTestId('palette')).toHaveCount(0);
+});
+
+test('from here to the other apps, and the theme chosen stays', async ({
+  page,
+}) => {
+  await page.emulateMedia({ colorScheme: 'light' });
+  await mockApis(page);
+  await page.goto('/');
+  const background = () =>
+    page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  await expect.poll(background).toBe('rgb(255, 255, 255)');
+
+  await page.getByRole('button', { name: 'Apps and theme' }).click();
+  const apps = page.getByRole('navigation', { name: 'Apps' });
+  await expect(apps.getByRole('link')).toHaveCount(3);
+  await expect(apps.locator('[aria-current]')).toContainText('DevFlare');
+  await expect(apps.getByRole('link', { name: /DevTools/ })).toHaveAttribute(
+    'href',
+    /^http/,
+  );
+
+  await page.getByText('Dark', { exact: true }).click();
+  await expect.poll(background).toBe('rgb(15, 23, 42)');
+  await page.reload();
+  await expect.poll(background).toBe('rgb(15, 23, 42)');
+  // What opens above the page is dark too.
+  await expect(page.getByTestId('project-card').first()).toBeVisible();
+  await page.keyboard.press('Control+k');
+  await expect(page.getByTestId('palette')).toHaveCSS(
+    'background-color',
+    'rgb(30, 41, 59)',
+  );
+  await page.keyboard.press('Escape');
+
+  await page.getByRole('button', { name: 'Apps and theme' }).click();
+  await page.getByText('System', { exact: true }).click();
+  await expect.poll(background).toBe('rgb(255, 255, 255)');
 });

@@ -81,6 +81,9 @@ https://devtools.example.com` proves it (PR #56). Owner step.
 
 ## Traps
 
+- Volt's dialogs and popovers write `color-scheme: light` on themselves when no
+  `[voltTheme]` surrounds them, so never build a colour on `light-dark()`: use
+  `@variant dark` (see `theme.css`).
 - Volt runs on its Quartz engine: import from `@voltui/components/quartz` only
   (lint enforces it). `@angular/cdk` must stay a direct dependency: without it
   the dev server loads Angular twice while rendering and fails with NG0203.
@@ -113,6 +116,9 @@ https://devtools.example.com` proves it (PR #56). Owner step.
 
 ## Session log
 
+- **2026-12-31** — Third prompt, phase 5: app switcher, theme choice, Ctrl/⌘ K
+  palette, `Confirm` and toasts in `libs/shared/shell`; DevRadar's filters live
+  in the address; DevTools' strip of tools became the palette.
 - **2026-12-31** — Third prompt, phase 4: DevRadar's controls are Volt's, and
   "Needs attention" links to the failed run (`listCiRuns`, `runsToLookAt`).
 - **2026-12-31** — Third prompt, phase 3: no sidebar, Cloud tabs with filters in
@@ -125,5 +131,3 @@ https://devtools.example.com` proves it (PR #56). Owner step.
 - **2026-12-31** — Personal configuration left the repository:
   `deploy/config.json` (ignored) → `pnpm deploy:configure` → one Wrangler file
   per app. `scripts/no-personal-data.test.mjs` keeps it out.
-- **2026-12-31** — Audit phases 1 to 8, one pull request each. This file was
-  rewritten and its history moved to `STATE-HISTORY.md`.

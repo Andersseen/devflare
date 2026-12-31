@@ -1,25 +1,30 @@
-import { Component, computed, inject } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
 import {
-  NavigationEnd,
-  Router,
-  RouterLink,
-  RouterLinkActive,
-} from '@angular/router';
+  Component,
+  Injector,
+  afterNextRender,
+  computed,
+  effect,
+  inject,
+  untracked,
+} from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterLink } from '@angular/router';
+import { AppSwitcher, CommandPalette, stored } from '@org/shell';
 import { LucideAngularModule } from 'lucide-angular';
 import { filter, map } from 'rxjs';
 import { availableTools } from '../tools/available-tools';
+import { rememberTool, toolCommands } from '../tools/tool-commands';
 import { TOOL_CATEGORIES, toolForUrl } from '../tools/tool-registry';
 
 /**
- * DevTools' own chrome: a slim header and, on a tool page, a strip of every
- * other tool. No sign-in UI here on purpose — auth appears only inside the
+ * DevTools' own chrome: a slim header with a menu of every tool, searchable
+ * and with the last ones used first (kept in this browser only). No sign-in UI here on purpose — auth appears only inside the
  * connected tools, so browsing local tools is never interrupted. Deliberately not DevFlare's navbar + resizable sidebar — this is
  * a separate product with a flat list of utilities, not a control plane.
  */
 @Component({
   selector: 'app-shell',
-  imports: [RouterLink, RouterLinkActive, LucideAngularModule],
+  imports: [RouterLink, LucideAngularModule, AppSwitcher, CommandPalette],
   template: `
     <div class="flex min-h-screen flex-col bg-background">
       <header
@@ -55,26 +60,14 @@ import { TOOL_CATEGORIES, toolForUrl } from '../tools/tool-registry';
               Local tools run in your browser · no account
             }
           </span>
+          <org-command-palette
+            class="ml-auto sm:ml-0"
+            [commands]="commands()"
+            label="Search tools"
+            placeholder="Every tool, by name or purpose…"
+          />
+          <org-app-switcher current="devtools" />
         </div>
-
-        @if (activeTool()) {
-          <nav
-            class="mx-auto flex max-w-7xl gap-1 overflow-x-auto px-4 pb-2 sm:px-6"
-            aria-label="Tools"
-          >
-            @for (item of tools; track item.path) {
-              <a
-                [routerLink]="['/', item.path]"
-                routerLinkActive="bg-primary/10"
-                ariaCurrentWhenActive="page"
-                class="inline-flex shrink-0 items-center gap-1.5 rounded-md px-2.5 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground aria-[current=page]:text-primary"
-              >
-                <lucide-icon [name]="item.icon" class="h-4 w-4" />
-                {{ item.navLabel ?? item.title }}
-              </a>
-            }
-          </nav>
-        }
       </header>
 
       <main class="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6">
@@ -112,7 +105,19 @@ import { TOOL_CATEGORIES, toolForUrl } from '../tools/tool-registry';
 export class ShellComponent {
   readonly #router = inject(Router);
 
-  protected readonly tools = availableTools();
+  readonly #recent = stored<string[]>('devtools.recent', [], (raw) =>
+    Array.isArray(raw)
+      ? raw.filter((path): path is string => typeof path === 'string')
+      : null,
+  );
+
+  protected readonly commands = computed(() =>
+    toolCommands(
+      availableTools(),
+      this.#recent.value(),
+      (path) => void this.#router.navigate(['/', path]),
+    ),
+  );
 
   readonly #url = toSignal(
     this.#router.events.pipe(
@@ -123,6 +128,23 @@ export class ShellComponent {
   );
 
   protected readonly activeTool = computed(() => toolForUrl(this.#url()));
+
+  constructor() {
+    const injector = inject(Injector);
+    // After `#recent` has read what was stored, or the first visit erases it.
+    afterNextRender(() =>
+      effect(
+        () => {
+          const tool = this.activeTool();
+          if (!tool) return;
+          untracked(() =>
+            this.#recent.set(rememberTool(this.#recent.value(), tool.path)),
+          );
+        },
+        { injector },
+      ),
+    );
+  }
 
   protected categoryLabel(id: string): string {
     return TOOL_CATEGORIES.find((category) => category.id === id)?.label ?? id;

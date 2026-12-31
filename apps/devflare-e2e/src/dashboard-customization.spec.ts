@@ -210,7 +210,7 @@ test.describe('Dashboard customization', () => {
     await expect(page.getByTestId(`item-${initial[1]}`)).toBeVisible();
 
     await page.getByTestId('save-layout').click();
-    await expect(page.getByTestId('notice')).toContainText('Dashboard saved');
+    await expect(page.getByText('Dashboard saved').first()).toBeVisible();
     expect(api.layout()?.groups[0].name).toBe('Client work');
 
     const afterSave = await order(page);
@@ -264,7 +264,7 @@ test.describe('Dashboard customization', () => {
     await expect(zone.locator(`[data-item-id="${dragged}"]`)).toHaveCount(1);
 
     await page.getByTestId('save-layout').click();
-    await expect(page.getByTestId('notice')).toContainText('Dashboard saved');
+    await expect(page.getByText('Dashboard saved').first()).toBeVisible();
     expect(api.layout()?.groups[0].itemIds).toEqual([dragged]);
   });
 
@@ -277,15 +277,18 @@ test.describe('Dashboard customization', () => {
     await page.getByTestId('new-group-name').fill('Temp');
     await page.getByTestId('add-group').click();
     await page.getByTestId('save-layout').click();
-    await expect(page.getByTestId('notice')).toContainText('saved');
+    await expect(page.getByText('Dashboard saved').first()).toBeVisible();
     expect(api.layout()).not.toBeNull();
 
     await page.getByTestId('edit-dashboard').click();
     await page.getByTestId('reset-layout').click();
-    await page.getByTestId('reset-layout').click(); // confirm
-    await expect(page.getByTestId('notice')).toContainText(
-      'Default layout restored',
-    );
+    await page
+      .getByRole('alertdialog')
+      .getByRole('button', { name: 'Restore default' })
+      .click();
+    await expect(
+      page.getByText('Default layout restored').first(),
+    ).toBeVisible();
     expect(api.layout()).toBeNull();
     await expect(page.getByRole('heading', { name: 'Temp' })).toHaveCount(0);
   });

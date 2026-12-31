@@ -4,7 +4,6 @@ import {
   computed,
   input,
   output,
-  signal,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { LucideAngularModule } from 'lucide-angular';
@@ -161,43 +160,21 @@ const MAX_DEPLOYMENTS = 5;
                       </a>
                     }
                     @if (redeployable(resource); as project) {
-                      @if (confirming() === project.name) {
-                        <span class="text-sm text-muted-foreground"
-                          >Redeploy {{ project.productionBranch }}?</span
+                      <volt-button
+                        size="sm"
+                        variant="outline"
+                        [disabled]="redeploying() === project.name"
+                        (click)="redeploy.emit(project)"
+                      >
+                        <lucide-icon
+                          name="rocket"
+                          class="mr-1 h-4 w-4"
+                          [class.animate-pulse]="redeploying() === project.name"
+                        />
+                        Redeploy<span class="sr-only"
+                          >&#32;{{ project.name }}</span
                         >
-                        <volt-button
-                          size="sm"
-                          [disabled]="redeploying() === project.name"
-                          (click)="confirm(project)"
-                        >
-                          Confirm
-                        </volt-button>
-                        <volt-button
-                          size="sm"
-                          variant="ghost"
-                          (click)="confirming.set('')"
-                        >
-                          Cancel
-                        </volt-button>
-                      } @else {
-                        <volt-button
-                          size="sm"
-                          variant="outline"
-                          [disabled]="redeploying() === project.name"
-                          (click)="confirming.set(project.name)"
-                        >
-                          <lucide-icon
-                            name="rocket"
-                            class="mr-1 h-4 w-4"
-                            [class.animate-pulse]="
-                              redeploying() === project.name
-                            "
-                          />
-                          Redeploy<span class="sr-only"
-                            >&#32;{{ project.name }}</span
-                          >
-                        </volt-button>
-                      }
+                      </volt-button>
                     }
                     @if (mode() === 'owned' && resource.link; as link) {
                       <volt-button
@@ -298,7 +275,6 @@ export class ResourceList {
   readonly unlink = output<ResolvedResource>();
   readonly redeploy = output<CloudPagesProject>();
 
-  protected readonly confirming = signal('');
   protected readonly relative = formatRelative;
 
   protected readonly meta = RESOURCE_TYPE_META;
@@ -332,11 +308,6 @@ export class ResourceList {
   protected redeployable(resource: ResolvedResource): CloudPagesProject | null {
     const project = this.pagesOf(resource);
     return project?.gitConnected ? project : null;
-  }
-
-  protected confirm(project: CloudPagesProject): void {
-    this.confirming.set('');
-    this.redeploy.emit(project);
   }
 
   protected recent(name: string): CloudDeployment[] {

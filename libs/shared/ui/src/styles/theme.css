@@ -12,14 +12,32 @@
  */
 
 /*
- * Volt keys `dark:` off a `.dark` class; this app has always been driven by the
- * OS preference. Accept both so existing `dark:` utilities keep working.
+ * The theme: what the system prefers, unless <html data-theme="light|dark">
+ * says otherwise (libs/shared/shell, `Theme`). `color-scheme` carries the
+ * answer to the browser's own controls and scrollbars; the colours below follow
+ * it through the `dark` variant.
  */
+:root {
+  color-scheme: light dark;
+}
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}
+
+/* Tailwind's `dark:` utilities, by the same rule. */
 @custom-variant dark {
   @media (prefers-color-scheme: dark) {
-    @slot;
+    &:where(
+      :root:not([data-theme='light']),
+      :root:not([data-theme='light']) *
+    ) {
+      @slot;
+    }
   }
-  &:where(.dark, .dark *) {
+  &:where([data-theme='dark'], [data-theme='dark'] *) {
     @slot;
   }
 }
@@ -68,7 +86,6 @@
   --color-input: var(--input);
 }
 
-/* Light Theme (Default) */
 :root {
   --background: #ffffff;
   --foreground: #0f172a;
@@ -110,43 +127,28 @@
   --surface-foreground: #0f172a;
   --success: #15803d;
   --success-foreground: #ffffff;
-}
 
-/* Dark Theme */
-@media (prefers-color-scheme: dark) {
-  :root {
+  @variant dark {
     --background: #0f172a;
     --foreground: #f8fafc;
-
     --card: #1e293b;
     --card-foreground: #f8fafc;
-
     --popover: #1e293b;
     --popover-foreground: #f8fafc;
-
     --primary: #98a2fb;
     --primary-foreground: #0f172a;
-
     --secondary: #1e293b;
     --secondary-foreground: #f1f5f9;
-
     --muted: #334155;
     --muted-foreground: #a9b6c9;
-
     --accent: rgba(99, 102, 241, 0.2);
     --accent-foreground: #a5b4fc;
-
     --destructive: #f87171;
     --destructive-foreground: #0f172a;
-
     --warning: #fbbf24;
-    --warning-foreground: #0f172a;
-
     --border: #334155;
     --input: #334155;
     --ring: #98a2fb;
-
-    /* Legacy mappings */
     --text: #f8fafc;
     --text-muted: #a9b6c9;
     --surface: #1e293b;
@@ -154,4 +156,33 @@
     --success: #22c55e;
     --success-foreground: #0f172a;
   }
+}
+
+/*
+ * DevAuth's account button and sign-in card in the colours of the app around
+ * them. They redefine `--primary` and friends on themselves, so the app's own
+ * values are handed over under other names. The card's button reads
+ * `hsl(var(--primary))`, hence the relative colour below.
+ */
+:root {
+  --app-primary: var(--primary);
+  --app-primary-foreground: var(--primary-foreground);
+  --app-popover: var(--popover);
+  --app-popover-foreground: var(--popover-foreground);
+  --app-muted-foreground: var(--muted-foreground);
+  --app-border: var(--border);
+}
+:root dev-auth-user-button {
+  --dev-auth-primary: var(--app-primary);
+  --dev-auth-primary-foreground: var(--app-primary-foreground);
+  --dev-auth-focus: var(--app-primary);
+  --dev-auth-surface: var(--app-popover);
+  --dev-auth-foreground: var(--app-popover-foreground);
+  --dev-auth-muted: var(--app-muted-foreground);
+  --dev-auth-border: var(--app-border);
+}
+:root dev-auth-sign-in {
+  --primary: from var(--app-primary) h s l;
+  --primary-foreground: from var(--app-primary-foreground) h s l;
+  --ring: from var(--app-primary) h s l;
 }

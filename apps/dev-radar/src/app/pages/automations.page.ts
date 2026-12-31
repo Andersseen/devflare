@@ -4,8 +4,6 @@ import {
   Component,
   computed,
   inject,
-  input,
-  signal,
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
@@ -20,6 +18,7 @@ import { WebhookStatusComponent } from '../components/webhook-status.component';
 import { shortSha, timeAgo } from '../radar/format';
 import { RadarApi } from '../radar/radar-api.service';
 import { Remote } from '../radar/remote';
+import { queryParam } from '@org/shell';
 
 export const routeMeta: RouteMeta = {
   title: 'Automations · DevRadar',
@@ -82,7 +81,7 @@ export const routeMeta: RouteMeta = {
           <app-automation-panel
             [repositoryId]="repositoryId"
             (changed)="rules.load()"
-            (closed)="selected.set(null)"
+            (closed)="repo.set('')"
           />
         }
 
@@ -138,7 +137,8 @@ export const routeMeta: RouteMeta = {
             <volt-input
               type="search"
               placeholder="Repository name"
-              [(value)]="query"
+              [value]="query.value()"
+              (valueChange)="query.set($event)"
             />
           </label>
           @if (data.eligible.length === 0) {
@@ -153,7 +153,7 @@ export const routeMeta: RouteMeta = {
             </app-page-state>
           } @else if (eligible().length === 0) {
             <p class="text-sm text-muted-foreground">
-              No followed repository matches “{{ query() }}”.
+              No followed repository matches “{{ query.value() }}”.
             </p>
           } @else {
             <ul
@@ -173,7 +173,7 @@ export const routeMeta: RouteMeta = {
                     voltButton
                     variant="outline"
                     size="sm"
-                    (click)="selected.set(repo.id)"
+                    (click)="open(repo.id)"
                     data-testid="configure-button"
                   >
                     Set up
@@ -225,7 +225,7 @@ export const routeMeta: RouteMeta = {
             voltButton
             variant="outline"
             size="sm"
-            (click)="selected.set(rule.repositoryId)"
+            (click)="open(rule.repositoryId)"
             data-testid="configure-button"
           >
             Configure
@@ -238,18 +238,21 @@ export const routeMeta: RouteMeta = {
 export default class AutomationsPage {
   readonly #api = inject(RadarApi);
 
-  /** `?repo=<id>` opens that repository's panel (linked from its detail page). */
-  readonly repo = input<string>();
+  /** `?repo=<id>` opens that repository's panel; its own page links here. */
+  protected readonly repo = queryParam('repo');
 
   protected readonly rules = new Remote<AutomationsDto>(() =>
     this.#api.automations(),
   );
-  protected readonly selected = signal<number | null>(null);
-  protected readonly query = signal('');
+  protected readonly selected = computed(() => {
+    const id = Number(this.repo.value());
+    return Number.isSafeInteger(id) && id > 0 ? id : null;
+  });
+  protected readonly query = queryParam('q', '', { typed: true });
 
   /** The search narrows all three lists: it is "find a followed repository". */
   readonly #matches = (name: string) => {
-    const q = this.query().trim().toLowerCase();
+    const q = this.query.value().trim().toLowerCase();
     return !q || name.toLowerCase().includes(q);
   };
   protected readonly active = computed(() =>
@@ -274,9 +277,10 @@ export default class AutomationsPage {
     r ? RUN_REASON_LABEL[r] : '';
 
   constructor() {
-    void this.rules.load().then(() => {
-      const wanted = Number(this.repo());
-      if (Number.isSafeInteger(wanted) && wanted > 0) this.selected.set(wanted);
-    });
+    void this.rules.load();
+  }
+
+  protected open(repositoryId: number): void {
+    this.repo.set(String(repositoryId));
   }
 }

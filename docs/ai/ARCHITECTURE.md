@@ -44,8 +44,8 @@ design tokens in src/styles/theme.css)    domain:shared
   and `domain:shared` (so not `@org/core`, not the DevAuth app), and
   `domain:devflare` has no `domain:devtools` in its allow-list.
   `domain:dev-radar` follows the same shape: itself, `domain:dev-auth-sdk` and
-  `domain:shared` only. DevFlare reaches DevRadar through one configurable
-  external link (`VITE_DEVRADAR_URL`), never an import or a shared database.
+  `domain:shared` only. The apps reach each other through configurable external
+  links (the app switcher in `@org/shell`), never an import or a shared database.
 - Reusable code shared by both goes into a `domain:shared` library. Today that
   is only the design tokens (`libs/shared/ui/src/styles/theme.css`); each app
   keeps its own shell/navigation so the two can evolve independently.
@@ -217,8 +217,7 @@ dogfoods instead. See
   driven by `shell-navigation.ts` (sections: Projects, Cloud; Settings in the
   user menu; no sidebar). Cloud's own tabs are in `pages/(app)/cloud.page.ts`.
   Its lists share `cloud/cloud-filters.ts` (search, "without a project",
-  order), whose state is the address. One external DevTools link from `VITE_DEVTOOLS_URL`,
-  defaulting to `:4300` in dev).
+  order), whose state is the address. What the palette finds: `components/commands.ts`.
 - **Legacy `/tools/*`**: `src/server/routes/tools/` redirects to DevTools using
   the runtime `DEVTOOLS_URL` var (`src/server/lib/legacy-tools.ts`). Only the
   production Worker runs it — the Analog dev server forwards just `/api/*` to
@@ -300,8 +299,20 @@ dogfoods instead. See
 ## Shared shell
 
 `libs/shared/shell` (`@org/shell`, `domain:shared`) holds what every app's
-shell needs: `queryParam` (a filter kept in the address) and `stored` (a
-preference kept in this browser).
+shell needs:
+
+- `<org-app-switcher>`: the other apps, from `VITE_DEVFLARE_URL`,
+  `VITE_DEVRADAR_URL` and `VITE_DEVTOOLS_URL` at build time (local ports in
+  dev; an app without a URL is not listed), and the theme.
+- `Theme`: system, light or dark, as `<html data-theme>`. Each app's
+  `public/theme.js` sets it before the first paint (a file, because the CSP
+  allows no inline script). The colours are in `libs/shared/ui`'s `theme.css`.
+- `<org-command-palette>` (Ctrl/⌘ K): each app gives it a list of `Command`s. A
+  command that changes production must carry a `confirm` question.
+- `Confirm`: the one way to ask before something destructive or in production.
+  The outcome is told with `VoltToastService`.
+- `queryParam` (a filter kept in the address) and `stored` (a preference kept in
+  this browser).
 
 ## Dashboard customization (spec 022)
 

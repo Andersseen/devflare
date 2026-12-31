@@ -1,17 +1,13 @@
 import { Component, CUSTOM_ELEMENTS_SCHEMA, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { LucideAngularModule } from 'lucide-angular';
 import { DevAuth } from '@dev-auth/angular';
-import {
-  DEVRADAR_LINK,
-  DEVTOOLS_LINK,
-  injectActiveSection,
-  SHELL_SECTIONS,
-} from './shell-navigation';
+import { AppSwitcher, CommandPalette } from '@org/shell';
+import { injectCommands } from './commands';
+import { injectActiveSection, SHELL_SECTIONS } from './shell-navigation';
 
 @Component({
   selector: 'app-navbar',
-  imports: [RouterLink, LucideAngularModule],
+  imports: [RouterLink, AppSwitcher, CommandPalette],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   template: `
     <header
@@ -51,38 +47,18 @@ import {
         }
       </nav>
 
-      <div class="ml-auto flex items-center gap-2">
-        <!-- The one product-level link to the separate DevTools app. Its
-             individual tools are deliberately not listed anywhere in DevFlare. -->
-        @if (devtoolsLink) {
-          <a
-            [href]="devtoolsLink"
-            target="_blank"
-            rel="noreferrer"
-            class="hidden h-8 items-center gap-1.5 rounded-md px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground sm:inline-flex"
-          >
-            DevTools
-            <lucide-icon name="external-link" class="h-3.5 w-3.5" />
-          </a>
+      <div class="ml-auto flex items-center gap-1">
+        @if (auth.isAuthenticated()) {
+          <org-command-palette
+            [commands]="palette.commands()"
+            [loading]="palette.loading()"
+            label="Search projects"
+            placeholder="Projects and their actions…"
+            (opened)="palette.load()"
+          />
         }
-        @if (devradarLink) {
-          <a
-            [href]="devradarLink"
-            target="_blank"
-            rel="noreferrer"
-            class="hidden h-8 items-center gap-1.5 rounded-md px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground sm:inline-flex"
-          >
-            DevRadar
-            <lucide-icon name="external-link" class="h-3.5 w-3.5" />
-          </a>
-        }
-        <dev-auth-user-button
-          [style.--dev-auth-surface]="'var(--popover)'"
-          [style.--dev-auth-foreground]="'var(--popover-foreground)'"
-          [style.--dev-auth-muted]="'var(--muted-foreground)'"
-          [style.--dev-auth-border]="'var(--border)'"
-          [style.--dev-auth-focus]="'var(--ring)'"
-        >
+        <org-app-switcher current="devflare" />
+        <dev-auth-user-button>
           <a slot="menu-actions" role="menuitem" routerLink="/settings">
             Settings
           </a>
@@ -103,6 +79,5 @@ export class NavbarComponent {
   protected readonly auth = inject(DevAuth);
   protected readonly sections = SHELL_SECTIONS;
   protected readonly activeSection = injectActiveSection();
-  protected readonly devtoolsLink = DEVTOOLS_LINK;
-  protected readonly devradarLink = DEVRADAR_LINK;
+  protected readonly palette = injectCommands();
 }

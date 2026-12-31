@@ -12,31 +12,8 @@ import { filter, map } from 'rxjs';
  * navbar shows the sections; a section with several pages has tabs of its own.
  *
  * Browser utilities are not here on purpose — they are the separate DevTools
- * app (apps/devtools), reached through the single DEVTOOLS_LINK below.
+ * app (apps/devtools), reached through the app switcher (@org/shell).
  */
-
-/**
- * Where the standalone DevTools app lives, for the one product-level link
- * DevFlare shows. Build-time (`VITE_DEVTOOLS_URL`) because the link is in the
- * client bundle; in development it defaults to the local `pnpm dev:tools`
- * port. With no value in a production build the link is simply not rendered —
- * no DevTools domain is assumed. The server-side `/tools/*` redirects read the
- * runtime `DEVTOOLS_URL` var instead (see server/lib/legacy-tools.ts).
- */
-export const DEVTOOLS_LINK: string | null =
-  (import.meta.env['VITE_DEVTOOLS_URL'] as string | undefined) ||
-  (import.meta.env.DEV ? 'http://localhost:4300' : null);
-
-/**
- * Where the standalone DevRadar app (apps/dev-radar, spec 021) lives. Same
- * rules as DEVTOOLS_LINK: build-time `VITE_DEVRADAR_URL`, the local
- * `pnpm dev:radar` port in development, and no link at all in a production
- * build without a value — no DevRadar domain is assumed. DevFlare links out;
- * it shares no data or code with DevRadar.
- */
-export const DEVRADAR_LINK: string | null =
-  (import.meta.env['VITE_DEVRADAR_URL'] as string | undefined) ||
-  (import.meta.env.DEV ? 'http://localhost:4400' : null);
 
 export interface ShellTab {
   label: string;

@@ -9,6 +9,8 @@ import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { VoltNativeButton } from '@voltui/components/quartz';
 import { LucideAngularModule } from 'lucide-angular';
 import { RadarAccess } from '../radar/radar-access.service';
+import { AppSwitcher, CommandPalette } from '@org/shell';
+import { injectCommands } from '../radar/commands';
 
 const AUTH_ERRORS: Record<string, string> = {
   invalid_state:
@@ -58,6 +60,8 @@ export const NAV: readonly NavItem[] = [
     RouterLinkActive,
     LucideAngularModule,
     VoltNativeButton,
+    AppSwitcher,
+    CommandPalette,
   ],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   template: `
@@ -84,15 +88,19 @@ export const NAV: readonly NavItem[] = [
             Your development command center.
           </span>
 
-          <div class="ml-auto">
+          <div class="ml-auto flex items-center gap-1">
+            @if (access.state() === 'allowed') {
+              <org-command-palette
+                [commands]="palette.commands()"
+                [loading]="palette.loading()"
+                label="Search repositories"
+                placeholder="Repositories and pull requests…"
+                (opened)="palette.load()"
+              />
+            }
+            <org-app-switcher current="devradar" />
             @if (access.state() === 'allowed' || access.state() === 'denied') {
-              <dev-auth-user-button
-                [style.--dev-auth-surface]="'var(--popover, var(--background))'"
-                [style.--dev-auth-foreground]="'var(--foreground)'"
-                [style.--dev-auth-muted]="'var(--muted-foreground)'"
-                [style.--dev-auth-border]="'var(--border)'"
-                [style.--dev-auth-focus]="'var(--ring)'"
-              ></dev-auth-user-button>
+              <dev-auth-user-button></dev-auth-user-button>
             }
           </div>
         </div>
@@ -201,6 +209,8 @@ export class ShellComponent {
   protected readonly returnTo = computed(
     () => this.#router.url.split(/[?#]/)[0] || '/',
   );
+
+  protected readonly palette = injectCommands();
 
   protected readonly authError = computed(() => {
     const code = new URLSearchParams(this.#router.url.split('?')[1] ?? '').get(

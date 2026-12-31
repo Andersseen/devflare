@@ -43,13 +43,7 @@ const AUTH_ERRORS: Record<string, string> = {
             Connected tool — runs on the DevTools server, sign-in required.
           </span>
           @if (access.state() === 'allowed' || access.state() === 'denied') {
-            <dev-auth-user-button
-              [style.--dev-auth-surface]="'var(--popover, var(--background))'"
-              [style.--dev-auth-foreground]="'var(--foreground)'"
-              [style.--dev-auth-muted]="'var(--muted-foreground)'"
-              [style.--dev-auth-border]="'var(--border)'"
-              [style.--dev-auth-focus]="'var(--ring)'"
-            ></dev-auth-user-button>
+            <dev-auth-user-button></dev-auth-user-button>
           }
         </div>
 

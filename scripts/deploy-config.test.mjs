@@ -129,12 +129,15 @@ test('callbacks, clients, CORS and links follow from the domains', () => {
     assert.deepEqual(client.redirectURIs, [vars.DEV_AUTH_REDIRECT_URI]);
     assert.equal(vars.DEV_AUTH_URL, auth.BETTER_AUTH_URL);
   }
-  assert.match(
-    buildEnv(config, 'devflare'),
-    /VITE_DEVTOOLS_URL=https:\/\/devtools\.example\.com\n/,
-  );
+  // Every app offers the same others; one that is not deployed is left out.
+  for (const app of ['devflare', 'devtools', 'dev-radar']) {
+    const env = buildEnv(config, app);
+    assert.match(env, /VITE_DEVFLARE_URL=https:\/\/devflare\.example\.com\n/);
+    assert.match(env, /VITE_DEVTOOLS_URL=https:\/\/devtools\.example\.com\n/);
+    assert.match(env, /VITE_DEVRADAR_URL=https:\/\/devradar\.example\.com\n/);
+  }
   delete config.apps.devtools;
-  assert.match(buildEnv(config, 'devflare'), /VITE_DEVTOOLS_URL=\n/);
+  assert.match(buildEnv(config, 'dev-radar'), /VITE_DEVTOOLS_URL=\n/);
 });
 
 test('a deployed Worker keeps nothing local', () => {

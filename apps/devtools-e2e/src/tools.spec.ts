@@ -123,12 +123,13 @@ test.describe('every local tool', () => {
       await expect(
         page.getByRole('heading', { level: 1, name: tool.heading }),
       ).toBeVisible();
-      // The tool strip marks where you are.
+      // The menu of tools remembers it, in this browser only.
+      await page.getByRole('button', { name: 'Search tools' }).click();
       await expect(
         page
-          .getByRole('navigation', { name: 'Tools' })
-          .locator('[aria-current="page"]'),
-      ).toHaveCount(1);
+          .getByRole('group', { name: 'Recently used' })
+          .getByRole('option', { name: tool.card }),
+      ).toBeVisible();
 
       expect(errors).toEqual([]);
       expect(apiCalls).toEqual([]);
@@ -145,6 +146,40 @@ test.describe('every local tool', () => {
       expect(errors).toEqual([]);
     });
   }
+});
+
+test('the menu searches every tool from any page', async ({ page }) => {
+  const { apiCalls } = watch(page);
+  await page.goto('/palette');
+  await page.keyboard.press('Control+k');
+  const field = page.getByRole('combobox', { name: 'Search tools' });
+  await expect(field).toBeFocused();
+  await field.fill('zzz');
+  await expect(page.getByText('Nothing matches.')).toBeVisible();
+  await field.fill('wrangler');
+  await field.press('Enter');
+  await page.waitForURL('**/wrangler-doctor');
+
+  await page.keyboard.press('Control+k');
+  const recent = page.getByRole('group', { name: 'Recently used' });
+  await expect(recent.getByRole('option')).toHaveText([
+    /Wrangler Config Doctor/,
+    /Cinematic Palette/,
+  ]);
+  expect(apiCalls).toEqual([]);
+});
+
+test('on a phone the converter buttons say what they do', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/data-converter');
+  const buttons = page.getByRole('main').getByRole('button');
+  await expect(buttons.first()).toBeVisible();
+  const mute = await buttons.evaluateAll((all) =>
+    all
+      .filter((button) => !(button as HTMLElement).innerText.trim())
+      .map((button) => button.outerHTML.slice(0, 120)),
+  );
+  expect(mute).toEqual([]);
 });
 
 test.describe('tools work client-side', () => {

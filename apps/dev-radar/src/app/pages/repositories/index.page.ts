@@ -5,7 +5,6 @@ import {
   computed,
   effect,
   inject,
-  input,
   signal,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -15,6 +14,7 @@ import {
   VoltCheckbox,
   VoltInput,
   VoltNativeSelect,
+  VoltToastService,
 } from '@voltui/components/quartz';
 import { LucideAngularModule } from 'lucide-angular';
 import {
@@ -29,14 +29,11 @@ import type { RepositoryDto } from '../../../shared/dto';
 import { CiBadgeComponent } from '../../components/ci-badge.component';
 import { ManageRepositoriesComponent } from '../../components/manage-repositories.component';
 import { PageStateComponent } from '../../components/page-state.component';
-import {
-  DEFAULT_REPOSITORY_FILTER,
-  filterRepositories,
-  type RepositoryFilter,
-} from '../../radar/filters';
+import { filterRepositories, type RepositoryFilter } from '../../radar/filters';
 import { isStale, shortSha, timeAgo } from '../../radar/format';
 import { RadarApi } from '../../radar/radar-api.service';
 import { Remote } from '../../radar/remote';
+import { Confirm, queryParam } from '@org/shell';
 
 const CI_VALUES: readonly string[] = [
   'unknown',
@@ -102,7 +99,7 @@ export const routeMeta: RouteMeta = {
                 voltButton
                 variant="outline"
                 [disabled]="editor.saving()"
-                (click)="editor.cancel(); confirmingReset.set(false)"
+                (click)="editor.cancel()"
                 data-testid="cancel-layout"
               >
                 Cancel
@@ -111,16 +108,11 @@ export const routeMeta: RouteMeta = {
                 type="button"
                 voltButton
                 variant="outline"
-                [class.border-red-500]="confirmingReset()"
                 [disabled]="editor.saving()"
                 (click)="resetLayout()"
                 data-testid="reset-layout"
               >
-                {{
-                  confirmingReset()
-                    ? 'Confirm: drop groups and pins'
-                    : 'Restore default layout'
-                }}
+                Restore default layout
               </button>
             } @else {
               <button
@@ -128,7 +120,7 @@ export const routeMeta: RouteMeta = {
                 voltButton
                 variant="outline"
                 class="px-3"
-                (click)="managing.set(true)"
+                (click)="manage.set('1')"
                 data-testid="manage-button"
               >
                 <lucide-icon name="folder-git-2" class="h-4 w-4" />
@@ -160,15 +152,6 @@ export const routeMeta: RouteMeta = {
           {{ editor.error() }}
         </p>
       }
-      @if (notice()) {
-        <p
-          class="rounded-md border border-border bg-muted/40 p-3 text-sm"
-          role="status"
-          data-testid="notice"
-        >
-          {{ notice() }}
-        </p>
-      }
       @if (editor.editing()) {
         <p class="text-sm text-muted-foreground" data-testid="edit-hint">
           Editing your dashboard. Drag a card by its grip, or use the arrows,
@@ -192,7 +175,7 @@ export const routeMeta: RouteMeta = {
             [saving]="manageSaving()"
             [error]="manageError()"
             (saved)="saveSelection($event)"
-            (cancelled)="managing.set(false)"
+            (cancelled)="manage.set('')"
           />
         }
 
@@ -228,7 +211,7 @@ export const routeMeta: RouteMeta = {
               <button
                 type="button"
                 voltButton
-                (click)="managing.set(true)"
+                (click)="manage.set('1')"
                 data-testid="select-repositories"
               >
                 Select repositories
@@ -249,8 +232,8 @@ export const routeMeta: RouteMeta = {
                 <volt-input
                   type="search"
                   placeholder="Name or description"
-                  [value]="effectiveFilter().query"
-                  (valueChange)="patch({ query: $event })"
+                  [value]="filter().query"
+                  (valueChange)="query.set($event)"
                   ariaLabel="Search repositories"
                 />
               </label>
@@ -260,8 +243,8 @@ export const routeMeta: RouteMeta = {
                 CI
                 <select
                   voltNativeSelect
-                  [ngModel]="effectiveFilter().ci"
-                  (ngModelChange)="setCi($event)"
+                  [ngModel]="filter().ci"
+                  (ngModelChange)="ci.set($event)"
                   name="ci"
                   aria-label="Filter by CI state"
                 >
@@ -279,8 +262,8 @@ export const routeMeta: RouteMeta = {
                 Visibility
                 <select
                   voltNativeSelect
-                  [ngModel]="effectiveFilter().visibility"
-                  (ngModelChange)="patch({ visibility: $event })"
+                  [ngModel]="filter().visibility"
+                  (ngModelChange)="visibility.set($event)"
                   name="visibility"
                   aria-label="Filter by visibility"
                 >
@@ -291,15 +274,15 @@ export const routeMeta: RouteMeta = {
               </label>
               <label class="flex h-control-md items-center gap-2 text-sm">
                 <volt-checkbox
-                  [checked]="effectiveFilter().withOpenPullRequests"
-                  (checkedChange)="patch({ withOpenPullRequests: $event })"
+                  [checked]="filter().withOpenPullRequests"
+                  (checkedChange)="withPrs.set($event ? '1' : '')"
                 />
                 Open PRs only
               </label>
               <label class="flex h-control-md items-center gap-2 text-sm">
                 <volt-checkbox
-                  [checked]="effectiveFilter().showArchived"
-                  (checkedChange)="patch({ showArchived: $event })"
+                  [checked]="filter().showArchived"
+                  (checkedChange)="archived.set($event ? '1' : '')"
                 />
                 Show archived
               </label>
@@ -507,6 +490,8 @@ export const routeMeta: RouteMeta = {
 })
 export default class RepositoriesPage {
   readonly #api = inject(RadarApi);
+  readonly #toast = inject(VoltToastService);
+  readonly #confirm = inject(Confirm);
   /** Everything the GitHub App can read, each flagged `followed`. */
   protected readonly available = new Remote<{
     repositories: RepositoryDto[];
@@ -524,21 +509,18 @@ export default class RepositoriesPage {
     reset: async () => (await this.#api.resetDashboardLayout()).layout,
   });
 
-  /** `?ci=failure`, bound from the URL (links from the Overview totals). */
-  readonly ci = input<string>();
-  /** `?manage=1`, from the Overview's "Select repositories". */
-  readonly manage = input<string>();
+  protected readonly query = queryParam('q', '', { typed: true });
+  /** `?ci=failure` also comes from the Overview totals. */
+  protected readonly ci = queryParam('ci', 'all');
+  protected readonly visibility = queryParam('visibility', 'all');
+  protected readonly withPrs = queryParam('prs');
+  protected readonly archived = queryParam('archived');
+  /** `?manage=1`, also from the Overview's "Select repositories". */
+  protected readonly manage = queryParam('manage');
 
-  protected readonly filter = signal<RepositoryFilter>(
-    DEFAULT_REPOSITORY_FILTER,
-  );
-  readonly #ciChosen = signal(false);
-
-  protected readonly managing = signal(false);
+  protected readonly managing = computed(() => !!this.manage.value());
   protected readonly manageSaving = signal(false);
   protected readonly manageError = signal<string | null>(null);
-  protected readonly confirmingReset = signal(false);
-  protected readonly notice = signal('');
 
   protected readonly followed = computed(() =>
     (this.available.data()?.repositories ?? []).filter((r) => r.followed),
@@ -547,17 +529,23 @@ export default class RepositoriesPage {
     () => new Map(this.followed().map((r) => [r.id, r])),
   );
 
-  protected readonly effectiveFilter = computed<RepositoryFilter>(() => {
-    const current = this.filter();
-    const fromUrl = this.ci();
-    if (!this.#ciChosen() && fromUrl && CI_VALUES.includes(fromUrl)) {
-      return { ...current, ci: fromUrl as CiState };
-    }
-    return current;
+  protected readonly filter = computed<RepositoryFilter>(() => {
+    const ci = this.ci.value();
+    const visibility = this.visibility.value();
+    return {
+      query: this.query.value(),
+      ci: CI_VALUES.includes(ci) ? (ci as CiState) : 'all',
+      visibility:
+        visibility === 'public' || visibility === 'private'
+          ? visibility
+          : 'all',
+      withOpenPullRequests: this.withPrs.value() === '1',
+      showArchived: this.archived.value() === '1',
+    };
   });
 
   protected readonly visible = computed(() =>
-    filterRepositories(this.followed(), this.effectiveFilter()),
+    filterRepositories(this.followed(), this.filter()),
   );
   readonly #visibleIds = computed(
     () => new Set(this.visible().map((r) => String(r.id))),
@@ -585,9 +573,6 @@ export default class RepositoriesPage {
       const stored = this.layoutRemote.data();
       if (stored) this.editor.setSource(stored.layout);
     });
-    effect(() => {
-      if (this.manage() && this.available.data()) this.managing.set(true);
-    });
   }
 
   protected async reload(): Promise<void> {
@@ -603,27 +588,26 @@ export default class RepositoriesPage {
   }
 
   protected startEdit(): void {
-    this.notice.set('');
-    this.confirmingReset.set(false);
     this.editor.start();
   }
 
   protected async saveEdit(): Promise<void> {
     if (await this.editor.save()) {
       await this.available.load();
-      this.notice.set('Dashboard saved.');
+      this.#toast.success('Dashboard saved.');
     }
   }
 
   protected async resetLayout(): Promise<void> {
-    if (!this.confirmingReset()) {
-      this.confirmingReset.set(true);
-      return;
-    }
-    this.confirmingReset.set(false);
+    const sure = await this.#confirm.ask({
+      title: 'Restore the default layout?',
+      body: 'Your groups, order and pins are dropped. You still follow the same repositories.',
+      action: 'Restore default',
+    });
+    if (!sure) return;
     if (await this.editor.reset()) {
       await this.available.load();
-      this.notice.set(
+      this.#toast.success(
         'Default layout restored. You still follow the same repositories.',
       );
     }
@@ -640,8 +624,8 @@ export default class RepositoriesPage {
       });
       this.editor.setSource(saved.layout);
       await this.available.load();
-      this.managing.set(false);
-      this.notice.set(
+      this.manage.set('');
+      this.#toast.success(
         ids.length === 0
           ? 'You are not following any repositories.'
           : `Following ${ids.length} ${ids.length === 1 ? 'repository' : 'repositories'}.`,
@@ -655,14 +639,5 @@ export default class RepositoriesPage {
     } finally {
       this.manageSaving.set(false);
     }
-  }
-
-  protected patch(change: Partial<RepositoryFilter>): void {
-    this.filter.set({ ...this.effectiveFilter(), ...change });
-  }
-
-  protected setCi(value: CiState | 'all'): void {
-    this.#ciChosen.set(true);
-    this.patch({ ci: value });
   }
 }

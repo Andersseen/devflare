@@ -252,6 +252,34 @@ test('editing the dashboard and the settings tabs are accessible too', async ({
   }
 });
 
+test('the palette, the apps menu and a question are accessible', async ({
+  page,
+}) => {
+  await mockApis(page);
+  for (const [width, colorScheme] of [
+    [1280, 'light'],
+    [390, 'dark'],
+  ] as const) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+    await page.goto('/projects/shop');
+    const where = `${width}px, ${colorScheme}`;
+
+    await page.getByRole('button', { name: 'Apps and theme' }).click();
+    await expect(page.getByRole('navigation', { name: 'Apps' })).toBeVisible();
+    expect.soft(await violations(page), `apps, ${where}`).toEqual([]);
+    await page.keyboard.press('Escape');
+
+    await page.getByRole('button', { name: 'Search projects' }).click();
+    await expect(page.getByRole('option').first()).toBeVisible();
+    expect.soft(await violations(page), `palette, ${where}`).toEqual([]);
+    await page.getByRole('combobox').fill('redeploy');
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('alertdialog')).toBeVisible();
+    expect.soft(await violations(page), `question, ${where}`).toEqual([]);
+  }
+});
+
 test('an unknown address answers a real 404, and robots.txt is a text file', async ({
   request,
 }) => {

@@ -77,7 +77,7 @@ export const routeMeta: RouteMeta = {
 
         <!-- Controls -->
         <div
-          class="flex lg:flex-col items-center justify-center gap-4 py-2 lg:self-center"
+          class="flex flex-wrap lg:flex-col items-center justify-center gap-4 py-2 lg:self-center"
         >
           <volt-button
             variant="solid"
@@ -88,7 +88,7 @@ export const routeMeta: RouteMeta = {
               name="arrow-right-left"
               class="w-4 h-4 lg:rotate-0 rotate-90"
             />
-            <span class="sr-only lg:not-sr-only lg:ml-2">JSON → CSV</span>
+            <span class="ml-2">JSON → CSV</span>
           </volt-button>
           <volt-button
             variant="outline"
@@ -99,7 +99,7 @@ export const routeMeta: RouteMeta = {
               name="arrow-right-left"
               class="w-4 h-4 lg:rotate-0 rotate-90"
             />
-            <span class="sr-only lg:not-sr-only lg:ml-2">CSV → JSON</span>
+            <span class="ml-2">CSV → JSON</span>
           </volt-button>
         </div>
 

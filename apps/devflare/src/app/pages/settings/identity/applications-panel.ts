@@ -11,8 +11,10 @@ import {
   VoltTextarea,
   VoltButton,
   VoltError,
+  VoltToastService,
 } from '@voltui/components/quartz';
 import { DevAuthAdminService, type AdminClient } from '@org/core';
+import { Confirm } from '@org/shell';
 
 /**
  * OAuth consumer applications registered with dev-auth — this
@@ -284,6 +286,8 @@ import { DevAuthAdminService, type AdminClient } from '@org/core';
 })
 export class ApplicationsPanel {
   readonly admin = inject(DevAuthAdminService);
+  readonly #toast = inject(VoltToastService);
+  readonly #confirm = inject(Confirm);
 
   readonly busy = signal(false);
   readonly copied = signal(false);
@@ -311,11 +315,12 @@ export class ApplicationsPanel {
   }
 
   /** Wraps an action so one failure cannot leave the panel stuck in "busy". */
-  private async run(action: () => Promise<void>): Promise<void> {
+  private async run(action: () => Promise<void>, done: string): Promise<void> {
     this.busy.set(true);
     this.admin.setError('');
     try {
       await action();
+      this.#toast.success(done);
     } catch (error) {
       this.admin.setError(
         error instanceof Error ? error.message : 'Something went wrong',
@@ -338,7 +343,7 @@ export class ApplicationsPanel {
       );
       this.editing.set(null);
       await this.admin.loadAll();
-    });
+    }, `Redirect URIs of ${client.clientId} saved.`);
   }
 
   create(): Promise<void> {
@@ -354,37 +359,39 @@ export class ApplicationsPanel {
       this.newName.set('');
       this.newRedirectUris.set('');
       await this.admin.loadAll();
-    });
+    }, 'Application registered.');
   }
 
   rotate(client: AdminClient): Promise<void> {
     return this.run(async () => {
       this.issuedSecret.set(await this.admin.rotateSecret(client.clientId));
-    });
+    }, `New secret for ${client.clientId}.`);
   }
 
   toggleDisabled(client: AdminClient): Promise<void> {
-    return this.run(async () => {
-      await this.admin.setClientDisabled(client.clientId, !client.disabled);
-      await this.admin.loadAll();
-    });
+    return this.run(
+      async () => {
+        await this.admin.setClientDisabled(client.clientId, !client.disabled);
+        await this.admin.loadAll();
+      },
+      `${client.clientId} ${client.disabled ? 'enabled' : 'disabled'}.`,
+    );
   }
 
-  remove(client: AdminClient): Promise<void> {
+  async remove(client: AdminClient): Promise<void> {
     // Deleting also revokes the client's tokens, so it is worth a confirmation.
-    if (
-      typeof window !== 'undefined' &&
-      !window.confirm(
-        `Delete "${client.clientId}"? Its tokens are revoked immediately and any app using it stops working.`,
-      )
-    ) {
-      return Promise.resolve();
-    }
+    const sure = await this.#confirm.ask({
+      title: `Delete ${client.clientId}?`,
+      body: 'Its tokens are revoked immediately and any app using it stops working.',
+      action: 'Delete application',
+      destructive: true,
+    });
+    if (!sure) return;
 
     return this.run(async () => {
       await this.admin.deleteClient(client.clientId);
       await this.admin.loadAll();
-    });
+    }, `${client.clientId} deleted.`);
   }
 
   async copy(value: string): Promise<void> {

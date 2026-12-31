@@ -323,8 +323,8 @@ deployed — never in git.
 Rate-limit bindings (`AUTH_RATE_LIMITER`, `MUTATION_RATE_LIMITER`) are declared
 in `wrangler.toml`; namespaces `2101`/`2102` (DevTools uses `2001`–`2003`).
 
-DevFlare links here through `VITE_DEVRADAR_URL` (build time; the local port in
-development; **no link at all** in a production build without a value).
+The other apps link here through `VITE_DEVRADAR_URL` (build time; the local port
+in development; **no link at all** in a production build without a value).
 
 ## Register the DevAuth OAuth client
 

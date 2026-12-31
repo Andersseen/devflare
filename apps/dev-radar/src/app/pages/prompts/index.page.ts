@@ -3,8 +3,10 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  effect,
   inject,
   signal,
+  untracked,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { VoltNativeButton, VoltNativeSelect } from '@voltui/components/quartz';
@@ -18,6 +20,7 @@ import { copyText } from '../../radar/clipboard';
 import { shortSha, timeAgo } from '../../radar/format';
 import { RadarApi } from '../../radar/radar-api.service';
 import { Remote } from '../../radar/remote';
+import { queryParam } from '@org/shell';
 
 type StatusFilter = 'active' | 'unread' | 'read' | 'dismissed';
 
@@ -63,12 +66,17 @@ export const routeMeta: RouteMeta = {
           <select
             voltNativeSelect
             [value]="repositoryId()"
-            (change)="setRepository($any($event.target).value)"
+            (change)="repository.set($any($event.target).value)"
             data-testid="filter-repository"
           >
             <option value="">All repositories</option>
             @for (repo of repositories(); track repo.id) {
-              <option [value]="repo.id">{{ repo.name }}</option>
+              <option
+                [value]="repo.id"
+                [selected]="repo.id.toString() === repositoryId()"
+              >
+                {{ repo.name }}
+              </option>
             }
           </select>
         </label>
@@ -257,8 +265,15 @@ export const routeMeta: RouteMeta = {
 export default class PromptInboxPage {
   readonly #api = inject(RadarApi);
 
-  protected readonly repositoryId = signal('');
-  protected readonly status = signal<StatusFilter>('active');
+  protected readonly repository = queryParam('repo');
+  readonly #status = queryParam('status', 'active');
+  protected readonly repositoryId = this.repository.value;
+  protected readonly status = computed<StatusFilter>(() => {
+    const wanted = this.#status.value();
+    return wanted === 'unread' || wanted === 'read' || wanted === 'dismissed'
+      ? wanted
+      : 'active';
+  });
   protected readonly copied = signal<string | null>(null);
   protected readonly error = signal<string | null>(null);
 
@@ -281,7 +296,12 @@ export default class PromptInboxPage {
   protected readonly ago = (iso: string | null) => timeAgo(iso);
 
   constructor() {
-    void this.reload();
+    // Also when Back or Forward changes the address.
+    effect(() => {
+      this.repositoryId();
+      this.status();
+      untracked(() => void this.reload());
+    });
   }
 
   protected async reload(): Promise<void> {
@@ -293,14 +313,8 @@ export default class PromptInboxPage {
     this.#seen.set(seen);
   }
 
-  protected setRepository(value: string): void {
-    this.repositoryId.set(value);
-    void this.reload();
-  }
-
-  protected setStatus(value: StatusFilter): void {
-    this.status.set(value);
-    void this.reload();
+  protected setStatus(value: string): void {
+    this.#status.set(value);
   }
 
   protected ci(item: PromptSummaryDto): CiState {

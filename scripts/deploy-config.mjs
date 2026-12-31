@@ -244,13 +244,14 @@ export function workerConfig(config, name, local) {
 
 /** What an app's browser bundle must know about the deployment. */
 export function buildEnv(config, app) {
-  if (app === 'devtools') {
-    return `VITE_DEVTOOLS_LOCAL_ONLY=${isLocalOnly(config, app)}\n`;
-  }
   const lines = [
+    ['VITE_DEVFLARE_URL', config.apps.devflare?.domain],
     ['VITE_DEVTOOLS_URL', config.apps.devtools?.domain],
     ['VITE_DEVRADAR_URL', config.apps['dev-radar']?.domain],
   ].map(([key, domain]) => `${key}=${domain ? https(domain) : ''}`);
+  if (app === 'devtools') {
+    lines.push(`VITE_DEVTOOLS_LOCAL_ONLY=${isLocalOnly(config, app)}`);
+  }
   return `# Written by \`pnpm deploy:configure\`.\n${lines.join('\n')}\n`;
 }
 

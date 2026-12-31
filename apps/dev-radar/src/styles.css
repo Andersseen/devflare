@@ -10,6 +10,9 @@
 /* Shared ecosystem tokens (typography, surfaces, borders, dark mode). */
 @import '../../../libs/shared/ui/src/styles/theme.css';
 
+/* Tailwind must see the classes of the shared app shell. */
+@source '../../../libs/shared/shell/src';
+
 /* Tailwind must see the classes used by the shared dashboard board. */
 @source '../../../libs/shared/dashboard-layout/src';
 
@@ -25,10 +28,8 @@
   --accent: #f0f9ff;
   --accent-foreground: #0369a1;
   --ring: #0369a1;
-}
 
-@media (prefers-color-scheme: dark) {
-  :root {
+  @variant dark {
     --primary: #38bdf8;
     --primary-foreground: #082f49;
     --accent: rgba(56, 189, 248, 0.16);

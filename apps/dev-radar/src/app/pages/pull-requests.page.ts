@@ -2,12 +2,9 @@ import type { RouteMeta } from '@analogjs/router';
 import {
   ChangeDetectionStrategy,
   Component,
-  PLATFORM_ID,
   computed,
   inject,
-  signal,
 } from '@angular/core';
-import { isPlatformBrowser } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import {
@@ -19,16 +16,11 @@ import { LucideAngularModule } from 'lucide-angular';
 import type { PullRequestDto } from '../../shared/dto';
 import { CiBadgeComponent } from '../components/ci-badge.component';
 import { PageStateComponent } from '../components/page-state.component';
-import {
-  DEFAULT_PULL_REQUEST_FILTER,
-  filterPullRequests,
-  type PullRequestFilter,
-} from '../radar/filters';
+import { filterPullRequests, type PullRequestFilter } from '../radar/filters';
 import { timeAgo } from '../radar/format';
 import { RadarApi } from '../radar/radar-api.service';
 import { Remote } from '../radar/remote';
-
-const HIDE_BOTS_KEY = 'devradar.pull-requests.hide-bots';
+import { queryParam, stored } from '@org/shell';
 
 export const routeMeta: RouteMeta = {
   title: 'Pull Requests · DevRadar',
@@ -88,7 +80,7 @@ export const routeMeta: RouteMeta = {
                 type="search"
                 placeholder="Title, repository, author or #number"
                 [value]="filter().query"
-                (valueChange)="patch({ query: $event })"
+                (valueChange)="query.set($event)"
                 ariaLabel="Search pull requests"
               />
             </label>
@@ -98,35 +90,35 @@ export const routeMeta: RouteMeta = {
               Repository
               <select
                 voltNativeSelect
-                [ngModel]="filter().repositoryId"
-                (ngModelChange)="patch({ repositoryId: $event })"
+                [ngModel]="repository.value()"
+                (ngModelChange)="repository.set($event)"
                 name="repo"
                 aria-label="Filter by repository"
               >
                 <option value="all">All</option>
                 @for (repo of repositoryOptions(); track repo.id) {
-                  <option [ngValue]="repo.id">{{ repo.name }}</option>
+                  <option [value]="repo.id">{{ repo.name }}</option>
                 }
               </select>
             </label>
             <label class="flex h-control-md items-center gap-2 text-sm">
               <volt-checkbox
                 [checked]="filter().hideDrafts"
-                (checkedChange)="patch({ hideDrafts: $event })"
+                (checkedChange)="hideDrafts.set($event ? 'hidden' : 'shown')"
               />
               Hide drafts
             </label>
             <label class="flex h-control-md items-center gap-2 text-sm">
               <volt-checkbox
                 [checked]="filter().hideBots"
-                (checkedChange)="setHideBots($event)"
+                (checkedChange)="hideBots.set($event)"
               />
               Hide bots
             </label>
             <label class="flex h-control-md items-center gap-2 text-sm">
               <volt-checkbox
                 [checked]="filter().releaseOnly"
-                (checkedChange)="patch({ releaseOnly: $event })"
+                (checkedChange)="releaseOnly.set($event ? '1' : '')"
               />
               Release PRs only
             </label>
@@ -212,17 +204,27 @@ export const routeMeta: RouteMeta = {
 })
 export default class PullRequestsPage {
   readonly #api = inject(RadarApi);
-  readonly #storage = isPlatformBrowser(inject(PLATFORM_ID))
-    ? localStorage
-    : null;
   protected readonly pulls = new Remote<{ pullRequests: PullRequestDto[] }>(
     () => this.#api.pullRequests(),
   );
 
-  protected readonly filter = signal<PullRequestFilter>({
-    ...DEFAULT_PULL_REQUEST_FILTER,
-    hideBots: this.#storage?.getItem(HIDE_BOTS_KEY) === '1',
-  });
+  protected readonly query = queryParam('q', '', { typed: true });
+  protected readonly repository = queryParam('repo', 'all');
+  protected readonly hideDrafts = queryParam('drafts', 'shown');
+  protected readonly releaseOnly = queryParam('release');
+  /** A habit rather than a view: remembered on this device, not in the address. */
+  protected readonly hideBots = stored(
+    'devradar.pull-requests.hide-bots',
+    false,
+    (raw) => raw === true || raw === 1,
+  );
+  protected readonly filter = computed<PullRequestFilter>(() => ({
+    query: this.query.value(),
+    repositoryId: Number(this.repository.value()) || 'all',
+    hideDrafts: this.hideDrafts.value() === 'hidden',
+    hideBots: this.hideBots.value(),
+    releaseOnly: this.releaseOnly.value() === '1',
+  }));
   protected readonly ago = (iso: string | null) => timeAgo(iso);
 
   protected readonly visible = computed(() =>
@@ -239,15 +241,5 @@ export default class PullRequestsPage {
 
   constructor() {
     void this.pulls.load();
-  }
-
-  /** Remembered on this device; the other filters start clean every visit. */
-  protected setHideBots(hideBots: boolean): void {
-    this.patch({ hideBots });
-    this.#storage?.setItem(HIDE_BOTS_KEY, hideBots ? '1' : '0');
-  }
-
-  protected patch(change: Partial<PullRequestFilter>): void {
-    this.filter.set({ ...this.filter(), ...change });
   }
 }

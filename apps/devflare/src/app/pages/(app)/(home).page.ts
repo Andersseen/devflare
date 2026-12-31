@@ -18,6 +18,7 @@ import {
   VoltSkeleton,
   VoltToggleGroup,
   VoltToggleGroupItem,
+  VoltToastService,
 } from '@voltui/components/quartz';
 import {
   DashboardBoard,
@@ -30,7 +31,7 @@ import {
   ProjectHub,
   Projects,
 } from '@org/core';
-import { stored } from '@org/shell';
+import { Confirm, stored } from '@org/shell';
 import { CloudGate } from './cloud/cloud-gate';
 import { TruncatedNotice } from './cloud/truncated-notice';
 import {
@@ -128,11 +129,7 @@ export const routeMeta: RouteMeta = {
               (click)="resetLayout()"
               data-testid="reset-layout"
             >
-              {{
-                confirmingReset()
-                  ? 'Confirm: restore default'
-                  : 'Restore default layout'
-              }}
+              Restore default layout
             </volt-button>
           } @else if (views().projects.length) {
             <volt-button
@@ -183,15 +180,6 @@ export const routeMeta: RouteMeta = {
       }
       @if (editor.error()) {
         <volt-error>{{ editor.error() }}</volt-error>
-      }
-      @if (notice()) {
-        <p
-          class="rounded-md border border-border bg-muted/40 p-3 text-sm"
-          role="status"
-          data-testid="notice"
-        >
-          {{ notice() }}
-        </p>
       }
       @if (editor.editing()) {
         <p class="text-sm text-muted-foreground" data-testid="edit-hint">
@@ -368,6 +356,8 @@ export const routeMeta: RouteMeta = {
   `,
 })
 export default class ProjectsPage {
+  readonly #toast = inject(VoltToastService);
+  readonly #confirm = inject(Confirm);
   protected readonly hub = inject(ProjectHub);
   readonly #cloud = inject(CloudflareAccount);
   readonly #projects = inject(Projects);
@@ -378,8 +368,6 @@ export default class ProjectsPage {
     save: (layout) => this.#custom.saveLayout(layout),
     reset: () => this.#custom.resetLayout(),
   });
-  protected readonly confirmingReset = signal(false);
-  protected readonly notice = signal('');
 
   protected readonly newName = signal('');
   protected readonly newRepoUrl = signal('');
@@ -457,7 +445,7 @@ export default class ProjectsPage {
       void this.hub.load();
       void this.#custom.load().catch((error: unknown) => {
         this.#layoutFailed.set(true);
-        this.notice.set(
+        this.#toast.error(
           error instanceof Error
             ? `Could not load your saved layout: ${error.message}`
             : 'Could not load your saved layout.',
@@ -484,30 +472,28 @@ export default class ProjectsPage {
   }
 
   protected startEdit(): void {
-    this.notice.set('');
-    this.confirmingReset.set(false);
     this.editor.start();
   }
 
   protected cancelEdit(): void {
     this.editor.cancel();
-    this.confirmingReset.set(false);
   }
 
   protected async saveEdit(): Promise<void> {
     if (await this.editor.save()) {
-      this.notice.set('Dashboard saved.');
+      this.#toast.success('Dashboard saved.');
     }
   }
 
   protected async resetLayout(): Promise<void> {
-    if (!this.confirmingReset()) {
-      this.confirmingReset.set(true);
-      return;
-    }
-    this.confirmingReset.set(false);
+    const sure = await this.#confirm.ask({
+      title: 'Restore the default layout?',
+      body: 'Your groups, order and pins are dropped. Projects and their resources stay as they are.',
+      action: 'Restore default',
+    });
+    if (!sure) return;
     if (await this.editor.reset()) {
-      this.notice.set(
+      this.#toast.success(
         'Default layout restored. Your projects and their resources are unchanged.',
       );
     }

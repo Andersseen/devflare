@@ -493,3 +493,75 @@ test.describe('responsive layout', () => {
     expect(overflow).toBeLessThanOrEqual(1);
   });
 });
+
+test.describe('Filters in the address', () => {
+  test('a shared link opens filtered, and Back undoes one step', async ({
+    page,
+  }) => {
+    await page.goto('/repositories?visibility=private');
+    const repos = page.getByTestId('repository-list').locator('[data-repo]');
+    await expect(repos).toHaveCount(1);
+    await expect(page.getByLabel('Filter by visibility')).toHaveValue(
+      'private',
+    );
+    await page.getByLabel('Filter by visibility').selectOption('all');
+    await expect(page).toHaveURL(/\/repositories$/);
+    await expect(repos).toHaveCount(3);
+    await page.getByLabel('Search repositories').pressSequentially('billing');
+    await expect(repos).toHaveCount(1);
+    await expect(page).toHaveURL(/q=billing/);
+    // One step back leaves the search, not one letter of it.
+    await page.goBack();
+    await expect(repos).toHaveCount(3);
+    await expect(page.getByLabel('Search repositories')).toHaveValue('');
+    await page.goBack();
+    await expect(repos).toHaveCount(1);
+    await page.goForward();
+    await expect(repos).toHaveCount(3);
+  });
+
+  test('pull requests: every filter but the habit of hiding bots', async ({
+    page,
+  }) => {
+    await page.goto('/pull-requests?repo=1001&release=1');
+    const items = page.getByTestId('pr-list').locator('[data-pr]');
+    await expect(items).toHaveCount(1);
+    await expect(page.getByLabel('Release PRs only')).toBeChecked();
+    await setChecked(page.getByLabel('Release PRs only'), false);
+    await expect(items).toHaveCount(2);
+    await setChecked(page.getByLabel('Hide drafts'), true);
+    await expect(page).toHaveURL(/repo=1001&drafts=hidden$/);
+    await page.goBack();
+    await expect(page.getByLabel('Hide drafts')).not.toBeChecked();
+    await setChecked(page.getByLabel('Hide bots'), true);
+    await expect(page).toHaveURL(/repo=1001$/);
+  });
+
+  test('prompts load again when Back changes the status', async ({ page }) => {
+    await page.goto('/prompts');
+    const status = page.getByTestId('filter-status');
+    await status.selectOption('dismissed');
+    await expect(page).toHaveURL(/status=dismissed/);
+    const again = page.waitForRequest(/\/api\/v1\/prompts/);
+    await page.goBack();
+    await again;
+    await expect(status).toHaveValue('active');
+  });
+});
+
+test('the palette finds repositories and pull requests', async ({ page }) => {
+  await page.goto('/');
+  await expect(
+    page.getByRole('button', { name: 'Search repositories' }),
+  ).toBeVisible();
+  await page.keyboard.press('Control+k');
+  const field = page.getByRole('combobox', { name: 'Search repositories' });
+  await expect(
+    page.getByRole('group', { name: 'Pull requests' }).getByRole('option'),
+  ).toHaveCount(3);
+  await field.fill('e2e-org/docs');
+  await field.press('Enter');
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'e2e-org/docs' }),
+  ).toBeVisible();
+});

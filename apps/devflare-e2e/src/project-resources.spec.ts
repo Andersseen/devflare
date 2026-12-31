@@ -232,7 +232,9 @@ test.describe('Project resources', () => {
       .filter({ hasText: 'ally-api' });
     await expect(resource).toBeVisible();
     await expect(resource).toHaveAttribute('data-resource-state', 'available');
-    await expect(page.getByRole('status')).toContainText('Linked ally-api');
+    await expect(
+      page.getByRole('status').filter({ hasText: 'Linked ally-api' }),
+    ).toBeVisible();
 
     // The dashboard counts it.
     await page.getByRole('link', { name: 'All projects' }).click();

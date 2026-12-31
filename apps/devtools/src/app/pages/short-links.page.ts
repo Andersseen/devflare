@@ -9,7 +9,9 @@ import {
   VoltCardContent,
   VoltCardHeader,
   VoltCardTitle,
+  VoltToastService,
 } from '@voltui/components/quartz';
+import { Confirm } from '@org/shell';
 import { ConnectedGateComponent } from '../components/connected-gate.component';
 import { CopyButtonComponent } from '../components/copy-button.component';
 import { ConnectedAccess } from '../connected/connected-access.service';
@@ -262,6 +264,8 @@ export const routeMeta: RouteMeta = {
 export default class ShortLinksPage {
   readonly #shortLinks = inject(ShortLinks);
   readonly #access = inject(ConnectedAccess);
+  readonly #toast = inject(VoltToastService);
+  readonly #confirm = inject(Confirm);
 
   protected readonly input = INPUT;
   protected readonly links = signal<ShortLink[]>([]);
@@ -309,6 +313,7 @@ export default class ShortLinksPage {
       this.links.update((links) => [link, ...links]);
       this.slug.set('');
       this.destination.set('');
+      this.#toast.success(`/${link.slug} created.`);
     });
   }
 
@@ -328,26 +333,34 @@ export default class ShortLinksPage {
         }),
       );
       this.editing.set(null);
+      this.#toast.success(`/${this.editSlug()} saved.`);
     });
   }
 
   async toggle(link: ShortLink): Promise<void> {
-    await this.#run(async () =>
-      this.#replace(
-        await this.#shortLinks.update(link.id, { active: !link.active }),
-      ),
-    );
+    await this.#run(async () => {
+      const updated = await this.#shortLinks.update(link.id, {
+        active: !link.active,
+      });
+      this.#replace(updated);
+      this.#toast.success(
+        `/${updated.slug} ${updated.active ? 'enabled' : 'disabled'}.`,
+      );
+    });
   }
 
   async remove(link: ShortLink): Promise<void> {
-    if (
-      typeof window !== 'undefined' &&
-      !window.confirm(`Delete /${link.slug}? Its URL will stop working.`)
-    )
-      return;
+    const sure = await this.#confirm.ask({
+      title: `Delete /${link.slug}?`,
+      body: 'Its URL stops working. This cannot be undone.',
+      action: 'Delete link',
+      destructive: true,
+    });
+    if (!sure) return;
     await this.#run(async () => {
       await this.#shortLinks.remove(link.id);
       this.links.update((links) => links.filter((l) => l.id !== link.id));
+      this.#toast.success(`/${link.slug} deleted.`);
     });
   }
 

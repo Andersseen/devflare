@@ -85,7 +85,7 @@ export function writeConfigs(config) {
     );
     written.push(`apps/${app}/${configFile(config)}`);
   }
-  for (const app of ['devflare', 'devtools']) {
+  for (const app of ['devflare', 'devtools', 'dev-radar']) {
     if (!config.apps[app] || config.environment === 'staging') continue;
     const file = `apps/${app}/.env.production.local`;
     writeFileSync(join(ROOT, file), buildEnv(config, app));

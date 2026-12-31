@@ -8,8 +8,10 @@ import {
   VoltCardContent,
   VoltButton,
   VoltError,
+  VoltToastService,
 } from '@voltui/components/quartz';
 import { DevAuthAdminService, type AdminSession } from '@org/core';
+import { Confirm } from '@org/shell';
 
 /**
  * Live DevAuth sessions. Only fields better-auth actually records are shown —
@@ -101,6 +103,8 @@ import { DevAuthAdminService, type AdminSession } from '@org/core';
 })
 export class SessionsPanel {
   readonly admin = inject(DevAuthAdminService);
+  readonly #toast = inject(VoltToastService);
+  readonly #confirm = inject(Confirm);
   readonly busy = signal(false);
 
   constructor() {
@@ -111,11 +115,12 @@ export class SessionsPanel {
     void this.admin.loadSessions();
   }
 
-  private async run(action: () => Promise<void>): Promise<void> {
+  private async run(action: () => Promise<void>, done: string): Promise<void> {
     this.busy.set(true);
     this.admin.setError('');
     try {
       await action();
+      this.#toast.success(done);
     } catch (error) {
       this.admin.setError(
         error instanceof Error ? error.message : 'Something went wrong',
@@ -129,22 +134,24 @@ export class SessionsPanel {
     return this.run(async () => {
       await this.admin.revokeSession(session.id);
       await this.admin.loadSessions();
-    });
+    }, 'Session revoked.');
   }
 
-  revokeAllForUser(session: AdminSession): Promise<void> {
-    if (
-      typeof window !== 'undefined' &&
-      !window.confirm(
-        `Revoke every session for ${session.userEmail || session.userId}? They will be signed out everywhere.`,
-      )
-    ) {
-      return Promise.resolve();
-    }
-
-    return this.run(async () => {
-      await this.admin.revokeUserSessions(session.userId);
-      await this.admin.loadSessions();
+  async revokeAllForUser(session: AdminSession): Promise<void> {
+    const sure = await this.#confirm.ask({
+      title: 'Revoke every session?',
+      body: `${session.userEmail || session.userId} will be signed out everywhere.`,
+      action: 'Revoke all',
+      destructive: true,
     });
+    if (!sure) return;
+
+    return this.run(
+      async () => {
+        await this.admin.revokeUserSessions(session.userId);
+        await this.admin.loadSessions();
+      },
+      `Every session of ${session.userEmail || session.userId} revoked.`,
+    );
   }
 }

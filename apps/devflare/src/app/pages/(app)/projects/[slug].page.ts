@@ -22,6 +22,7 @@ import {
   VoltInput,
   VoltLabel,
   VoltSkeleton,
+  VoltToastService,
 } from '@voltui/components/quartz';
 import {
   CloudflareAccount,
@@ -48,6 +49,8 @@ import {
 } from '../dashboard-projects';
 import { LinkResourcesPanel } from './link-resources-panel';
 import { ResourceList } from './resource-list';
+import { Confirm } from '@org/shell';
+import { redeployQuestion } from '../../../components/commands';
 
 export const routeMeta: RouteMeta = {
   title: (route) => `${route.paramMap.get('slug')} · DevFlare`,
@@ -150,14 +153,6 @@ export const routeMeta: RouteMeta = {
 
       @if (hub.error()) {
         <volt-error>{{ hub.error() }}</volt-error>
-      }
-      @if (notice()) {
-        <p
-          role="status"
-          class="rounded-md bg-emerald-500/10 px-3 py-2 text-sm text-emerald-700 dark:text-emerald-400"
-        >
-          {{ notice() }}
-        </p>
       }
       @for (message of errors(); track $index) {
         <volt-error>{{ message }}</volt-error>
@@ -477,29 +472,14 @@ export const routeMeta: RouteMeta = {
                 Deleting removes the project and its resource links from
                 DevFlare. Nothing on Cloudflare is touched.
               </p>
-              @if (confirmingDelete()) {
-                <div class="flex items-center gap-2">
-                  <volt-button
-                    size="sm"
-                    variant="ghost"
-                    (click)="confirmingDelete.set(false)"
-                  >
-                    Cancel
-                  </volt-button>
-                  <volt-button size="sm" (click)="deleteProject(project.id)">
-                    Delete {{ project.name }}
-                  </volt-button>
-                </div>
-              } @else {
-                <volt-button
-                  size="sm"
-                  variant="outline"
-                  (click)="confirmingDelete.set(true)"
-                >
-                  <lucide-icon name="trash-2" class="mr-1 h-4 w-4" />
-                  Delete project
-                </volt-button>
-              }
+              <volt-button
+                size="sm"
+                variant="outline"
+                (click)="deleteProject(project.id, project.name)"
+              >
+                <lucide-icon name="trash-2" class="mr-1 h-4 w-4" />
+                Delete project
+              </volt-button>
             </div>
           </section>
         }
@@ -520,13 +500,14 @@ export default class ProjectDetailPage {
   readonly #projects = inject(Projects);
   readonly #custom = inject(DashboardCustomization);
   readonly #router = inject(Router);
+  readonly #toast = inject(VoltToastService);
+  readonly #confirm = inject(Confirm);
 
   protected readonly meta = RESOURCE_TYPE_META;
   protected readonly relative = formatRelative;
   protected readonly repoText = repoLabel;
 
   readonly #asked = signal(false);
-  protected readonly notice = signal('');
   protected readonly errors = signal<string[]>([]);
   protected readonly linking = signal(false);
   protected readonly linkBusy = signal(false);
@@ -536,7 +517,6 @@ export default class ProjectDetailPage {
   protected readonly editName = signal('');
   protected readonly editRepoUrl = signal('');
   protected readonly savingDetails = signal(false);
-  protected readonly confirmingDelete = signal(false);
 
   protected readonly deployments = signal<Record<string, CloudDeployment[]>>(
     {},
@@ -658,7 +638,7 @@ export default class ProjectDetailPage {
     this.linkBusy.set(false);
 
     if (linked.length) {
-      this.notice.set(
+      this.#toast.success(
         linked.length === 1
           ? `Linked ${linked[0]}.`
           : `Linked ${linked.length} resources.`,
@@ -680,9 +660,9 @@ export default class ProjectDetailPage {
     this.unlinking.set(link.id);
     try {
       await this.#projects.unlinkResource(project.id, link.id);
-      this.notice.set(`Unlinked ${resource.name}.`);
+      this.#toast.success(`Unlinked ${resource.name}.`);
     } catch (error: unknown) {
-      this.errors.set([messageOf(error, 'Could not unlink the resource')]);
+      this.#toast.error(messageOf(error, 'Could not unlink the resource'));
     } finally {
       this.unlinking.set(null);
     }
@@ -702,11 +682,11 @@ export default class ProjectDetailPage {
       );
       const { failures } = await this.linkAll(project.id, view.resources);
 
-      this.notice.set(`Saved ${project.name} as a project.`);
+      this.#toast.success(`Saved ${project.name} as a project.`);
       this.errors.set(failures);
       await this.goToProject(project.id, view.slug);
     } catch (error: unknown) {
-      this.errors.set([messageOf(error, 'Could not save the project')]);
+      this.#toast.error(messageOf(error, 'Could not save the project'));
     } finally {
       this.saving.set(false);
     }
@@ -724,39 +704,47 @@ export default class ProjectDetailPage {
         name: this.editName().trim(),
         repoUrl: this.editRepoUrl().trim() || null,
       });
-      this.notice.set('Project details saved.');
+      this.#toast.success('Project details saved.');
       await this.goToProject(updated.id, this.slug());
     } catch (error: unknown) {
-      this.errors.set([messageOf(error, 'Could not save the project')]);
+      this.#toast.error(messageOf(error, 'Could not save the project'));
     } finally {
       this.savingDetails.set(false);
     }
   }
 
-  protected async deleteProject(id: string): Promise<void> {
+  protected async deleteProject(id: string, name: string): Promise<void> {
+    const sure = await this.#confirm.ask({
+      title: `Delete ${name}?`,
+      body: 'The project and its resource links leave DevFlare. Nothing on Cloudflare is touched.',
+      action: 'Delete project',
+      destructive: true,
+    });
+    if (!sure) return;
     this.clearMessages();
     try {
       await this.#projects.deleteProject(id);
+      this.#toast.success(`${name} deleted.`);
       await this.#router.navigate(['/']);
     } catch (error: unknown) {
-      this.errors.set([messageOf(error, 'Could not delete the project')]);
-      this.confirmingDelete.set(false);
+      this.#toast.error(messageOf(error, 'Could not delete the project'));
     }
   }
 
   protected async redeploy(project: CloudPagesProject): Promise<void> {
+    if (!(await this.#confirm.ask(redeployQuestion(project)))) return;
     this.acting.set(project.name);
     this.clearMessages();
 
     try {
       await this.#cloud.deployPages(project.name);
-      this.notice.set(
+      this.#toast.success(
         `Redeploy started for ${project.name}. Cloudflare will update the latest deployment shortly.`,
       );
       await this.hub.load(true);
       await this.loadDeployments(true);
     } catch (error: unknown) {
-      this.errors.set([messageOf(error, 'Could not start redeploy')]);
+      this.#toast.error(messageOf(error, 'Could not start redeploy'));
     } finally {
       this.acting.set('');
     }
@@ -793,7 +781,6 @@ export default class ProjectDetailPage {
   }
 
   private clearMessages(): void {
-    this.notice.set('');
     this.errors.set([]);
   }
 

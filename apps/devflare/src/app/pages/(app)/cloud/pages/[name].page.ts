@@ -17,14 +17,18 @@ import {
   VoltCardContent,
   VoltButton,
   VoltError,
+  VoltToastService,
 } from '@voltui/components/quartz';
 import {
   CloudflareAccount,
   formatRelative,
   type CloudPagesDetail,
+  type CloudDeployment,
 } from '@org/core';
 import { DeploymentStatus } from '../deployment-status';
 import { ResourceOwner } from '../resource-owner';
+import { Confirm } from '@org/shell';
+import { redeployQuestion } from '../../../../components/commands';
 
 export const routeMeta: RouteMeta = {
   title: (route) => `${route.paramMap.get('name')} · DevFlare`,
@@ -104,31 +108,10 @@ export const routeMeta: RouteMeta = {
 
         <div class="flex items-center gap-2 shrink-0">
           @if (canDeploy()) {
-            @if (pending()?.kind === 'deploy') {
-              <span class="text-sm text-muted-foreground"
-                >Deploy {{ productionBranch() }}?</span
-              >
-              <volt-button size="sm" [disabled]="acting()" (click)="deploy()">
-                Confirm
-              </volt-button>
-              <volt-button
-                size="sm"
-                variant="outline"
-                [disabled]="acting()"
-                (click)="cancel()"
-              >
-                Cancel
-              </volt-button>
-            } @else {
-              <volt-button
-                size="sm"
-                [disabled]="acting()"
-                (click)="askDeploy()"
-              >
-                <lucide-icon name="rocket" class="w-4 h-4 mr-1" />
-                Deploy
-              </volt-button>
-            }
+            <volt-button size="sm" [disabled]="acting()" (click)="deploy()">
+              <lucide-icon name="rocket" class="w-4 h-4 mr-1" />
+              Deploy
+            </volt-button>
           } @else if (detail()) {
             <!-- Saying nothing here reads as a missing feature. Cloudflare
                  genuinely cannot rebuild a direct-upload project: it holds no
@@ -155,13 +138,6 @@ export const routeMeta: RouteMeta = {
 
       @if (error()) {
         <volt-error>{{ error() }}</volt-error>
-      }
-      @if (notice()) {
-        <p
-          class="text-sm rounded-md bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 px-3 py-2"
-        >
-          {{ notice() }}
-        </p>
       }
 
       @if (loading() && !detail()) {
@@ -201,39 +177,18 @@ export const routeMeta: RouteMeta = {
                       </div>
                       <div class="flex items-center gap-2 shrink-0">
                         @if (canRollbackTo(deployment, first)) {
-                          @if (pending()?.id === deployment.id) {
-                            <span class="text-sm text-muted-foreground"
-                              >Roll back to this?</span
-                            >
-                            <volt-button
-                              size="sm"
-                              [disabled]="acting()"
-                              (click)="rollback(deployment.id)"
-                            >
-                              Confirm
-                            </volt-button>
-                            <volt-button
-                              size="sm"
-                              variant="outline"
-                              [disabled]="acting()"
-                              (click)="cancel()"
-                            >
-                              Cancel
-                            </volt-button>
-                          } @else {
-                            <volt-button
-                              size="sm"
-                              variant="outline"
-                              [disabled]="acting()"
-                              (click)="askRollback(deployment.id)"
-                            >
-                              <lucide-icon
-                                name="rotate-ccw"
-                                class="w-3.5 h-3.5 mr-1"
-                              />
-                              Rollback
-                            </volt-button>
-                          }
+                          <volt-button
+                            size="sm"
+                            variant="outline"
+                            [disabled]="acting()"
+                            (click)="rollback(deployment)"
+                          >
+                            <lucide-icon
+                              name="rotate-ccw"
+                              class="w-3.5 h-3.5 mr-1"
+                            />
+                            Rollback
+                          </volt-button>
                         }
                         <span
                           class="text-sm text-muted-foreground whitespace-nowrap"
@@ -279,6 +234,8 @@ export const routeMeta: RouteMeta = {
 })
 export default class CloudPagesDetailPage {
   #cloud = inject(CloudflareAccount);
+  #toast = inject(VoltToastService);
+  #confirm = inject(Confirm);
 
   /** Bound from the route by `withComponentInputBinding()`. */
   readonly name = input.required<string>();
@@ -286,10 +243,7 @@ export default class CloudPagesDetailPage {
   detail = signal<CloudPagesDetail | null>(null);
   loading = signal(true);
   error = signal('');
-  notice = signal('');
 
-  /** The action awaiting a second click, if any. */
-  pending = signal<{ kind: 'deploy' | 'rollback'; id?: string } | null>(null);
   acting = signal(false);
 
   protected readonly relative = formatRelative;
@@ -322,28 +276,26 @@ export default class CloudPagesDetailPage {
     );
   }
 
-  askDeploy() {
-    this.pending.set({ kind: 'deploy' });
-  }
-
-  askRollback(id: string) {
-    this.pending.set({ kind: 'rollback', id });
-  }
-
-  cancel() {
-    this.pending.set(null);
-  }
-
   async deploy() {
+    const project = this.detail()?.project;
+    if (!project || !(await this.#confirm.ask(redeployQuestion(project)))) {
+      return;
+    }
     await this.act(
       () => this.#cloud.deployPages(this.name()),
       `Deploying ${this.productionBranch()} — the build takes a minute.`,
     );
   }
 
-  async rollback(deploymentId: string) {
+  async rollback(deployment: CloudDeployment) {
+    const sure = await this.#confirm.ask({
+      title: 'Roll back production?',
+      body: `${deployment.commitMessage ?? deployment.shortId} (${formatRelative(deployment.createdOn)}) becomes the live version of ${this.name()}. The current one stays in the history.`,
+      action: 'Roll back',
+    });
+    if (!sure) return;
     await this.act(
-      () => this.#cloud.rollbackPages(this.name(), deploymentId),
+      () => this.#cloud.rollbackPages(this.name(), deployment.id),
       'Rolled back. The previous deployment is still in the history.',
     );
   }
@@ -351,15 +303,13 @@ export default class CloudPagesDetailPage {
   private async act(run: () => Promise<unknown>, success: string) {
     this.acting.set(true);
     this.error.set('');
-    this.notice.set('');
     try {
       await run();
-      this.notice.set(success);
-      this.pending.set(null);
+      this.#toast.success(success);
       // The listing the server memoized is now wrong by definition.
       await this.load(true);
     } catch (error: unknown) {
-      this.error.set(
+      this.#toast.error(
         error instanceof Error ? error.message : 'The action failed',
       );
     } finally {
