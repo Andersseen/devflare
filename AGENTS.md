@@ -75,7 +75,7 @@ dev-auth-elements:build:flow` respectively (pure npm — `@flowview/compiler`;
 - Package manager: **pnpm** (never npm/yarn). Node ≥ 22.
 - Run everything: `pnpm dev:all` → DevFlare :4200, DevTools :4300, DevRadar :4400,
   auth :8787.
-- Test user: `test@devflare.com` / `TestPass123` (create with `pnpm seed:user`).
+- Test user: `test@devflare.com` / `TestPass123` (`pnpm local:setup` creates it).
 - TS path aliases: `@org/core`, `@org/ui`, `@dev-auth/angular`, `@org/deploy`,
   `@dev-auth/client`, `@dev-auth/core`, `@dev-auth/elements` (see
   `tsconfig.base.json`).

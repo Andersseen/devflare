@@ -274,21 +274,14 @@ DevRadar ──► DevAuth          sign-in only (separate OAuth client)
 
 ```bash
 pnpm install
-cp apps/dev-radar/.dev.vars.example apps/dev-radar/.dev.vars   # then edit
-pnpm db:migrate:radar:local        # local D1 (miniflare) → apps/dev-radar/.wrangler
+pnpm local:setup                   # secrets, local D1 databases and test user
 pnpm dev:radar                     # http://localhost:4400
 pnpm dev:all                       # DevAuth :8787 + DevFlare :4200 + DevTools :4300 + DevRadar :4400
 ```
 
-To sign in locally you need DevAuth running (`pnpm dev:auth`) and the
-`dev-radar-dev` client's secret on both sides:
-
-1. Generate a secret: `openssl rand -base64 32`.
-2. `apps/dev-radar/.dev.vars` → `DEV_AUTH_CLIENT_SECRET=<secret>`.
-3. `apps/dev-auth/.dev.vars` → add `"dev-radar-dev":"<secret>"` to the
-   `OAUTH_CLIENT_SECRETS` JSON object, then restart DevAuth.
-4. `pnpm seed:user`, open <http://localhost:4400>, sign in as
-   `test@devflare.com` (allowlisted locally in `wrangler.toml`).
+To sign in locally you need DevAuth running (`pnpm dev:auth`). Open
+<http://localhost:4400> and sign in as `test@devflare.com` (allowlisted locally
+in `wrangler.toml`).
 
 Without GitHub App credentials the app runs in its **disconnected** state and
 says so; it never invents data.

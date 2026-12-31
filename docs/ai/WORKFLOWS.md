@@ -4,7 +4,7 @@
 
 ```bash
 pnpm install
-cp .env.sample .env        # fill in at least BETTER_AUTH_SECRET
+pnpm local:setup           # apps/*/.dev.vars, local D1 and the test user; safe to repeat
 ```
 
 ## Daily development
@@ -14,10 +14,10 @@ pnpm dev:all      # auth (:8787) + DevFlare (:4200) + DevTools (:4300) + DevRada
 pnpm dev:app      # DevFlare only  → http://localhost:4200
 pnpm dev:tools    # DevTools only  → http://localhost:4300 (local tools need nothing
                   # else; connected tools need dev:auth + db:migrate:tools:local)
-pnpm dev:radar    # DevRadar only → http://localhost:4400 (needs dev:auth + db:migrate:radar:local
-                  # + the dev-radar-dev client secret; see apps/dev-radar/README.md)
+pnpm dev:radar    # DevRadar only → http://localhost:4400 (needs dev:auth; see apps/dev-radar/README.md)
 pnpm dev:auth     # auth only      → http://localhost:8787
 pnpm seed:user    # create test user (auth service must be running)
+pnpm check:local  # sign the test user in to the three running apps over HTTP
 ```
 
 Test login: `test@devflare.com` / `TestPass123`.

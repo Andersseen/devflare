@@ -84,7 +84,7 @@ the DevFlare app on `:4200`.
 
 ### Local secrets
 
-`apps/dev-auth/.dev.vars` — gitignored and untracked; keep it that way, and see
+`pnpm local:setup` writes them. They live in `apps/dev-auth/.dev.vars` — gitignored and untracked; keep it that way, and see
 [Secret rotation still owed](#secret-rotation-still-owed) for the value that was
 committed before it was:
 

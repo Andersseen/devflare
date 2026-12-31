@@ -108,7 +108,7 @@ export function planSecrets(files, generate = newSecret) {
       );
       continue;
     }
-    const value = own ?? registered ?? generate();
+    const value = own || registered || generate();
     if (!own) append(app, 'DEV_AUTH_CLIENT_SECRET', value);
     if (!registered) missing[clientId] = value;
   }

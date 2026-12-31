@@ -166,16 +166,17 @@ No app imports another; shared code goes through
 
 ```bash
 pnpm install
-cp .env.sample .env       # fill in your values
-pnpm db:migrate:local     # set up the local D1 databases
+pnpm local:setup          # secrets, databases and test user; safe to repeat
 pnpm dev:all              # DevAuth :8787 · DevFlare :4200 · DevTools :4300 · DevRadar :4400
-pnpm seed:user            # in another terminal
 ```
 
 Open <http://localhost:4200> and sign in with `test@devflare.com` /
-`TestPass123`. DevTools at <http://localhost:4300> needs no account and no
-other service. DevRadar (<http://localhost:4400>) needs DevAuth plus its own
-OAuth client secret — see [apps/dev-radar/README.md](apps/dev-radar/README.md).
+`TestPass123`. The same account signs
+in to DevTools (<http://localhost:4300>), whose local tools need no account, and
+to DevRadar (<http://localhost:4400>). `pnpm check:local` proves all three.
+
+Secrets go to `apps/*/.dev.vars`, which Git ignores. An existing one is never
+replaced or printed.
 
 | Script           | Starts                |
 | ---------------- | --------------------- |
