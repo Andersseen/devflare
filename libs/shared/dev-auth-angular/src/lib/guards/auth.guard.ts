@@ -28,7 +28,8 @@ export const authGuard: CanActivateFn = async () => {
   return router.createUrlTree(['/login']);
 };
 
-export const guestGuard: CanActivateFn = async () => {
+/** Sends a signed-in visitor to `?returnTo=`, when it is a path of this app. */
+export const guestGuard: CanActivateFn = async (route) => {
   const auth = inject(DevAuth);
   const router = inject(Router);
   const isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
@@ -37,5 +38,6 @@ export const guestGuard: CanActivateFn = async () => {
 
   await auth.ready();
   if (!auth.isAuthenticated()) return true;
-  return router.createUrlTree(['/']);
+  const returnTo = route.queryParamMap.get('returnTo') ?? '';
+  return router.parseUrl(/^\/(?![/\\])/.test(returnTo) ? returnTo : '/');
 };

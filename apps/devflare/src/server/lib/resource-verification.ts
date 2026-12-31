@@ -19,6 +19,7 @@ import {
   listR2Buckets,
   listWorkers,
   type CloudflareConfig,
+  type Listing,
 } from './cloudflare';
 import type { ProjectResourceType } from './project-rows';
 
@@ -31,7 +32,7 @@ export interface InventoryRef {
 export type InventoryReader = (
   type: ProjectResourceType,
   refresh: boolean,
-) => Promise<InventoryRef[]>;
+) => Promise<{ items: InventoryRef[]; truncated: boolean }>;
 
 export type VerifyOutcome =
   | { status: 'found'; resourceId: string; resourceName: string }
@@ -42,6 +43,13 @@ export type VerifyOutcome =
       /** Upstream status: 401/403 is a permission problem, else availability. */
       httpStatus: number;
     };
+
+function refs<T>(
+  listing: Listing<T>,
+  toRef: (item: T) => InventoryRef,
+): { items: InventoryRef[]; truncated: boolean } {
+  return { items: listing.items.map(toRef), truncated: listing.truncated };
+}
 
 /**
  * Maps each product's listing to the identifier this table stores. D1 and KV
@@ -55,27 +63,30 @@ export function cloudflareInventoryReader(
   return async (type, refresh) => {
     switch (type) {
       case 'worker':
-        return (await listWorkers(config, refresh)).map((script) => ({
-          resourceId: script.id,
-          resourceName: script.id,
-        }));
+        return {
+          items: (await listWorkers(config, refresh)).map((script) => ({
+            resourceId: script.id,
+            resourceName: script.id,
+          })),
+          truncated: false,
+        };
       case 'pages':
-        return (await listPagesProjects(config, refresh)).map((project) => ({
+        return refs(await listPagesProjects(config, refresh), (project) => ({
           resourceId: project.name,
           resourceName: project.name,
         }));
       case 'd1':
-        return (await listD1Databases(config, refresh)).map((database) => ({
+        return refs(await listD1Databases(config, refresh), (database) => ({
           resourceId: database.uuid,
           resourceName: database.name,
         }));
       case 'kv':
-        return (await listKvNamespaces(config, refresh)).map((namespace) => ({
+        return refs(await listKvNamespaces(config, refresh), (namespace) => ({
           resourceId: namespace.id,
           resourceName: namespace.title,
         }));
       case 'r2':
-        return (await listR2Buckets(config, refresh)).map((bucket) => ({
+        return refs(await listR2Buckets(config, refresh), (bucket) => ({
           resourceId: bucket.name,
           resourceName: bucket.name,
         }));
@@ -91,17 +102,31 @@ export async function verifyCloudflareResource(
   try {
     // The memoized listing first; a miss is re-asked fresh, because a resource
     // created in the last minute is exactly the one someone is about to link.
-    const match =
-      (await read(type, false)).find((ref) => ref.resourceId === resourceId) ??
-      (await read(type, true)).find((ref) => ref.resourceId === resourceId);
+    const cached = await read(type, false);
+    let match = cached.items.find((ref) => ref.resourceId === resourceId);
+    let truncated = cached.truncated;
+    if (!match) {
+      const fresh = await read(type, true);
+      match = fresh.items.find((ref) => ref.resourceId === resourceId);
+      truncated = fresh.truncated;
+    }
 
-    return match
-      ? {
-          status: 'found',
-          resourceId: match.resourceId,
-          resourceName: match.resourceName,
-        }
-      : { status: 'not-found' };
+    if (match) {
+      return {
+        status: 'found',
+        resourceId: match.resourceId,
+        resourceName: match.resourceName,
+      };
+    }
+    // Part of the listing was never read, so its absence proves nothing.
+    if (truncated) {
+      return {
+        status: 'unverifiable',
+        reason: 'The account has more resources than DevFlare could list',
+        httpStatus: 502,
+      };
+    }
+    return { status: 'not-found' };
   } catch (error) {
     if (error instanceof CloudflareApiError) {
       return {

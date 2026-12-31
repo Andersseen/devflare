@@ -26,6 +26,8 @@ export interface AdminClient {
   source: 'config' | 'managed';
   /** Config clients cannot be edited; the API says so rather than the UI guessing. */
   readOnly: boolean;
+  /** Configured, but nobody can sign in through it until its secret is set. */
+  missingSecret?: boolean;
 }
 
 export interface GithubSettings {

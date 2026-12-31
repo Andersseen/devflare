@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { convertToParamMap, provideRouter } from '@angular/router';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { authGuard, guestGuard } from './auth.guard';
 import { DevAuth } from '../services/auth.service';
@@ -13,9 +13,12 @@ import { DevAuth } from '../services/auth.service';
 
 type Guard = typeof authGuard;
 
-function runGuard(guard: Guard) {
+function runGuard(guard: Guard, query: Record<string, string> = {}) {
   return TestBed.runInInjectionContext(() =>
-    guard({} as Parameters<Guard>[0], {} as Parameters<Guard>[1]),
+    guard(
+      { queryParamMap: convertToParamMap(query) } as Parameters<Guard>[0],
+      {} as Parameters<Guard>[1],
+    ),
   );
 }
 
@@ -51,9 +54,14 @@ describe('authGuard / guestGuard', () => {
     await expect(runGuard(guestGuard)).resolves.toBe(true);
   });
 
-  it('guestGuard redirects an authenticated user to /', async () => {
+  it.each([
+    [{}, '/'],
+    [{ returnTo: '/settings?tab=identity' }, '/settings?tab=identity'],
+    [{ returnTo: '//example.com' }, '/'],
+    [{ returnTo: '/\\example.com' }, '/'],
+    [{ returnTo: 'https://example.com' }, '/'],
+  ])('guestGuard sends an authenticated user with %o to %s', async (q, to) => {
     isAuthenticated.mockReturnValue(true);
-    const result = await runGuard(guestGuard);
-    expect(result).not.toBe(true);
+    expect(String(await runGuard(guestGuard, q))).toBe(to);
   });
 });

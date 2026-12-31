@@ -2,9 +2,8 @@ import { renderValue } from '@flowview/runtime';
 
 export function render(context) {
   let output = '';
-  output += '<and-card';
-  output += ' variant="elevated"';
-  output += ' padded';
+  output += '<div';
+  output += ' class="card"';
   output += ' and-layout="vertical gap:md align:center"';
   output += ' and-motion="fade-in slide-in-up"';
   output += ' and-motion-trigger="enter"';
@@ -27,12 +26,16 @@ export function render(context) {
       output += '\n  ';
     output += '</div>';
     output += '\n\n  ';
+    output += '<p id="message" class="message" role="alert"></p>';
+    output += '\n\n  ';
     output += '<p and-text="p-xs align:center color:muted">\n    This is the identity provider itself, not an application. Open the app you\n    want to use and sign in from there — it will bring you back here only if it\n    needs you to authenticate.\n  </p>';
     output += '\n\n  ';
-    output += '<and-button id="signout-btn" variant="outline" data-full>\n    <and-icon slot="start" name="log-out" size="16"></and-icon>\n    Sign out\n  </and-button>';
+    output += '<button type="button" class="btn btn-outline btn-full" id="others-btn">\n    <and-icon name="lock" size="16"></and-icon>\n    Close the other sessions\n  </button>';
+    output += '\n\n  ';
+    output += '<button type="button" class="btn btn-outline btn-full" id="signout-btn">\n    <and-icon name="arrow-right" size="16"></and-icon>\n    Sign out\n  </button>';
     output += '\n';
-  output += '</and-card>';
-  output += '\n\n<script type="module">\n  (function() {\n    const button = document.getElementById(\'signout-btn\');\n    const toaster = document.getElementById(\'toaster\');\n\n    button.addEventListener(\'click\', async function() {\n      button.loading = true;\n\n      try {\n        const res = await fetch(\'/api/auth/sign-out\', {\n          method: \'POST\',\n          headers: { \'Content-Type\': \'application/json\' },\n          credentials: \'include\',\n          body: \'{}\'\n        });\n\n        if (!res.ok) {\n          const data = await res.json().catch(function() { return {}; });\n          throw new Error(data.message || data.error || \'Could not sign out\');\n        }\n\n        window.location.href = \'/login\';\n      } catch (err) {\n        button.loading = false;\n        toaster.present(err.message || \'Could not sign out\', \'error\');\n      }\n    });\n  })();\n</script>\n';
+  output += '</div>';
+  output += '\n\n<script type="module">\n  (function() {\n    const { showMessage, setBusy } = window.authPage;\n    const button = document.getElementById(\'signout-btn\');\n\n    const othersBtn = document.getElementById(\'others-btn\');\n\n    // Every session of this account except the one in this browser. The provider\n    // signs a five-minute copy of each session into its cookie, so another\n    // browser can stay signed in here for that long.\n    othersBtn.addEventListener(\'click\', async function() {\n      showMessage(\'\');\n      setBusy(othersBtn, true);\n\n      try {\n        const res = await fetch(\'/api/auth/revoke-other-sessions\', {\n          method: \'POST\',\n          headers: { \'Content-Type\': \'application/json\' },\n          credentials: \'include\',\n          body: \'{}\'\n        });\n\n        if (!res.ok) {\n          const data = await res.json().catch(function() { return {}; });\n          throw new Error(data.message || data.error || \'Could not close the other sessions\');\n        }\n\n        showMessage(\n          \'Your other sessions are closed. It can take up to five minutes to reach every browser.\',\n          \'success\'\n        );\n      } catch (err) {\n        showMessage(err.message || \'Could not close the other sessions\', \'error\');\n      } finally {\n        setBusy(othersBtn, false);\n      }\n    });\n\n    button.addEventListener(\'click\', async function() {\n      setBusy(button, true);\n\n      try {\n        const res = await fetch(\'/api/auth/sign-out\', {\n          method: \'POST\',\n          headers: { \'Content-Type\': \'application/json\' },\n          credentials: \'include\',\n          body: \'{}\'\n        });\n\n        if (!res.ok) {\n          const data = await res.json().catch(function() { return {}; });\n          throw new Error(data.message || data.error || \'Could not sign out\');\n        }\n\n        window.location.href = \'/login\';\n      } catch (err) {\n        setBusy(button, false);\n        showMessage(err.message || \'Could not sign out\', \'error\');\n      }\n    });\n  })();\n</script>\n';
 
   return output;
 }

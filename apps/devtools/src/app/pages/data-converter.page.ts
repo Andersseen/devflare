@@ -1,3 +1,4 @@
+import type { RouteMeta } from '@analogjs/router';
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DataConverter } from '../tools/data-converter.service';
@@ -8,8 +9,12 @@ import {
   VoltCardHeader,
   VoltCardTitle,
   VoltTextarea,
-} from '@voltui/components';
+} from '@voltui/components/quartz';
 import { LucideAngularModule } from 'lucide-angular';
+
+export const routeMeta: RouteMeta = {
+  title: 'Data Converter · DevTools',
+};
 
 @Component({
   selector: 'app-data-converter-page',
@@ -32,7 +37,9 @@ import { LucideAngularModule } from 'lucide-angular';
         </p>
       </div>
 
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
+      <div
+        class="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-4 items-start"
+      >
         <!-- JSON Panel -->
         <volt-card>
           <volt-card-header class="flex flex-row items-center justify-between">
@@ -47,7 +54,9 @@ import { LucideAngularModule } from 'lucide-angular';
             </div>
           </volt-card-header>
           <volt-card-content>
+            <label for="jsonInput" class="sr-only">JSON</label>
             <volt-textarea
+              [id]="'jsonInput'"
               [(value)]="jsonInput"
               (valueChange)="onJsonChange($event)"
               placeholder='[{"name": "John", "age": 30}]'
@@ -57,7 +66,9 @@ import { LucideAngularModule } from 'lucide-angular';
               [state]="jsonError() ? 'error' : 'default'"
             />
             @if (jsonError()) {
-              <p class="text-xs text-red-500 font-medium mt-2">
+              <p
+                class="text-xs text-red-700 dark:text-red-400 font-medium mt-2"
+              >
                 {{ jsonError() }}
               </p>
             }
@@ -65,7 +76,9 @@ import { LucideAngularModule } from 'lucide-angular';
         </volt-card>
 
         <!-- Controls -->
-        <div class="flex lg:flex-col items-center justify-center gap-4 py-2">
+        <div
+          class="flex flex-wrap lg:flex-col items-center justify-center gap-4 py-2 lg:self-center"
+        >
           <volt-button
             variant="solid"
             (click)="convertJsonToCsv()"
@@ -75,7 +88,7 @@ import { LucideAngularModule } from 'lucide-angular';
               name="arrow-right-left"
               class="w-4 h-4 lg:rotate-0 rotate-90"
             />
-            <span class="ml-2 hidden lg:inline">JSON → CSV</span>
+            <span class="ml-2">JSON → CSV</span>
           </volt-button>
           <volt-button
             variant="outline"
@@ -86,7 +99,7 @@ import { LucideAngularModule } from 'lucide-angular';
               name="arrow-right-left"
               class="w-4 h-4 lg:rotate-0 rotate-90"
             />
-            <span class="ml-2 hidden lg:inline">CSV → JSON</span>
+            <span class="ml-2">CSV → JSON</span>
           </volt-button>
         </div>
 
@@ -99,7 +112,9 @@ import { LucideAngularModule } from 'lucide-angular';
             >
           </volt-card-header>
           <volt-card-content>
+            <label for="csvInput" class="sr-only">CSV</label>
             <volt-textarea
+              [id]="'csvInput'"
               [(value)]="csvInput"
               placeholder="name,age&#10;John,30"
               class="font-mono text-xs"
@@ -108,7 +123,9 @@ import { LucideAngularModule } from 'lucide-angular';
               [state]="csvError() ? 'error' : 'default'"
             />
             @if (csvError()) {
-              <p class="text-xs text-red-500 font-medium mt-2">
+              <p
+                class="text-xs text-red-700 dark:text-red-400 font-medium mt-2"
+              >
                 {{ csvError() }}
               </p>
             }

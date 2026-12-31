@@ -28,7 +28,13 @@ export default [
   },
   {
     files: ['**/*.html'],
-    // Override or add rules here
-    rules: {},
+    rules: {
+      // Volt's controls render the native control inside, so a wrapping label
+      // names them like it names an <input>.
+      '@angular-eslint/template/label-has-associated-control': [
+        'error',
+        { controlComponents: ['volt-input', 'volt-checkbox'] },
+      ],
+    },
   },
 ];

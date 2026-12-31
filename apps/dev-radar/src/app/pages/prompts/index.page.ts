@@ -1,11 +1,15 @@
+import type { RouteMeta } from '@analogjs/router';
 import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  effect,
   inject,
   signal,
+  untracked,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { VoltNativeButton, VoltNativeSelect } from '@voltui/components/quartz';
 import { LucideAngularModule } from 'lucide-angular';
 import type { CiState } from '../../../shared/ci-state';
 import type { PromptListDto, PromptSummaryDto } from '../../../shared/dto';
@@ -16,6 +20,7 @@ import { copyText } from '../../radar/clipboard';
 import { shortSha, timeAgo } from '../../radar/format';
 import { RadarApi } from '../../radar/radar-api.service';
 import { Remote } from '../../radar/remote';
+import { queryParam } from '@org/shell';
 
 type StatusFilter = 'active' | 'unread' | 'read' | 'dismissed';
 
@@ -27,12 +32,18 @@ const CI_STATES: readonly string[] = [
   'unknown',
 ];
 
+export const routeMeta: RouteMeta = {
+  title: 'Prompt Inbox · DevRadar',
+};
+
 @Component({
   selector: 'app-prompt-inbox-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     RouterLink,
     LucideAngularModule,
+    VoltNativeButton,
+    VoltNativeSelect,
     CiBadgeComponent,
     PageStateComponent,
   ],
@@ -53,14 +64,19 @@ const CI_STATES: readonly string[] = [
         >
           Repository
           <select
-            class="h-9 rounded-md border border-border bg-background px-3 text-sm"
+            voltNativeSelect
             [value]="repositoryId()"
-            (change)="setRepository($any($event.target).value)"
+            (change)="repository.set($any($event.target).value)"
             data-testid="filter-repository"
           >
             <option value="">All repositories</option>
             @for (repo of repositories(); track repo.id) {
-              <option [value]="repo.id">{{ repo.name }}</option>
+              <option
+                [value]="repo.id"
+                [selected]="repo.id.toString() === repositoryId()"
+              >
+                {{ repo.name }}
+              </option>
             }
           </select>
         </label>
@@ -69,7 +85,7 @@ const CI_STATES: readonly string[] = [
         >
           Status
           <select
-            class="h-9 rounded-md border border-border bg-background px-3 text-sm"
+            voltNativeSelect
             [value]="status()"
             (change)="setStatus($any($event.target).value)"
             data-testid="filter-status"
@@ -106,7 +122,7 @@ const CI_STATES: readonly string[] = [
               Nothing matches these filters.
             } @else {
               Prompts appear when an enabled
-              <a routerLink="/automations" class="text-primary hover:underline"
+              <a routerLink="/automations" class="text-primary underline"
                 >automation</a
               >
               finds a green default-branch commit, or when you prepare one by
@@ -172,13 +188,17 @@ const CI_STATES: readonly string[] = [
                 <div class="flex flex-wrap items-center gap-2">
                   <a
                     [routerLink]="['/prompts', item.id]"
-                    class="inline-flex h-8 items-center rounded-md border border-border px-3 text-sm hover:bg-muted"
+                    voltButton
+                    variant="outline"
+                    size="sm"
                     data-testid="view-prompt"
                     >View prompt</a
                   >
                   <button
                     type="button"
-                    class="inline-flex h-8 items-center gap-1 rounded-md border border-border px-3 text-sm hover:bg-muted"
+                    voltButton
+                    variant="outline"
+                    size="sm"
                     (click)="copy(item)"
                     data-testid="copy-prompt"
                   >
@@ -192,7 +212,9 @@ const CI_STATES: readonly string[] = [
                     [href]="repositoryUrl(item)"
                     target="_blank"
                     rel="noreferrer"
-                    class="inline-flex h-8 items-center gap-1 rounded-md border border-border px-3 text-sm hover:bg-muted"
+                    voltButton
+                    variant="outline"
+                    size="sm"
                   >
                     Open repository
                     <lucide-icon name="external-link" class="h-3.5 w-3.5" />
@@ -200,7 +222,9 @@ const CI_STATES: readonly string[] = [
                   @if (item.status === 'dismissed') {
                     <button
                       type="button"
-                      class="h-8 rounded-md px-3 text-sm text-muted-foreground hover:bg-muted"
+                      voltButton
+                      variant="ghost"
+                      size="sm"
                       (click)="mark(item, 'read')"
                     >
                       Restore
@@ -209,7 +233,9 @@ const CI_STATES: readonly string[] = [
                     @if (item.status === 'unread') {
                       <button
                         type="button"
-                        class="h-8 rounded-md px-3 text-sm text-muted-foreground hover:bg-muted"
+                        voltButton
+                        variant="ghost"
+                        size="sm"
                         (click)="mark(item, 'read')"
                         data-testid="mark-read"
                       >
@@ -218,7 +244,9 @@ const CI_STATES: readonly string[] = [
                     }
                     <button
                       type="button"
-                      class="h-8 rounded-md px-3 text-sm text-muted-foreground hover:bg-muted"
+                      voltButton
+                      variant="ghost"
+                      size="sm"
                       (click)="mark(item, 'dismissed')"
                       data-testid="dismiss"
                     >
@@ -237,8 +265,15 @@ const CI_STATES: readonly string[] = [
 export default class PromptInboxPage {
   readonly #api = inject(RadarApi);
 
-  protected readonly repositoryId = signal('');
-  protected readonly status = signal<StatusFilter>('active');
+  protected readonly repository = queryParam('repo');
+  readonly #status = queryParam('status', 'active');
+  protected readonly repositoryId = this.repository.value;
+  protected readonly status = computed<StatusFilter>(() => {
+    const wanted = this.#status.value();
+    return wanted === 'unread' || wanted === 'read' || wanted === 'dismissed'
+      ? wanted
+      : 'active';
+  });
   protected readonly copied = signal<string | null>(null);
   protected readonly error = signal<string | null>(null);
 
@@ -261,7 +296,12 @@ export default class PromptInboxPage {
   protected readonly ago = (iso: string | null) => timeAgo(iso);
 
   constructor() {
-    void this.reload();
+    // Also when Back or Forward changes the address.
+    effect(() => {
+      this.repositoryId();
+      this.status();
+      untracked(() => void this.reload());
+    });
   }
 
   protected async reload(): Promise<void> {
@@ -273,14 +313,8 @@ export default class PromptInboxPage {
     this.#seen.set(seen);
   }
 
-  protected setRepository(value: string): void {
-    this.repositoryId.set(value);
-    void this.reload();
-  }
-
-  protected setStatus(value: StatusFilter): void {
-    this.status.set(value);
-    void this.reload();
+  protected setStatus(value: string): void {
+    this.#status.set(value);
   }
 
   protected ci(item: PromptSummaryDto): CiState {

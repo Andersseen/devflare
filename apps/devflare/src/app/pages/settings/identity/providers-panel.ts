@@ -10,14 +10,14 @@ import {
   VoltTextarea,
   VoltButton,
   VoltError,
-} from '@voltui/components';
+} from '@voltui/components/quartz';
 import { DevAuthAdminService } from '@org/core';
 
 /**
  * Upstream identity providers dev-auth itself offers — how someone proves who
  * they are — as distinct from Applications (the OAuth consumers that trust
  * that proof). GitHub and email/password are authentication methods;
- * DevFlare/Imageryx/Ally are not providers, they are clients.
+ * DevFlare and the other apps are not providers, they are clients.
  */
 @Component({
   selector: 'app-identity-providers-panel',
@@ -52,7 +52,7 @@ import { DevAuthAdminService } from '@org/core';
           <label for="github-client-id" class="block space-y-1">
             <span class="text-sm font-medium">Client ID</span>
             <volt-input
-              id="github-client-id"
+              [id]="'github-client-id'"
               [(value)]="githubClientId"
               placeholder="Ov23…"
             />
@@ -61,7 +61,7 @@ import { DevAuthAdminService } from '@org/core';
             <span class="text-sm font-medium">Client secret</span>
             <volt-input
               type="password"
-              id="github-client-secret"
+              [id]="'github-client-secret'"
               [(value)]="githubClientSecret"
               [placeholder]="
                 admin.settings()?.github?.secretConfigured
@@ -158,7 +158,7 @@ import { DevAuthAdminService } from '@org/core';
             >Allowed addresses — one per line</span
           >
           <volt-textarea
-            id="allowlist"
+            [id]="'allowlist'"
             [(value)]="allowlist"
             [rows]="4"
             placeholder="you@example.com"

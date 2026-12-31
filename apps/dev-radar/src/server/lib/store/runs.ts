@@ -46,7 +46,7 @@ export async function pruneWorkflowRuns(
     ORDER BY created_at DESC, id DESC LIMIT ${RUNS_KEPT_PER_REPOSITORY})`;
 }
 
-const toSummary = (row: WorkflowRunRow): RunSummary => ({
+export const toSummary = (row: WorkflowRunRow): RunSummary => ({
   workflowId: row.workflow_id,
   headSha: row.head_sha,
   status: row.status,
@@ -68,6 +68,30 @@ export async function listDefaultBranchRuns(
     WHERE repository_id = ${repositoryId} AND branch = ${defaultBranch}
       AND event NOT LIKE 'pull_request%'`;
   return (result.rows ?? []).map(toSummary);
+}
+
+/**
+ * The runs behind the stored CI state of these repositories: the ones of the
+ * commit it describes, on the default branch, by the same rule as above.
+ */
+export async function listCiRuns(
+  db: SqlDatabase,
+  repositoryIds: number[],
+): Promise<Map<number, WorkflowRunRow[]>> {
+  const ids = JSON.stringify(repositoryIds);
+  const result = await db.sql<Rows<WorkflowRunRow>>`SELECT w.*
+    FROM workflow_runs w JOIN repositories r ON r.id = w.repository_id
+    WHERE r.id IN (SELECT value FROM json_each(${ids}))
+      AND w.head_sha = r.ci_sha AND w.branch = r.default_branch
+      AND w.event NOT LIKE 'pull_request%'`;
+  const byRepository = new Map<number, WorkflowRunRow[]>();
+  for (const row of result.rows ?? []) {
+    byRepository.set(row.repository_id, [
+      ...(byRepository.get(row.repository_id) ?? []),
+      row,
+    ]);
+  }
+  return byRepository;
 }
 
 /** All stored runs of the repository for the given commits (PR head shas). */

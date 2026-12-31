@@ -18,15 +18,15 @@ cannot discover through the Pages or Worker-domain APIs.
 
 Cloudflare's Pages API returns `domains` with the default `*.pages.dev`
 hostname first. `resourceUrl()` currently selects index zero, so the dashboard
-shows the fallback even when a custom hostname such as `andersseen.dev` is
+shows the fallback even when a custom hostname such as `example.com` is
 configured. The project detail only renders that one chosen URL, hiding the
 other valid public hostnames.
 
 The account response checked on 2026-09-22 confirms this order for, among
-others, `my-blog`: `my-blog-6vo.pages.dev`, then `andersseen.dev`.
+others, `my-blog`: `my-blog-6vo.pages.dev`, then `example.com`.
 
-Follow-up verification on 2026-09-23 found that `volt-ui.andersseen.dev`,
-`lumen-icons.andersseen.dev`, and `angular-movement.andersseen.dev` each serve
+Follow-up verification on 2026-09-23 found that `volt-ui.example.com`,
+`lumen-icons.example.com`, and `angular-movement.example.com` each serve
 their corresponding live application through Cloudflare, but are neither Pages
 domains nor Worker custom domains in the account response. They are therefore
 shown incorrectly as unconnected `planned` cards.
@@ -117,12 +117,12 @@ subdomain endpoints.
 
 ## 6. Test plan
 
-- Unit: extend `dashboard-projects.spec.ts` to verify `andersseen.dev` wins over
+- Unit: extend `dashboard-projects.spec.ts` to verify `example.com` wins over
   `my-blog.pages.dev`, both URLs remain available, repeats are removed, and a
   default-only Pages project still gets its `pages.dev` URL.
 - Manual: run the app, open the `my-blog` project detail, confirm both
-  `https://andersseen.dev` and its `pages.dev` fallback are clickable; confirm
-  the dashboard card labels `https://andersseen.dev` as the canonical URL.
+  `https://example.com` and its `pages.dev` fallback are clickable; confirm
+  the dashboard card labels `https://example.com` as the canonical URL.
 - Manual: confirm enabled Workers such as `cv-builder` show a `workers.dev`
   link, while disabled Workers such as `buck-auth` do not.
 - Unit: verify a route-only public domain makes its project live, appears in
@@ -155,7 +155,7 @@ Initial Pages-domain verification: `pnpm format:check`, `pnpm lint`, `pnpm test`
 `pnpm exec nx run-many -t typecheck --parallel=1 --outputStyle=static` pass on
 2026-09-22. The DevFlare test target has 111 passing tests, including the three
 new URL-selection cases. A read-only Cloudflare API query confirmed that
-`my-blog` returns `my-blog-6vo.pages.dev` before `andersseen.dev`; the new
+`my-blog` returns `my-blog-6vo.pages.dev` before `example.com`; the new
 ordering correctly chooses the latter as the canonical URL while preserving
 both links.
 
@@ -166,13 +166,13 @@ disabled `buck-auth` cases. `pnpm format:check`, `pnpm lint`, serial Nx
 typechecks, and the full `pnpm test` suite pass.
 
 Route-only domain integration verified on 2026-09-23: public HTTP reads return
-200 with the expected application titles for `volt-ui.andersseen.dev`,
-`lumen-icons.andersseen.dev`, and `angular-movement.andersseen.dev`. The
+200 with the expected application titles for `volt-ui.example.com`,
+`lumen-icons.example.com`, and `angular-movement.example.com`. The
 current token cannot read `Workers Routes` (Cloudflare denies that endpoint),
 so these exact verified domains are represented explicitly instead of guessing
 which Worker route serves each one. Unit coverage confirms they are live rather
 than planned, empty placeholders are omitted, and `my-blog` maps once to
-Andersseen Dev with `https://andersseen.dev`. DevFlare has 115 passing tests;
+Andersseen Dev with `https://example.com`. DevFlare has 115 passing tests;
 format, lint, and typecheck pass.
 
 Final Cloudflare-only hub verification on 2026-09-23 queried the connected
@@ -211,7 +211,7 @@ serially, the complete `pnpm test` suite, and the production build all pass.
 - **2026-09-23** — Completed route-only domain integration for Volt UI, Lumen
   Icons, and Angular Movement. Removed empty watched placeholders rather than
   displaying them as Cloudflare projects, and grouped the verified
-  `andersseen.dev` Pages project under Andersseen Dev exactly once.
+  `example.com` Pages project under Andersseen Dev exactly once.
 - **2026-09-23** — Closed the remaining Cloudflare-only hub gap: removed
   Portfolio and Quartz from the watched list, rejected saved metadata unless it
   links to a live Cloudflare resource, and added an inventory regression test

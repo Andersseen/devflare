@@ -1,14 +1,21 @@
+import type { RouteMeta } from '@analogjs/router';
 import {
   ChangeDetectionStrategy,
   Component,
   computed,
   effect,
   inject,
-  input,
   signal,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import {
+  VoltNativeButton,
+  VoltCheckbox,
+  VoltInput,
+  VoltNativeSelect,
+  VoltToastService,
+} from '@voltui/components/quartz';
 import { LucideAngularModule } from 'lucide-angular';
 import {
   DashboardBoard,
@@ -22,14 +29,11 @@ import type { RepositoryDto } from '../../../shared/dto';
 import { CiBadgeComponent } from '../../components/ci-badge.component';
 import { ManageRepositoriesComponent } from '../../components/manage-repositories.component';
 import { PageStateComponent } from '../../components/page-state.component';
-import {
-  DEFAULT_REPOSITORY_FILTER,
-  filterRepositories,
-  type RepositoryFilter,
-} from '../../radar/filters';
-import { shortSha, timeAgo } from '../../radar/format';
+import { filterRepositories, type RepositoryFilter } from '../../radar/filters';
+import { isStale, shortSha, timeAgo } from '../../radar/format';
 import { RadarApi } from '../../radar/radar-api.service';
 import { Remote } from '../../radar/remote';
+import { Confirm, queryParam } from '@org/shell';
 
 const CI_VALUES: readonly string[] = [
   'unknown',
@@ -38,8 +42,10 @@ const CI_VALUES: readonly string[] = [
   'success',
   'failure',
 ];
-const FIELD =
-  'h-9 rounded-md border border-border bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
+
+export const routeMeta: RouteMeta = {
+  title: 'Repositories · DevRadar',
+};
 
 @Component({
   selector: 'app-repositories-page',
@@ -48,6 +54,10 @@ const FIELD =
     FormsModule,
     RouterLink,
     LucideAngularModule,
+    VoltNativeButton,
+    VoltCheckbox,
+    VoltInput,
+    VoltNativeSelect,
     CiBadgeComponent,
     DashboardBoard,
     ManageRepositoriesComponent,
@@ -74,7 +84,7 @@ const FIELD =
             @if (editor.editing()) {
               <button
                 type="button"
-                class="inline-flex h-9 items-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground disabled:opacity-50"
+                voltButton
                 [disabled]="editor.saving()"
                 (click)="saveEdit()"
                 data-testid="save-layout"
@@ -86,32 +96,31 @@ const FIELD =
               </button>
               <button
                 type="button"
-                class="h-9 rounded-md border border-border px-3 text-sm hover:bg-muted"
+                voltButton
+                variant="outline"
                 [disabled]="editor.saving()"
-                (click)="editor.cancel(); confirmingReset.set(false)"
+                (click)="editor.cancel()"
                 data-testid="cancel-layout"
               >
                 Cancel
               </button>
               <button
                 type="button"
-                class="h-9 rounded-md border border-border px-3 text-sm hover:bg-muted"
-                [class.border-red-500]="confirmingReset()"
+                voltButton
+                variant="outline"
                 [disabled]="editor.saving()"
                 (click)="resetLayout()"
                 data-testid="reset-layout"
               >
-                {{
-                  confirmingReset()
-                    ? 'Confirm: drop groups and pins'
-                    : 'Restore default layout'
-                }}
+                Restore default layout
               </button>
             } @else {
               <button
                 type="button"
-                class="inline-flex h-9 items-center gap-2 rounded-md border border-border px-3 text-sm hover:bg-muted"
-                (click)="managing.set(true)"
+                voltButton
+                variant="outline"
+                class="px-3"
+                (click)="manage.set('1')"
                 data-testid="manage-button"
               >
                 <lucide-icon name="folder-git-2" class="h-4 w-4" />
@@ -120,7 +129,9 @@ const FIELD =
               @if (followed().length > 0) {
                 <button
                   type="button"
-                  class="inline-flex h-9 items-center gap-2 rounded-md border border-border px-3 text-sm hover:bg-muted"
+                  voltButton
+                  variant="outline"
+                  class="px-3"
                   (click)="startEdit()"
                   data-testid="edit-dashboard"
                 >
@@ -139,15 +150,6 @@ const FIELD =
           role="alert"
         >
           {{ editor.error() }}
-        </p>
-      }
-      @if (notice()) {
-        <p
-          class="rounded-md border border-border bg-muted/40 p-3 text-sm"
-          role="status"
-          data-testid="notice"
-        >
-          {{ notice() }}
         </p>
       }
       @if (editor.editing()) {
@@ -173,7 +175,7 @@ const FIELD =
             [saving]="manageSaving()"
             [error]="manageError()"
             (saved)="saveSelection($event)"
-            (cancelled)="managing.set(false)"
+            (cancelled)="manage.set('')"
           />
         }
 
@@ -208,8 +210,8 @@ const FIELD =
               </p>
               <button
                 type="button"
-                class="h-9 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground"
-                (click)="managing.set(true)"
+                voltButton
+                (click)="manage.set('1')"
                 data-testid="select-repositories"
               >
                 Select repositories
@@ -227,14 +229,12 @@ const FIELD =
                 class="flex min-w-48 flex-1 flex-col gap-1 text-xs font-medium text-muted-foreground"
               >
                 Search
-                <input
+                <volt-input
                   type="search"
-                  [class]="field"
                   placeholder="Name or description"
-                  [ngModel]="effectiveFilter().query"
-                  (ngModelChange)="patch({ query: $event })"
-                  name="query"
-                  aria-label="Search repositories"
+                  [value]="filter().query"
+                  (valueChange)="query.set($event)"
+                  ariaLabel="Search repositories"
                 />
               </label>
               <label
@@ -242,9 +242,9 @@ const FIELD =
               >
                 CI
                 <select
-                  [class]="field"
-                  [ngModel]="effectiveFilter().ci"
-                  (ngModelChange)="setCi($event)"
+                  voltNativeSelect
+                  [ngModel]="filter().ci"
+                  (ngModelChange)="ci.set($event)"
                   name="ci"
                   aria-label="Filter by CI state"
                 >
@@ -261,9 +261,9 @@ const FIELD =
               >
                 Visibility
                 <select
-                  [class]="field"
-                  [ngModel]="effectiveFilter().visibility"
-                  (ngModelChange)="patch({ visibility: $event })"
+                  voltNativeSelect
+                  [ngModel]="filter().visibility"
+                  (ngModelChange)="visibility.set($event)"
                   name="visibility"
                   aria-label="Filter by visibility"
                 >
@@ -272,21 +272,17 @@ const FIELD =
                   <option value="private">Private</option>
                 </select>
               </label>
-              <label class="flex items-center gap-2 pb-2 text-sm">
-                <input
-                  type="checkbox"
-                  [ngModel]="effectiveFilter().withOpenPullRequests"
-                  (ngModelChange)="patch({ withOpenPullRequests: $event })"
-                  name="withPrs"
+              <label class="flex h-control-md items-center gap-2 text-sm">
+                <volt-checkbox
+                  [checked]="filter().withOpenPullRequests"
+                  (checkedChange)="withPrs.set($event ? '1' : '')"
                 />
                 Open PRs only
               </label>
-              <label class="flex items-center gap-2 pb-2 text-sm">
-                <input
-                  type="checkbox"
-                  [ngModel]="effectiveFilter().showArchived"
-                  (ngModelChange)="patch({ showArchived: $event })"
-                  name="archived"
+              <label class="flex h-control-md items-center gap-2 text-sm">
+                <volt-checkbox
+                  [checked]="filter().showArchived"
+                  (checkedChange)="archived.set($event ? '1' : '')"
                 />
                 Show archived
               </label>
@@ -333,7 +329,7 @@ const FIELD =
                   [attr.data-repo]="repo.fullName"
                   data-testid="repository-card"
                 >
-                  <div class="flex flex-wrap items-start justify-between gap-3">
+                  <div class="flex items-start justify-between gap-3">
                     <div class="min-w-0 space-y-1">
                       <div class="flex flex-wrap items-center gap-2">
                         @if (editing) {
@@ -386,10 +382,11 @@ const FIELD =
                         </p>
                       }
                     </div>
-                    <div class="flex flex-col items-end gap-1">
+                    <div class="flex shrink-0 flex-col items-end gap-1">
                       <app-ci-badge [state]="repo.ci.state" />
                       @if (repo.ciStale) {
-                        <span class="text-xs text-muted-foreground"
+                        <span
+                          class="max-w-28 text-right text-xs text-muted-foreground sm:max-w-none"
                           >for {{ sha(repo.ci.sha) }}, not the latest
                           commit</span
                         >
@@ -460,7 +457,26 @@ const FIELD =
                     </div>
                     <div>
                       <dt class="text-xs text-muted-foreground">Synced</dt>
-                      <dd>{{ ago(repo.lastSyncedAt) }}</dd>
+                      <dd class="flex flex-wrap items-center gap-2">
+                        {{ ago(repo.lastSyncedAt) }}
+                        @if (stale(repo.lastSyncedAt)) {
+                          <span
+                            class="inline-flex items-center gap-1 rounded-full border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-xs font-medium"
+                            data-testid="stale"
+                          >
+                            <lucide-icon
+                              name="triangle-alert"
+                              class="h-3 w-3"
+                              aria-hidden="true"
+                            />
+                            {{
+                              repo.lastSyncedAt
+                                ? 'More than 24 h old'
+                                : 'Never synced'
+                            }}
+                          </span>
+                        }
+                      </dd>
                     </div>
                   </dl>
                 </div>
@@ -474,6 +490,8 @@ const FIELD =
 })
 export default class RepositoriesPage {
   readonly #api = inject(RadarApi);
+  readonly #toast = inject(VoltToastService);
+  readonly #confirm = inject(Confirm);
   /** Everything the GitHub App can read, each flagged `followed`. */
   protected readonly available = new Remote<{
     repositories: RepositoryDto[];
@@ -491,22 +509,18 @@ export default class RepositoriesPage {
     reset: async () => (await this.#api.resetDashboardLayout()).layout,
   });
 
-  /** `?ci=failure`, bound from the URL (links from the Overview totals). */
-  readonly ci = input<string>();
-  /** `?manage=1`, from the Overview's "Select repositories". */
-  readonly manage = input<string>();
+  protected readonly query = queryParam('q', '', { typed: true });
+  /** `?ci=failure` also comes from the Overview totals. */
+  protected readonly ci = queryParam('ci', 'all');
+  protected readonly visibility = queryParam('visibility', 'all');
+  protected readonly withPrs = queryParam('prs');
+  protected readonly archived = queryParam('archived');
+  /** `?manage=1`, also from the Overview's "Select repositories". */
+  protected readonly manage = queryParam('manage');
 
-  protected readonly field = FIELD;
-  protected readonly filter = signal<RepositoryFilter>(
-    DEFAULT_REPOSITORY_FILTER,
-  );
-  readonly #ciChosen = signal(false);
-
-  protected readonly managing = signal(false);
+  protected readonly managing = computed(() => !!this.manage.value());
   protected readonly manageSaving = signal(false);
   protected readonly manageError = signal<string | null>(null);
-  protected readonly confirmingReset = signal(false);
-  protected readonly notice = signal('');
 
   protected readonly followed = computed(() =>
     (this.available.data()?.repositories ?? []).filter((r) => r.followed),
@@ -515,17 +529,23 @@ export default class RepositoriesPage {
     () => new Map(this.followed().map((r) => [r.id, r])),
   );
 
-  protected readonly effectiveFilter = computed<RepositoryFilter>(() => {
-    const current = this.filter();
-    const fromUrl = this.ci();
-    if (!this.#ciChosen() && fromUrl && CI_VALUES.includes(fromUrl)) {
-      return { ...current, ci: fromUrl as CiState };
-    }
-    return current;
+  protected readonly filter = computed<RepositoryFilter>(() => {
+    const ci = this.ci.value();
+    const visibility = this.visibility.value();
+    return {
+      query: this.query.value(),
+      ci: CI_VALUES.includes(ci) ? (ci as CiState) : 'all',
+      visibility:
+        visibility === 'public' || visibility === 'private'
+          ? visibility
+          : 'all',
+      withOpenPullRequests: this.withPrs.value() === '1',
+      showArchived: this.archived.value() === '1',
+    };
   });
 
   protected readonly visible = computed(() =>
-    filterRepositories(this.followed(), this.effectiveFilter()),
+    filterRepositories(this.followed(), this.filter()),
   );
   readonly #visibleIds = computed(
     () => new Set(this.visible().map((r) => String(r.id))),
@@ -541,6 +561,7 @@ export default class RepositoriesPage {
   };
 
   protected readonly sha = shortSha;
+  protected readonly stale = (iso: string | null) => isStale(iso);
   protected readonly ago = (iso: string | null) => timeAgo(iso);
 
   constructor() {
@@ -551,9 +572,6 @@ export default class RepositoriesPage {
     effect(() => {
       const stored = this.layoutRemote.data();
       if (stored) this.editor.setSource(stored.layout);
-    });
-    effect(() => {
-      if (this.manage() && this.available.data()) this.managing.set(true);
     });
   }
 
@@ -570,27 +588,26 @@ export default class RepositoriesPage {
   }
 
   protected startEdit(): void {
-    this.notice.set('');
-    this.confirmingReset.set(false);
     this.editor.start();
   }
 
   protected async saveEdit(): Promise<void> {
     if (await this.editor.save()) {
       await this.available.load();
-      this.notice.set('Dashboard saved.');
+      this.#toast.success('Dashboard saved.');
     }
   }
 
   protected async resetLayout(): Promise<void> {
-    if (!this.confirmingReset()) {
-      this.confirmingReset.set(true);
-      return;
-    }
-    this.confirmingReset.set(false);
+    const sure = await this.#confirm.ask({
+      title: 'Restore the default layout?',
+      body: 'Your groups, order and pins are dropped. You still follow the same repositories.',
+      action: 'Restore default',
+    });
+    if (!sure) return;
     if (await this.editor.reset()) {
       await this.available.load();
-      this.notice.set(
+      this.#toast.success(
         'Default layout restored. You still follow the same repositories.',
       );
     }
@@ -607,8 +624,8 @@ export default class RepositoriesPage {
       });
       this.editor.setSource(saved.layout);
       await this.available.load();
-      this.managing.set(false);
-      this.notice.set(
+      this.manage.set('');
+      this.#toast.success(
         ids.length === 0
           ? 'You are not following any repositories.'
           : `Following ${ids.length} ${ids.length === 1 ? 'repository' : 'repositories'}.`,
@@ -622,14 +639,5 @@ export default class RepositoriesPage {
     } finally {
       this.manageSaving.set(false);
     }
-  }
-
-  protected patch(change: Partial<RepositoryFilter>): void {
-    this.filter.set({ ...this.effectiveFilter(), ...change });
-  }
-
-  protected setCi(value: CiState | 'all'): void {
-    this.#ciChosen.set(true);
-    this.patch({ ci: value });
   }
 }

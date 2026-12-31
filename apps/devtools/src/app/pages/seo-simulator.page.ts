@@ -1,3 +1,4 @@
+import type { RouteMeta } from '@analogjs/router';
 import { Component, signal, computed, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { SeoSimulator } from '../tools/seo-simulator.service';
@@ -12,7 +13,11 @@ import {
   VoltTabsList,
   VoltTabsTrigger,
   VoltTabsContent,
-} from '@voltui/components';
+} from '@voltui/components/quartz';
+
+export const routeMeta: RouteMeta = {
+  title: 'SEO Simulator · DevTools',
+};
 
 @Component({
   selector: 'app-seo-simulator-page',
@@ -42,7 +47,7 @@ import {
         <!-- Input Panel -->
         <div class="space-y-4">
           <volt-card>
-            <volt-card-content class="space-y-4">
+            <volt-card-content class="pt-6 space-y-4">
               <div>
                 <div class="flex justify-between mb-1">
                   <label for="metaTitle" class="text-sm font-medium"
@@ -53,13 +58,13 @@ import {
                   >
                 </div>
                 <volt-input
-                  id="metaTitle"
+                  [id]="'metaTitle'"
                   type="text"
                   placeholder="Enter page title..."
                   [(value)]="title"
                 />
                 @if (title().length > 70) {
-                  <p class="text-xs text-red-500 mt-1">
+                  <p class="text-xs text-red-700 dark:text-red-400 mt-1">
                     Google will likely truncate this title.
                   </p>
                 }
@@ -75,7 +80,7 @@ import {
                   >
                 </div>
                 <volt-textarea
-                  id="metaDesc"
+                  [id]="'metaDesc'"
                   [(value)]="description"
                   placeholder="Enter page description..."
                   [rows]="3"
@@ -88,7 +93,7 @@ import {
                   >Canonical URL</label
                 >
                 <volt-input
-                  id="canonicalUrl"
+                  [id]="'canonicalUrl'"
                   type="url"
                   placeholder="https://example.com/page"
                   [(value)]="url"
@@ -109,13 +114,23 @@ import {
                       alt="Social preview image"
                     />
                     <button
+                      type="button"
+                      aria-label="Remove social image"
                       (click)="removeImage()"
-                      class="absolute top-2 right-2 p-1.5 bg-black/60 hover:bg-black/80 text-white rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
+                      class="absolute top-2 right-2 p-1.5 bg-black/60 hover:bg-black/80 text-white rounded-full opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity"
                     >
                       <lucide-icon name="x" class="w-4 h-4" />
                     </button>
                   </div>
                 }
+                <input
+                  #fileInput
+                  id="seoFileInput"
+                  type="file"
+                  class="hidden"
+                  accept="image/*"
+                  (change)="onFileSelected($event)"
+                />
                 <div
                   class="border-2 border-dashed border-border rounded-lg p-6 flex flex-col items-center justify-center text-muted-foreground hover:border-primary hover:bg-accent/50 transition-colors cursor-pointer"
                   tabindex="0"
@@ -128,14 +143,6 @@ import {
                 >
                   <lucide-icon name="upload" class="w-6 h-6 mb-2" />
                   <span class="text-sm">Click to upload or drag & drop</span>
-                  <input
-                    #fileInput
-                    id="seoFileInput"
-                    type="file"
-                    class="hidden"
-                    accept="image/*"
-                    (change)="onFileSelected($event)"
-                  />
                 </div>
               </div>
 
@@ -301,7 +308,7 @@ import {
                     <span class="text-xs text-muted-foreground">APP</span>
                   </div>
                   <div
-                    class="text-blue-600 font-bold mb-1 hover:underline cursor-pointer"
+                    class="text-blue-700 dark:text-blue-400 font-bold mb-1 hover:underline cursor-pointer"
                   >
                     {{ title() }}
                   </div>
@@ -334,16 +341,16 @@ export default class SeoSimulatorPage {
   titleColor = computed(() => {
     const len = this.title().length;
     if (len === 0) return 'text-muted-foreground';
-    if (len < 60) return 'text-green-500 font-medium';
-    if (len <= 70) return 'text-amber-500 font-medium';
-    return 'text-red-500 font-bold';
+    if (len < 60) return 'text-green-700 dark:text-green-400 font-medium';
+    if (len <= 70) return 'text-amber-700 dark:text-amber-400 font-medium';
+    return 'text-red-700 dark:text-red-400 font-bold';
   });
 
   descColor = computed(() => {
     const len = this.description().length;
     if (len === 0) return 'text-muted-foreground';
-    if (len < 160) return 'text-green-500 font-medium';
-    return 'text-red-500 font-bold';
+    if (len < 160) return 'text-green-700 dark:text-green-400 font-medium';
+    return 'text-red-700 dark:text-red-400 font-bold';
   });
 
   #seoSimulatorService = inject(SeoSimulator);

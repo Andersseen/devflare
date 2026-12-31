@@ -1,4 +1,4 @@
-import { ProtocolError } from './errors';
+import { ProtocolError } from './errors.js';
 
 export interface TokenResponse {
   access_token: string;

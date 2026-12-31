@@ -1,9 +1,9 @@
 # @dev-auth/angular
 
 Angular adapter for a DevAuth consumer application's _own_ session — not an
-OAuth/OIDC client. See [@dev-auth/core](../dev-auth-core/README.md) for
+OAuth/OIDC client. See [@dev-auth/core](https://github.com/Andersseen/devflare/tree/main/libs/shared/dev-auth-core) for
 the protocol layer this pairs with, and
-[@dev-auth/client](../dev-auth-client/README.md) for the framework-agnostic
+[@dev-auth/client](https://github.com/Andersseen/devflare/tree/main/libs/shared/dev-auth-client) for the framework-agnostic
 `AuthController` this package wraps in signals rather than fetching the
 session itself.
 
@@ -20,14 +20,18 @@ elsewhere (e.g. one already shared with `<dev-auth-sign-in>`/
 
 ## Install
 
-**Outside this monorepo:** `pnpm add @dev-auth/angular` (or npm/yarn). This
+> The first version on npm is released by hand. While `npm view @dev-auth/angular`
+> answers 404, the install command below does not work yet; inside this
+> repository the packages are used through path aliases.
+
+**Outside this monorepo**: `pnpm add @dev-auth/angular`. This
 installs `@dev-auth/client`, but not `@dev-auth/elements` or any visual
 dependencies. Install `@dev-auth/elements` separately only when you want the
 Custom Elements UI. Requires these peer dependencies from your own app:
 
-- `@angular/core` `^21.0.0`
-- `@angular/common` `^21.0.0`
-- `@angular/router` `^21.0.0`
+- `@angular/core` `^21.0.0 || ^22.0.0`
+- `@angular/common` `^21.0.0 || ^22.0.0`
+- `@angular/router` `^21.0.0 || ^22.0.0`
 
 **Inside this monorepo:** consumed straight from TypeScript source via the
 `@dev-auth/angular` path alias (`tsconfig.base.json`) — nothing to install.

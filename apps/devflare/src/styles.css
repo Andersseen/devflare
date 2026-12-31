@@ -17,6 +17,7 @@
 
 /* Tailwind must see the classes used by the shared dashboard board. */
 @source '../../../libs/shared/dashboard-layout/src';
+@source '../../../libs/shared/shell/src';
 
 html,
 body {
@@ -43,22 +44,4 @@ body {
 
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
   background: var(--muted-foreground);
-}
-
-/* Resizable sidebar: Quartz owns the panel width; Volt fills that panel. */
-@media (min-width: 768px) {
-  .app-sidebar-panel > app-sidebar,
-  .app-sidebar-panel > app-sidebar > volt-sidebar {
-    display: block;
-    width: 100%;
-    height: 100%;
-  }
-
-  .app-sidebar-panel > app-sidebar > volt-sidebar {
-    --volt-sidebar-width: 100%;
-  }
-
-  .app-sidebar-panel > app-sidebar > volt-sidebar > aside {
-    width: 100%;
-  }
 }

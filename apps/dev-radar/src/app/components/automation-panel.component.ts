@@ -8,6 +8,13 @@ import {
   signal,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import {
+  VoltNativeButton,
+  VoltCheckbox,
+  VoltInput,
+  VoltRadioGroup,
+  VoltRadioItem,
+} from '@voltui/components/quartz';
 import { LucideAngularModule } from 'lucide-angular';
 import {
   LIMITS,
@@ -34,6 +41,11 @@ import { PreparePromptComponent } from './prepare-prompt.component';
   imports: [
     RouterLink,
     LucideAngularModule,
+    VoltNativeButton,
+    VoltCheckbox,
+    VoltInput,
+    VoltRadioGroup,
+    VoltRadioItem,
     AutomationStateComponent,
     PageStateComponent,
     PreparePromptComponent,
@@ -64,7 +76,7 @@ import { PreparePromptComponent } from './prepare-prompt.component';
               >.
               <a
                 [routerLink]="['/repositories', data.repository.id]"
-                class="text-primary hover:underline"
+                class="text-primary underline"
                 >Repository details</a
               >
             </p>
@@ -75,7 +87,10 @@ import { PreparePromptComponent } from './prepare-prompt.component';
             }
             <button
               type="button"
-              class="inline-flex h-8 w-8 items-center justify-center rounded-md border border-border hover:bg-muted"
+              voltButton
+              variant="outline"
+              size="sm"
+              class="w-8 px-0"
               aria-label="Close settings"
               (click)="closed.emit()"
               data-testid="panel-close"
@@ -98,13 +113,7 @@ import { PreparePromptComponent } from './prepare-prompt.component';
 
         <form class="space-y-5" (submit)="save($event)" data-testid="rule-form">
           <label class="flex items-start gap-3 text-sm">
-            <input
-              type="checkbox"
-              class="mt-1 h-4 w-4"
-              [checked]="enabled()"
-              (change)="enabled.set($any($event.target).checked)"
-              data-testid="rule-enabled"
-            />
+            <volt-checkbox class="mt-0.5" [(checked)]="enabled" />
             <span>
               <span class="font-medium"
                 >Prepare a development prompt automatically</span
@@ -118,35 +127,25 @@ import { PreparePromptComponent } from './prepare-prompt.component';
           </label>
 
           <fieldset class="space-y-2">
-            <legend class="text-sm font-medium">CI requirement</legend>
-            <label class="flex items-start gap-3 text-sm">
-              <input
-                type="radio"
-                name="policy"
-                class="mt-1"
-                [checked]="policy() === 'all_workflows'"
-                (change)="policy.set('all_workflows')"
-                data-testid="policy-all"
-              />
-              <span>
+            <legend id="policy-legend" class="text-sm font-medium">
+              CI requirement
+            </legend>
+            <volt-radio-group
+              aria-labelledby="policy-legend"
+              [value]="policy()"
+              (valueChange)="setPolicy($event)"
+            >
+              <volt-radio-item value="all_workflows">
                 Every workflow that runs for the commit must succeed
-                <span class="block text-muted-foreground">
-                  A workflow that has not started yet is invisible to this
-                  option; choose required workflows for a strict gate.
-                </span>
-              </span>
-            </label>
-            <label class="flex items-start gap-3 text-sm">
-              <input
-                type="radio"
-                name="policy"
-                class="mt-1"
-                [checked]="policy() === 'required_workflows'"
-                (change)="policy.set('required_workflows')"
-                data-testid="policy-required"
-              />
-              <span>Only the workflows I select must succeed</span>
-            </label>
+              </volt-radio-item>
+              <p class="pl-7 text-sm text-muted-foreground">
+                A workflow that has not started yet is invisible to this option;
+                choose required workflows for a strict gate.
+              </p>
+              <volt-radio-item value="required_workflows">
+                Only the workflows I select must succeed
+              </volt-radio-item>
+            </volt-radio-group>
             @if (policy() === 'required_workflows') {
               @if (data.workflows.length === 0) {
                 <p class="pl-7 text-sm text-muted-foreground">
@@ -158,11 +157,9 @@ import { PreparePromptComponent } from './prepare-prompt.component';
                   @for (workflow of data.workflows; track workflow.id) {
                     <li>
                       <label class="flex items-center gap-2 text-sm">
-                        <input
-                          type="checkbox"
-                          class="h-4 w-4"
+                        <volt-checkbox
                           [checked]="required().has(workflow.id)"
-                          (change)="toggleWorkflow(workflow.id)"
+                          (checkedChange)="toggleWorkflow(workflow.id)"
                         />
                         {{ workflow.name }}
                       </label>
@@ -176,47 +173,40 @@ import { PreparePromptComponent } from './prepare-prompt.component';
           <div class="grid gap-4 sm:grid-cols-2">
             <label class="flex flex-col gap-1 text-sm font-medium">
               Settling time (seconds)
-              <input
+              <volt-input
                 type="number"
-                class="h-9 rounded-md border border-border bg-background px-3 text-sm font-normal"
-                [min]="limits.settleSeconds.min"
-                [max]="limits.settleSeconds.max"
-                [value]="settle()"
-                (input)="settle.set(+$any($event.target).value)"
-                data-testid="rule-settle"
+                class="font-normal"
+                [value]="settle().toString()"
+                (valueChange)="settle.set(+$event)"
               />
               <span class="text-xs font-normal text-muted-foreground"
                 >Wait after a push before checking CI, so late webhooks are not
-                mistaken for success.</span
+                mistaken for success. {{ limits.settleSeconds.min }} to
+                {{ limits.settleSeconds.max }}.</span
               >
             </label>
             <label class="flex flex-col gap-1 text-sm font-medium">
               Cooldown (minutes)
-              <input
+              <volt-input
                 type="number"
-                class="h-9 rounded-md border border-border bg-background px-3 text-sm font-normal"
-                [min]="limits.cooldownMinutes.min"
-                [max]="limits.cooldownMinutes.max"
-                [value]="cooldown()"
-                (input)="cooldown.set(+$any($event.target).value)"
-                data-testid="rule-cooldown"
+                class="font-normal"
+                [value]="cooldown().toString()"
+                (valueChange)="cooldown.set(+$event)"
               />
               <span class="text-xs font-normal text-muted-foreground"
-                >Minimum time between two automatic preparations. 0 =
-                none.</span
+                >Minimum time between two automatic preparations. 0 = none,
+                {{ limits.cooldownMinutes.max }} at most.</span
               >
             </label>
           </div>
 
           <label class="flex flex-col gap-1 text-sm font-medium">
             ChatGPT conversation link (optional)
-            <input
+            <volt-input
               type="url"
-              class="h-9 rounded-md border border-border bg-background px-3 text-sm font-normal"
+              class="font-normal"
               placeholder="https://chatgpt.com/c/…"
-              [value]="chatgpt()"
-              (input)="chatgpt.set($any($event.target).value)"
-              data-testid="rule-chatgpt"
+              [(value)]="chatgpt"
             />
             <span class="text-xs font-normal text-muted-foreground"
               >Adds an “Open ChatGPT conversation” link next to Copy prompt. It
@@ -238,7 +228,7 @@ import { PreparePromptComponent } from './prepare-prompt.component';
           <div class="flex flex-wrap items-center gap-3">
             <button
               type="submit"
-              class="inline-flex h-9 items-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground disabled:opacity-50"
+              voltButton
               [disabled]="saving()"
               data-testid="rule-save"
             >
@@ -319,7 +309,7 @@ import { PreparePromptComponent } from './prepare-prompt.component';
                     @if (run.promptId) {
                       <a
                         [routerLink]="['/prompts', run.promptId]"
-                        class="text-primary hover:underline"
+                        class="text-primary underline"
                         >Open prompt</a
                       >
                     }
@@ -383,6 +373,12 @@ export class AutomationPanelComponent {
       );
       this.chatgpt.set(rule?.chatgptUrl ?? '');
     });
+  }
+
+  protected setPolicy(value: string | null): void {
+    this.policy.set(
+      value === 'required_workflows' ? 'required_workflows' : 'all_workflows',
+    );
   }
 
   protected toggleWorkflow(id: number): void {

@@ -9,7 +9,7 @@ import {
   VoltCardContent,
   VoltButton,
   VoltTextarea,
-} from '@voltui/components';
+} from '@voltui/components/quartz';
 
 @Component({
   selector: 'app-__SLUG__-page',

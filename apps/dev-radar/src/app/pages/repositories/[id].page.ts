@@ -1,3 +1,4 @@
+import type { RouteMeta } from '@analogjs/router';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -6,6 +7,7 @@ import {
   inject,
   input,
 } from '@angular/core';
+import { Title } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
 import { LucideAngularModule } from 'lucide-angular';
 import {
@@ -13,7 +15,7 @@ import {
   VoltCardContent,
   VoltCardHeader,
   VoltCardTitle,
-} from '@voltui/components';
+} from '@voltui/components/quartz';
 import { DOMAIN_EVENT_LABEL } from '../../../shared/domain-events';
 import type {
   AutomationDetailDto,
@@ -23,9 +25,13 @@ import { AutomationStateComponent } from '../../components/automation-state.comp
 import { PreparePromptComponent } from '../../components/prepare-prompt.component';
 import { CiBadgeComponent } from '../../components/ci-badge.component';
 import { PageStateComponent } from '../../components/page-state.component';
-import { shortSha, timeAgo } from '../../radar/format';
+import { isStale, shortSha, timeAgo } from '../../radar/format';
 import { RadarApi } from '../../radar/radar-api.service';
 import { Remote } from '../../radar/remote';
+
+export const routeMeta: RouteMeta = {
+  title: 'Repository · DevRadar',
+};
 
 @Component({
   selector: 'app-repository-detail-page',
@@ -76,6 +82,23 @@ import { Remote } from '../../radar/remote';
               {{ data.repository.private ? 'Private' : 'Public' }} · default
               branch <code>{{ data.repository.defaultBranch }}</code> · synced
               {{ ago(data.repository.lastSyncedAt) }}
+              @if (stale(data.repository.lastSyncedAt)) {
+                <span
+                  class="inline-flex items-center gap-1 rounded-full border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-xs font-medium"
+                  data-testid="stale"
+                >
+                  <lucide-icon
+                    name="triangle-alert"
+                    class="h-3 w-3"
+                    aria-hidden="true"
+                  />
+                  {{
+                    data.repository.lastSyncedAt
+                      ? 'More than 24 h old'
+                      : 'Never synced'
+                  }}
+                </span>
+              }
             </p>
           </div>
           <div class="flex flex-col items-end gap-2">
@@ -97,7 +120,7 @@ import { Remote } from '../../radar/remote';
           </div>
         </div>
 
-        <div class="grid gap-6 lg:grid-cols-2">
+        <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
           <volt-card class="lg:col-span-2" data-testid="automation-card">
             <volt-card-header>
               <volt-card-title>Automation</volt-card-title>
@@ -126,7 +149,7 @@ import { Remote } from '../../radar/remote';
                   <a
                     routerLink="/automations"
                     [queryParams]="{ repo: data.repository.id }"
-                    class="text-sm font-medium text-primary hover:underline"
+                    class="text-sm font-medium text-primary underline"
                     data-testid="configure-automation"
                     >Configure automation</a
                   >
@@ -316,12 +339,18 @@ export default class RepositoryDetailPage {
   );
 
   protected readonly sha = shortSha;
+  protected readonly stale = (iso: string | null) => isStale(iso);
   protected readonly ago = (iso: string | null) => timeAgo(iso);
   protected readonly label = (type: keyof typeof DOMAIN_EVENT_LABEL) =>
     DOMAIN_EVENT_LABEL[type];
   protected readonly valid = computed(() => /^\d+$/.test(this.id()));
 
   constructor() {
+    const title = inject(Title);
+    effect(() => {
+      const name = this.detail.data()?.repository.fullName;
+      if (name) title.setTitle(`${name} · DevRadar`);
+    });
     effect(() => {
       if (this.valid()) {
         void this.detail.load();
