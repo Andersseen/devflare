@@ -11,10 +11,12 @@
  * database is migrated, so a broken build leaves production untouched.
  */
 import { spawn } from 'node:child_process';
+import { existsSync, renameSync } from 'node:fs';
 import { createInterface } from 'node:readline';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import { APPS } from './deploy-config.mjs';
+import { APPS, isLocalOnly } from './deploy-config.mjs';
 import {
   ConfigError,
   configFile,
@@ -75,9 +77,20 @@ try {
     if (values['dry-run']) {
       await run([...wrangler, 'deploy', '--dry-run']);
     } else {
-      // The binding, not the database's name: the name is yours to choose.
-      await run([...wrangler, 'd1', 'migrations', 'apply', 'DB', '--remote']);
-      await run([...wrangler, 'deploy']);
+      if (!isLocalOnly(config, app)) {
+        // The binding, not the database's name: the name is yours to choose.
+        await run([...wrangler, 'd1', 'migrations', 'apply', 'DB', '--remote']);
+      }
+      // Left by `pnpm deploy:secrets`. Uploaded with the code, so the Worker is
+      // never online without them, and only once: a later deploy must not undo
+      // a secret you have changed since.
+      const secrets = join(ROOT, 'deploy/secrets', `${app}.json`);
+      if (existsSync(secrets) && config.environment !== 'staging') {
+        await run([...wrangler, 'deploy', '--secrets-file', secrets]);
+        renameSync(secrets, `${secrets}.uploaded`);
+      } else {
+        await run([...wrangler, 'deploy']);
+      }
     }
   }
 } catch (error) {

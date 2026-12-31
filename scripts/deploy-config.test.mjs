@@ -73,6 +73,31 @@ test('an app that signs in through DevAuth needs it in the configuration', () =>
   assert.match(crossCheck(config).join(), /add config\.apps\.dev-auth/);
 });
 
+test('DevTools alone needs no database, secrets or DevAuth', () => {
+  const config = filled();
+  const { worker, domain } = config.apps.devtools;
+  config.apps = { devtools: { worker, domain } };
+  assert.deepEqual([...validate(config, schema), ...crossCheck(config)], []);
+
+  const deployed = workerConfig(config, 'devtools', local('devtools'));
+  assert.deepEqual(deployed.vars, { LOCAL_ONLY: 'true' });
+  assert.equal(deployed.d1_databases, undefined);
+  assert.equal(deployed.ratelimits, undefined);
+  assert.ok(deployed.assets && deployed.main);
+  assert.match(buildEnv(config, 'devtools'), /LOCAL_ONLY=true/);
+  assert.match(buildEnv(filled(), 'devtools'), /LOCAL_ONLY=false/);
+  // Nobody signs in, so there is no sign-in to check after deploying.
+  assert.deepEqual(
+    deployPlan(JSON.stringify(config), 'production').origins,
+    [],
+  );
+
+  // With DevAuth beside it, they are required again.
+  const full = filled();
+  delete full.apps.devtools.database;
+  assert.match(crossCheck(full).join(), /devtools\.database is missing/);
+});
+
 test('callbacks, clients, CORS and links follow from the domains', () => {
   const config = filled();
   config.apps['dev-auth'].extraClients = [
@@ -105,11 +130,11 @@ test('callbacks, clients, CORS and links follow from the domains', () => {
     assert.equal(vars.DEV_AUTH_URL, auth.BETTER_AUTH_URL);
   }
   assert.match(
-    buildEnv(config),
+    buildEnv(config, 'devflare'),
     /VITE_DEVTOOLS_URL=https:\/\/devtools\.example\.com\n/,
   );
   delete config.apps.devtools;
-  assert.match(buildEnv(config), /VITE_DEVTOOLS_URL=\n/);
+  assert.match(buildEnv(config, 'devflare'), /VITE_DEVTOOLS_URL=\n/);
 });
 
 test('a deployed Worker keeps nothing local', () => {

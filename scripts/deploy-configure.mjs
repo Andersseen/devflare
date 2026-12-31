@@ -85,12 +85,11 @@ export function writeConfigs(config) {
     );
     written.push(`apps/${app}/${configFile(config)}`);
   }
-  if (config.apps.devflare && config.environment !== 'staging') {
-    writeFileSync(
-      join(ROOT, 'apps/devflare/.env.production.local'),
-      buildEnv(config),
-    );
-    written.push('apps/devflare/.env.production.local');
+  for (const app of ['devflare', 'devtools']) {
+    if (!config.apps[app] || config.environment === 'staging') continue;
+    const file = `apps/${app}/.env.production.local`;
+    writeFileSync(join(ROOT, file), buildEnv(config, app));
+    written.push(file);
   }
   return written;
 }

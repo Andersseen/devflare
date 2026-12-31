@@ -8,7 +8,8 @@ import {
 } from '@angular/router';
 import { LucideAngularModule } from 'lucide-angular';
 import { filter, map } from 'rxjs';
-import { TOOL_CATEGORIES, TOOLS, toolForUrl } from '../tools/tool-registry';
+import { availableTools } from '../tools/available-tools';
+import { TOOL_CATEGORIES, toolForUrl } from '../tools/tool-registry';
 
 /**
  * DevTools' own chrome: a slim header and, on a tool page, a strip of every
@@ -111,7 +112,7 @@ import { TOOL_CATEGORIES, TOOLS, toolForUrl } from '../tools/tool-registry';
 export class ShellComponent {
   readonly #router = inject(Router);
 
-  protected readonly tools = TOOLS;
+  protected readonly tools = availableTools();
 
   readonly #url = toSignal(
     this.#router.events.pipe(

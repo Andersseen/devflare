@@ -24,6 +24,13 @@
           "mode": "production"
         }
       },
+      "inputs": [
+        "production",
+        "^production",
+        {
+          "runtime": "node -p \"try { fs.readFileSync('apps/devtools/.env.production.local', 'utf8') } catch { '' }\""
+        }
+      ],
       "outputs": ["{workspaceRoot}/dist/apps/devtools"]
     },
     "serve": {

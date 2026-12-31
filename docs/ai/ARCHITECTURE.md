@@ -406,9 +406,8 @@ Spec: [021](../specs/021-dev-radar-foundation.md). Operator docs:
 
 ## Cross-cutting
 
-- **Env vars**: root `.env` (from `.env.sample`) for the app;
-  `apps/dev-auth/.dev.vars` for Worker secrets in local dev; `wrangler secret put`
-  in prod. Key vars: `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `DEV_AUTH_URL`,
+- **Env vars**: `wrangler.toml` `[vars]` and `apps/*/.dev.vars` locally (written
+  by `pnpm local:setup`); `deploy/config.json` and Worker secrets when deployed. Key vars: `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `DEV_AUTH_URL`,
   `DEV_AUTH_CORS_ORIGINS`, `ENVIRONMENT`.
 - **CI/CD**: `.github/workflows/ci.yml` (checks), `staging.yml`, `deploy.yml`
   (push to `main` deploys). Husky pre-commit runs lint-staged

@@ -101,7 +101,7 @@ jobs:
   # because DevAuth answers an unregistered client with a normal login page.
   check-login:
     needs: [plan, deploy-web]
-    if: ${{ !cancelled() && needs.deploy-web.result == 'success' }}
+    if: ${{ !cancelled() && needs.deploy-web.result == 'success' && needs.plan.outputs.origins != '' }}
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5

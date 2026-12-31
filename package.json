@@ -43,6 +43,7 @@
     "db:migrate:tools:local": "wrangler --cwd apps/devtools d1 migrations apply DB --local",
     "db:migrate:radar:local": "wrangler --cwd apps/dev-radar d1 migrations apply DB --local",
     "deploy:configure": "node scripts/deploy-configure.mjs",
+    "deploy:secrets": "node scripts/deploy-secrets.mjs",
     "deploy:all": "node scripts/deploy.mjs",
     "deploy:auth": "node scripts/deploy.mjs dev-auth",
     "deploy:app": "node scripts/deploy.mjs devflare",

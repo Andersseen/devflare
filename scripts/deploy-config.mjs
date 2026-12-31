@@ -71,6 +71,13 @@ export function validate(value, schema, root = schema, path = 'config') {
   return [];
 }
 
+/**
+ * DevTools is useful without accounts: with no DevAuth it serves its in-browser
+ * tools and needs neither a database nor secrets.
+ */
+export const isLocalOnly = (config, app) =>
+  app === 'devtools' && !config.apps['dev-auth'];
+
 /** Problems a schema cannot express. */
 export function crossCheck(config) {
   const problems = [];
@@ -89,6 +96,18 @@ export function crossCheck(config) {
   };
   for (const [name, app] of apps) {
     const path = `config.apps.${name}`;
+    if (isLocalOnly(config, name)) {
+      unique('worker', app.worker, `${path}.worker`);
+      unique('domain', app.domain, `${path}.domain`);
+      continue;
+    }
+    if (!app.database) {
+      problems.push(`${path}.database is missing`);
+      continue;
+    }
+    if (name === 'devtools' && !app.shortLinkDomain) {
+      problems.push(`${path}.shortLinkDomain is missing`);
+    }
     if (PLACEHOLDER.test(app.database.id)) {
       problems.push(`${path}.database.id is still the example value`);
     } else {
@@ -186,6 +205,18 @@ function varsFor(config, name, local) {
 /** @param local the app's parsed wrangler.toml */
 export function workerConfig(config, name, local) {
   const app = config.apps[name];
+  if (isLocalOnly(config, name)) {
+    const worker = {
+      ...local,
+      name: app.worker,
+      account_id: config.cloudflareAccountId,
+      routes: [{ pattern: app.domain, custom_domain: true }],
+      vars: { LOCAL_ONLY: 'true' },
+    };
+    delete worker.d1_databases;
+    delete worker.ratelimits;
+    return worker;
+  }
   const start = app.rateLimitNamespaceStart ?? NAMESPACE_START[name];
   return {
     ...local,
@@ -211,8 +242,11 @@ export function workerConfig(config, name, local) {
   };
 }
 
-/** Links between products, compiled into DevFlare's browser bundle. */
-export function buildEnv(config) {
+/** What an app's browser bundle must know about the deployment. */
+export function buildEnv(config, app) {
+  if (app === 'devtools') {
+    return `VITE_DEVTOOLS_LOCAL_ONLY=${isLocalOnly(config, app)}\n`;
+  }
   const lines = [
     ['VITE_DEVTOOLS_URL', config.apps.devtools?.domain],
     ['VITE_DEVRADAR_URL', config.apps['dev-radar']?.domain],
@@ -226,7 +260,7 @@ export function privateValues(config) {
   return [
     config.cloudflareAccountId,
     ...apps.flatMap((app) => [
-      app.database.id,
+      app.database?.id,
       app.githubClientId,
       app.cloudflareOauthClientId,
       app.githubAppId,
@@ -261,7 +295,10 @@ export function deployPlan(text, environment) {
   return {
     apps,
     web,
-    origins: web.map((app) => https(config.apps[app].domain)),
+    // The apps people sign in to.
+    origins: (apps.includes('dev-auth') ? web : []).map((app) =>
+      https(config.apps[app].domain),
+    ),
     auth: apps.includes('dev-auth')
       ? https(config.apps['dev-auth'].domain)
       : '',

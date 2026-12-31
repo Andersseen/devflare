@@ -3,12 +3,8 @@ import { Component } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { LucideAngularModule } from 'lucide-angular';
-import {
-  TOOL_CATEGORIES,
-  toolsIn,
-  toolsWithMode,
-  type Tool,
-} from '../tools/tool-registry';
+import { TOOL_CATEGORIES, toolsIn, type Tool } from '../tools/tool-registry';
+import { availableTools } from '../tools/available-tools';
 
 export const routeMeta: RouteMeta = {
   title: 'DevTools · Browser-first developer utilities',
@@ -63,29 +59,31 @@ export const routeMeta: RouteMeta = {
         }
       </section>
 
-      <section
-        class="space-y-4 rounded-xl border border-border bg-muted/20 p-6"
-        aria-labelledby="connected"
-      >
-        <div class="flex items-start gap-3">
-          <lucide-icon name="cloud" class="mt-1 h-5 w-5 text-primary" />
-          <div>
-            <h2 id="connected" class="text-2xl font-semibold">Connected</h2>
-            <p class="text-sm text-muted-foreground">
-              Tools that need persistent storage or a server to fetch from. Sign
-              in with DevAuth to use them; access is limited to allowed
-              accounts.
-            </p>
+      @if (connected.length) {
+        <section
+          class="space-y-4 rounded-xl border border-border bg-muted/20 p-6"
+          aria-labelledby="connected"
+        >
+          <div class="flex items-start gap-3">
+            <lucide-icon name="cloud" class="mt-1 h-5 w-5 text-primary" />
+            <div>
+              <h2 id="connected" class="text-2xl font-semibold">Connected</h2>
+              <p class="text-sm text-muted-foreground">
+                Tools that need persistent storage or a server to fetch from.
+                Sign in with DevAuth to use them; access is limited to allowed
+                accounts.
+              </p>
+            </div>
           </div>
-        </div>
-        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          @for (tool of connected; track tool.path) {
-            <ng-container
-              *ngTemplateOutlet="card; context: { $implicit: tool }"
-            />
-          }
-        </div>
-      </section>
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            @for (tool of connected; track tool.path) {
+              <ng-container
+                *ngTemplateOutlet="card; context: { $implicit: tool }"
+              />
+            }
+          </div>
+        </section>
+      }
     </div>
 
     <ng-template #card let-tool>
@@ -130,5 +128,7 @@ export default class HomePage {
     tools: toolsIn(category.id, 'local'),
   })).filter((category) => category.tools.length > 0);
 
-  protected readonly connected: Tool[] = toolsWithMode('connected');
+  protected readonly connected: Tool[] = availableTools().filter(
+    (tool) => tool.mode === 'connected',
+  );
 }

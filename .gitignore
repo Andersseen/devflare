@@ -71,6 +71,7 @@ data/
 # `pnpm deploy:configure` writes from it.
 /deploy/config.json
 /deploy/config.*.json
+/deploy/secrets/
 !/deploy/config.example.json
 !/deploy/config.schema.json
 wrangler.deploy.json

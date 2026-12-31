@@ -50,10 +50,11 @@ const newSecret = () => randomBytes(32).toString('base64');
  * case can be tested without touching anybody's files.
  *
  * @param {Record<string, string>} files app → current text ('' when absent)
+ * @param clients OAuth client id → the app it belongs to
  * @returns {{ files: Record<string, string>, added: string[], conflicts: string[] }}
  *   `added` and `conflicts` carry names only, never a value.
  */
-export function planSecrets(files, generate = newSecret) {
+export function planSecrets(files, generate = newSecret, clients = CLIENTS) {
   const next = { ...files };
   const added = [];
   const conflicts = [];
@@ -99,7 +100,7 @@ export function planSecrets(files, generate = newSecret) {
   }
 
   const missing = {};
-  for (const [clientId, app] of Object.entries(CLIENTS)) {
+  for (const [clientId, app] of Object.entries(clients)) {
     const own = read(app).DEV_AUTH_CLIENT_SECRET;
     const registered = registry[clientId];
     if (own && registered && own !== registered) {

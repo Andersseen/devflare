@@ -77,7 +77,7 @@
         },
         "devtools": {
           "type": "object",
-          "required": ["worker", "domain", "shortLinkDomain", "database"],
+          "required": ["worker", "domain"],
           "additionalProperties": false,
           "properties": {
             "worker": { "$ref": "#/$defs/worker" },
