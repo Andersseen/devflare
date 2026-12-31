@@ -222,7 +222,7 @@ export const routeMeta: RouteMeta = {
               <volt-label>Name</volt-label>
               <volt-input
                 type="text"
-                placeholder="Ally"
+                placeholder="My project"
                 [(value)]="newName"
                 autocomplete="off"
                 ariaLabel="Project name"
@@ -232,7 +232,7 @@ export const routeMeta: RouteMeta = {
               <volt-label>Repository URL (optional)</volt-label>
               <volt-input
                 type="text"
-                placeholder="github.com/andersseen/ally"
+                placeholder="github.com/you/my-project"
                 [(value)]="newRepoUrl"
                 autocomplete="off"
                 ariaLabel="Repository URL"

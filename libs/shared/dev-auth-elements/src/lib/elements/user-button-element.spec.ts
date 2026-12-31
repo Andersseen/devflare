@@ -58,13 +58,13 @@ describe('<dev-auth-user-button>', () => {
     expect(img?.getAttribute('alt')).toBe('');
     expect(
       el.querySelector('#dev-auth-trigger')?.getAttribute('aria-label'),
-    ).toContain('Andrii Pap');
+    ).toContain('Ada Price');
   });
 
   it('falls back to initials when there is no image', () => {
     const { controller } = createFakeController({
       status: 'authenticated',
-      user: { ...TEST_USER, image: null, name: 'Andrii Pap' },
+      user: { ...TEST_USER, image: null, name: 'Ada Price' },
     });
     const el = mount(controller);
 

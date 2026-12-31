@@ -358,7 +358,7 @@ describe('discovered projects (heuristic, unsaved)', () => {
     expect(projects[0].groupUrls).toEqual(['https://volt-ui.example.com']);
   });
 
-  it('integrates the example.com Pages project under Andersseen Dev', () => {
+  it('integrates the example.com Pages project under Example Site', () => {
     const { discovered } = build({
       pages: [
         {
@@ -368,7 +368,7 @@ describe('discovered projects (heuristic, unsaved)', () => {
       ],
     });
     expect(
-      discovered.find((view) => view.slug === 'andersseen-dev'),
+      discovered.find((view) => view.slug === 'example-site'),
     ).toMatchObject({
       url: 'https://example.com',
       pages: [{ name: 'my-blog' }],

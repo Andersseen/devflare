@@ -136,9 +136,9 @@ describe('projects', () => {
   it('normalises the repository URL and refuses a malformed one', async () => {
     const project = await service.createProjectFor(alice, {
       name: 'Ally',
-      repoUrl: 'andersseen/ally',
+      repoUrl: 'acme/ally',
     });
-    expect(project.repoUrl).toBe('https://github.com/andersseen/ally');
+    expect(project.repoUrl).toBe('https://github.com/acme/ally');
 
     expect(
       (
@@ -155,11 +155,11 @@ describe('projects', () => {
   it('edits name and repository', async () => {
     const project = await create('Ally');
     const updated = await service.updateProjectFor(alice, project.id, {
-      repoUrl: 'https://github.com/andersseen/ally.git/',
+      repoUrl: 'https://github.com/acme/ally.git/',
     });
     expect(updated).toMatchObject({
       name: 'Ally',
-      repoUrl: 'https://github.com/andersseen/ally',
+      repoUrl: 'https://github.com/acme/ally',
     });
   });
 

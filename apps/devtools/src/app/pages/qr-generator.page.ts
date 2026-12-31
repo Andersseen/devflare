@@ -227,7 +227,7 @@ export default class QrGeneratorPage {
   // drawing its own.
   text = signal(
     inject(ActivatedRoute).snapshot.queryParamMap.get('text') ??
-      'https://devflare.app',
+      'https://example.com',
   );
   wifiSSID = signal('');
   wifiPassword = signal('');

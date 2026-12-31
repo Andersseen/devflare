@@ -212,7 +212,7 @@ export function repoHref(repoUrl: string | null, repo: string | null): string {
   return repo.startsWith('http') ? repo : `https://github.com/${repo}`;
 }
 
-/** "github.com/andersseen/ally" — the part of a repository URL worth reading. */
+/** "github.com/you/my-project" — the part of a repository URL worth reading. */
 export function repoLabel(href: string): string {
   return href.replace(/^https?:\/\//, '');
 }

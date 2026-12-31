@@ -197,6 +197,24 @@ test.describe('tools work client-side', () => {
     ]);
     expect(download.suggestedFilename()).toBe('qrcode.png');
   });
+
+  test('Social Card Designer signs the card with the author, not with this site', async ({
+    page,
+  }) => {
+    await page.goto('/og-generator');
+    const main = page.locator('main');
+    await expect(main).not.toContainText(/devflare/i);
+
+    // Retried: a value typed before hydration is lost.
+    await expect(async () => {
+      await page.getByRole('textbox', { name: 'Brand Name' }).fill('Acme');
+      await expect(main.getByText('Acme', { exact: true })).toBeVisible({
+        timeout: 1000,
+      });
+    }).toPass();
+    await page.getByRole('textbox', { name: 'Handle or Website' }).fill('');
+    await expect(main.getByText('example.com')).toHaveCount(0);
+  });
 });
 
 test.describe('new local tools work in the tab', () => {

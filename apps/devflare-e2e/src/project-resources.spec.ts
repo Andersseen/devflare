@@ -65,7 +65,7 @@ async function mockApis(page: Page, options: { r2Forbidden?: boolean } = {}) {
       id: 'p-ally',
       userId: 'u-1',
       name: 'Ally',
-      repoUrl: 'https://github.com/andersseen/ally',
+      repoUrl: 'https://github.com/acme/ally',
       createdAt: NOW,
       resources: [] as MockResource[],
     },

@@ -15,8 +15,8 @@ import {
 import { DevAuthAdminService, type AdminClient } from '@org/core';
 
 /**
- * OAuth consumer applications registered with dev-auth — DevFlare, Imageryx,
- * Ally and anything created here. Distinct from Providers (the upstream
+ * OAuth consumer applications registered with dev-auth — this
+ * repository's apps and anything created here. Distinct from Providers (the upstream
  * sign-in methods dev-auth itself offers): this tab is about who may use the
  * SSO, not how someone proves who they are.
  */

@@ -17,7 +17,7 @@ import { DevAuthAdminService } from '@org/core';
  * Upstream identity providers dev-auth itself offers — how someone proves who
  * they are — as distinct from Applications (the OAuth consumers that trust
  * that proof). GitHub and email/password are authentication methods;
- * DevFlare/Imageryx/Ally are not providers, they are clients.
+ * DevFlare and the other apps are not providers, they are clients.
  */
 @Component({
   selector: 'app-identity-providers-panel',

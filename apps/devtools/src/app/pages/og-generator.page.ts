@@ -83,6 +83,18 @@ export const routeMeta: RouteMeta = {
                 >
                 <volt-input [id]="'ogAuthor'" [(value)]="authorName" />
               </div>
+              <div class="space-y-1">
+                <label for="ogHandle" class="text-sm font-medium block"
+                  >Handle or Website</label
+                >
+                <volt-input [id]="'ogHandle'" [(value)]="handle" />
+              </div>
+              <div class="space-y-1">
+                <label for="ogBrand" class="text-sm font-medium block"
+                  >Brand Name</label
+                >
+                <volt-input [id]="'ogBrand'" [(value)]="brand" />
+              </div>
 
               <div>
                 <label for="avatarInput" class="text-sm font-medium block mb-1"
@@ -222,16 +234,19 @@ export const routeMeta: RouteMeta = {
 
               <!-- Top Bar -->
               <div class="flex items-start justify-between relative z-10">
-                @if (showLogo()) {
+                @if (showLogo() && brand().trim()) {
                   <div class="flex items-center gap-4">
                     <div
                       class="w-16 h-16 rounded-2xl flex items-center justify-center shadow-lg"
                       [style.background-color]="themeColor()"
                     >
-                      <span class="text-3xl font-bold text-white">D</span>
+                      <span class="text-3xl font-bold text-white">{{
+                        brand().trim().charAt(0).toUpperCase()
+                      }}</span>
                     </div>
-                    <span class="text-2xl font-bold tracking-tight opacity-90"
-                      >DevFlare</span
+                    <span
+                      class="text-2xl font-bold tracking-tight opacity-90"
+                      >{{ brand() }}</span
                     >
                   </div>
                 } @else {
@@ -269,7 +284,9 @@ export const routeMeta: RouteMeta = {
                 }
                 <div>
                   <p class="text-2xl font-bold">{{ authorName() }}</p>
-                  <p class="text-xl opacity-70">&#64;devflare_io</p>
+                  @if (handle().trim()) {
+                    <p class="text-xl opacity-70">{{ handle() }}</p>
+                  }
                 </div>
                 <div
                   class="ml-auto h-2 w-32 rounded-full"
@@ -289,7 +306,9 @@ export default class OgGeneratorPage {
     'Learn how to create engaging Open Graph images for your blog posts using Angular and Tailwind CSS.',
   );
   category = signal('Blog Post');
-  authorName = signal('Andrii Pap');
+  authorName = signal('Ada Example');
+  handle = signal('example.com');
+  brand = signal('Your Brand');
   authorAvatar = signal<string | null>(null);
   backgroundColor = signal('#0f172a');
   themeColor = signal('#4f46e5');

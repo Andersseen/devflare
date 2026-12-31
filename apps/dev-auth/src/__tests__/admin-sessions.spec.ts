@@ -103,7 +103,7 @@ describe('admin sessions API — who may call it', () => {
 
 describe('admin sessions API — listing', () => {
   it('lists every session with the owning user attached', async () => {
-    seedUser('u1', 'andrii@devflare.test');
+    seedUser('u1', 'ada@devflare.test');
     seedSession('s1', 'u1', { ipAddress: '203.0.113.5', userAgent: 'curl/8' });
 
     const request = createApp(createEnv());
@@ -119,7 +119,7 @@ describe('admin sessions API — listing', () => {
     expect(body.sessions).toEqual([
       expect.objectContaining({
         id: 's1',
-        userEmail: 'andrii@devflare.test',
+        userEmail: 'ada@devflare.test',
         ipAddress: '203.0.113.5',
         userAgent: 'curl/8',
       }),
@@ -127,7 +127,7 @@ describe('admin sessions API — listing', () => {
   });
 
   it('renders missing ip/user-agent as null rather than inventing a value', async () => {
-    seedUser('u1', 'andrii@devflare.test');
+    seedUser('u1', 'ada@devflare.test');
     seedSession('s1', 'u1');
 
     const request = createApp(createEnv());

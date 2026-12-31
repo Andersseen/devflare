@@ -60,8 +60,8 @@ export const GROUPS = [
   },
   { name: 'ImageryX', slug: 'imageryx', aliases: ['imageryx'] },
   {
-    name: 'Andersseen Dev',
-    slug: 'andersseen-dev',
-    aliases: ['andersseen-dev', 'andersseen dev', 'my-blog'],
+    name: 'Example Site',
+    slug: 'example-site',
+    aliases: ['example-site', 'example site', 'my-blog'],
   },
 ] satisfies readonly DiscoveryGroup[];
