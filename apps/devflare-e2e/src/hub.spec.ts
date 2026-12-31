@@ -6,8 +6,9 @@ import { test, expect, type Page } from '@playwright/test';
  * address. Every API is answered here (see project-resources.spec.ts).
  */
 
-const ago = (days: number) =>
-  new Date(Date.now() - days * 86_400_000).toISOString();
+// One clock for every answer: two "a day ago" must be the same instant.
+const NOW = Date.now();
+const ago = (days: number) => new Date(NOW - days * 86_400_000).toISOString();
 const deployment = (id: string, status: string, stage = 'deploy') => ({
   id,
   shortId: id,
@@ -252,6 +253,8 @@ test('Cloud: search, only without a project, order; Back undoes them', async ({
   await expect(page.getByText('No Worker matches.')).toBeVisible();
 
   await page.goBack();
+  await expect(page).toHaveURL(/unassigned=1&sort=name$/);
+  await expect(page.getByLabel('Search by name or domain')).toHaveValue('');
   await expect(names).toHaveText(['alpha', 'zeta', 'blog']);
   await page.goBack();
   await expect(names).toHaveText(['zeta', 'alpha', 'blog']);
