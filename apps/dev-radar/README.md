@@ -259,8 +259,10 @@ DevRadar ──► DevAuth          sign-in only (separate OAuth client)
   events** (it is not news, and must not trigger future automation).
 - **Sync** (`src/server/lib/sync`): bounded by a per-run request budget
   (`GITHUB_SYNC_REQUEST_BUDGET`, default 45 to fit Workers' free-plan
-  subrequest cap), concurrency 3, least-recently-synced first (so a small budget
-  still rotates through every repository), an installation lease against
+  subrequest cap), concurrency 3, three followed repositories for every other one,
+  least-recently-synced first in each half (so a small budget still reaches
+  every repository). It takes GitHub's current head even when that is an older
+  commit (a force-push), while a late webhook never moves a head back, an installation lease against
   overlapping runs, pagination via `Link` headers, retry of 5xx, and graceful
   stop on rate limits (recorded on the installation, data left intact).
 - **No Octokit.** The surface is a handful of read-only GETs plus the App-token
