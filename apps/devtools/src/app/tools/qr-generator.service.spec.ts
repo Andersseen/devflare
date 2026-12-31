@@ -15,6 +15,12 @@ describe('QrGenerator', () => {
     );
   });
 
+  it('escapes double quotes, which mark a literal hex string otherwise', () => {
+    expect(qr.buildWifiContent('The "Lab"', '"12"', 'WPA', false)).toBe(
+      'WIFI:T:WPA;S:The \\"Lab\\";P:\\"12\\";H:false;;',
+    );
+  });
+
   it('allows open networks', () => {
     expect(qr.buildWifiContent('Cafe', '', 'nopass', false)).toBe(
       'WIFI:T:nopass;S:Cafe;P:;H:false;;',

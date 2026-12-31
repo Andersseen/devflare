@@ -18,7 +18,7 @@ import { safeReturnTo } from './return-to';
 const DEFAULT_SCOPE = 'openid profile email';
 
 export interface DevAuthClientConfig {
-  /** Base URL of the provider, e.g. https://auth-devflare.andersseen.dev */
+  /** Base URL of the provider, e.g. https://auth.example.com */
   issuer: string;
   clientId: string;
   /** Confidential clients only; omit for a public client authenticated by

@@ -211,7 +211,7 @@ Endpoints and scopes were read from the live service rather than assumed:
 every scope id in `CF_OAUTH_SCOPES`.
 
 **The real client, probed against `/oauth2/auth` on 2026-08-17** (private client
-`Devflare`, id `5246101a…`, created from the dashboard):
+`Devflare`, id `…`, created from the dashboard):
 
 | Request                                 | Result                                                  |
 | --------------------------------------- | ------------------------------------------------------- |

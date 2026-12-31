@@ -150,6 +150,12 @@ importers:
       '@analogjs/vitest-angular':
         specifier: ^2.4.5
         version: 2.4.5(@analogjs/vite-plugin-angular@2.4.5(@angular-devkit/build-angular@21.2.21(93a21bac69f41f9cf46d3dd284c84da6))(@angular/build@21.2.21(64205cf90dfb4370814cdb9cd02caed5)))(@angular-devkit/architect@0.2102.21(chokidar@5.0.0))(@angular-devkit/schematics@21.2.21(chokidar@5.0.0))(vitest@4.0.9)(zone.js@0.16.0)
+      '@andersseen/layout':
+        specifier: 0.0.1
+        version: 0.0.1
+      '@andersseen/motion':
+        specifier: 0.2.0
+        version: 0.2.0
       '@angular-devkit/core':
         specifier: 21.2.21
         version: 21.2.21(chokidar@5.0.0)
@@ -168,6 +174,9 @@ importers:
       '@angular/language-service':
         specifier: 21.2.21
         version: 21.2.21
+      '@axe-core/playwright':
+        specifier: 4.11.0
+        version: 4.11.0(playwright-core@1.59.1)
       '@cloudflare/workers-types':
         specifier: ^4.20260523.1
         version: 4.20260523.1
@@ -252,9 +261,6 @@ importers:
       angular-eslint:
         specifier: 21.1.0
         version: 21.1.0(@angular/cli@21.2.21(@types/node@20.19.9)(chokidar@5.0.0))(chokidar@5.0.0)(eslint@9.39.4(jiti@2.4.2))(typescript-eslint@8.58.1(eslint@9.39.4(jiti@2.4.2))(typescript@5.9.3))(typescript@5.9.3)
-      concurrently:
-        specifier: ^9.2.1
-        version: 9.2.1
       drizzle-kit:
         specifier: ^0.31.10
         version: 0.31.10
@@ -493,6 +499,9 @@ packages:
 
   '@andersseen/icon@0.1.1':
     resolution: {integrity: sha512-Tkmjpx41TwjTpXOG0yal5D/j5KJSlq9NvHF2IknsA74uM/HC75P8adY2Y16sXBhjawQDm/dlXngco/3+bcyh1g==}
+
+  '@andersseen/layout@0.0.1':
+    resolution: {integrity: sha512-Cugg9xqRnD98jHeMfmaUtKF9ErIRM5NYnaNIHSssyXZBKv5mBbeRli2h6mMC/KR0s/XLOZSAeVhC+B+7yTLaYA==}
 
   '@andersseen/motion@0.2.0':
     resolution: {integrity: sha512-A7y+B93eqi4c3hOLlF7vyRXRgJaBPi89l9W+xk8n2daV2hFyS5PUn66zj7BiPp+7Giq7p6ffiKbtw5FC4ZnngQ==}
@@ -775,6 +784,11 @@ packages:
     peerDependenciesMeta:
       '@angular/platform-server':
         optional: true
+
+  '@axe-core/playwright@4.11.0':
+    resolution: {integrity: sha512-70vBT/Ylqpm65RQz2iCG2o0JJCEG/WCNyefTr2xcOcr1CoSee60gNQYUMZZ7YukoKkFLv26I/jjlsvwwp532oQ==}
+    peerDependencies:
+      playwright-core: '>= 1.0.0'
 
   '@babel/code-frame@7.29.0':
     resolution: {integrity: sha512-9NhCeYjq9+3uxgdtp20LSiJXJvN0FeCtNGpJxuMFZ1Kv3cWUNb6DOhJwUvcVCzKGR66cw4njwM6hrJLqgOwbcw==}
@@ -5244,6 +5258,10 @@ packages:
     peerDependencies:
       postcss: ^8.1.0
 
+  axe-core@4.11.4:
+    resolution: {integrity: sha512-KunSNx+TVpkAw/6ULfhnx+HWRecjqZGTOyquAoWHYLRSdK1tB5Ihce1ZW+UY3fj33bYAFWPu7W/GRSmmrCGuxA==}
+    engines: {node: '>=4'}
+
   axios@1.13.5:
     resolution: {integrity: sha512-cz4ur7Vb0xS4/KUN0tPWe44eqxrIu31me+fbang3ijiNscE129POzipJJA6zniq2C/Z6sJCjMimjS8Lc/GAs8Q==}
 
@@ -5759,11 +5777,6 @@ packages:
 
   concat-map@0.0.1:
     resolution: {integrity: sha512-/Srv4dswyQNBfohGpz9o6Yb3Gz3SrUDqBH5rTuhGR7ahtlbYKnVxw2bCFMRljaA7EXHaXZ8wsHdodFvbkhKmqg==}
-
-  concurrently@9.2.1:
-    resolution: {integrity: sha512-fsfrO0MxV64Znoy8/l1vVIjjHa29SZyyqPgQBwhiDcaW8wJc2W3XWVOGx4M3oJBnv/zdUZIIp1gDeS98GzP8Ng==}
-    engines: {node: '>=18'}
-    hasBin: true
 
   confbox@0.1.8:
     resolution: {integrity: sha512-RMtmw0iFkeR4YV+fUOSucriAQNb9g8zFR52MWCtl+cCZOFRNL6zeB395vPzFhEjjn4fMxXudmELnl/KF/WrK6w==}
@@ -7269,6 +7282,7 @@ packages:
   image-size@0.5.5:
     resolution: {integrity: sha512-6TDAlDPZxUFCv+fuOkIoXT/V/f3Qbq8e37p+YOiYrUv3v9cc3/6x78VdfPgFVaB9dZYeLUfKgHRebpkm/oP2VQ==}
     engines: {node: '>=0.10.0'}
+    deprecated: Please migrate to image-size@2.x
     hasBin: true
 
   immutable@5.1.5:
@@ -11071,6 +11085,8 @@ snapshots:
 
   '@andersseen/icon@0.1.1': {}
 
+  '@andersseen/layout@0.0.1': {}
+
   '@andersseen/motion@0.2.0': {}
 
   '@andersseen/web-components@0.5.0':
@@ -11516,6 +11532,11 @@ snapshots:
       tslib: 2.8.1
     optionalDependencies:
       '@angular/platform-server': 21.2.21(@angular/common@21.2.21(@angular/core@21.2.21(@angular/compiler@21.2.21)(rxjs@7.8.2)(zone.js@0.16.0))(rxjs@7.8.2))(@angular/compiler@21.2.21)(@angular/core@21.2.21(@angular/compiler@21.2.21)(rxjs@7.8.2)(zone.js@0.16.0))(@angular/platform-browser@21.2.21(@angular/common@21.2.21(@angular/core@21.2.21(@angular/compiler@21.2.21)(rxjs@7.8.2)(zone.js@0.16.0))(rxjs@7.8.2))(@angular/core@21.2.21(@angular/compiler@21.2.21)(rxjs@7.8.2)(zone.js@0.16.0)))(rxjs@7.8.2)
+
+  '@axe-core/playwright@4.11.0(playwright-core@1.59.1)':
+    dependencies:
+      axe-core: 4.11.4
+      playwright-core: 1.59.1
 
   '@babel/code-frame@7.29.0':
     dependencies:
@@ -16631,6 +16652,8 @@ snapshots:
       postcss: 8.5.9
       postcss-value-parser: 4.2.0
 
+  axe-core@4.11.4: {}
+
   axios@1.13.5:
     dependencies:
       follow-redirects: 1.15.11(debug@4.4.3)
@@ -17197,15 +17220,6 @@ snapshots:
       - supports-color
 
   concat-map@0.0.1: {}
-
-  concurrently@9.2.1:
-    dependencies:
-      chalk: 4.1.2
-      rxjs: 7.8.2
-      shell-quote: 1.8.3
-      supports-color: 8.1.1
-      tree-kill: 1.2.2
-      yargs: 17.7.2
 
   confbox@0.1.8: {}
 

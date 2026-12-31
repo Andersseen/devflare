@@ -66,3 +66,16 @@ __screenshots__/
 
 # Legacy local SQLite DB — replaced by Cloudflare D1 (miniflare state lives in .wrangler/)
 data/
+
+# Your deployment (deploy/config.example.json shows what goes in it) and what
+# `pnpm deploy:configure` writes from it.
+/deploy/config.json
+/deploy/config.*.json
+!/deploy/config.example.json
+!/deploy/config.schema.json
+wrangler.deploy.json
+wrangler.staging.json
+.env.*.local
+
+# Each person's own Claude Code permissions
+.claude/settings.local.json

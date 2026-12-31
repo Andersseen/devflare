@@ -1,8 +1,8 @@
 @if (context.status === 'loading') {
   <and-card variant="elevated" padded class="dev-auth-card" role="status" aria-live="polite">
-    <and-skeleton height="1.25rem" width="60%"></and-skeleton>
-    <and-skeleton height="0.875rem" width="90%"></and-skeleton>
-    <and-skeleton height="2.5rem" width="100%"></and-skeleton>
+    <and-skeleton aria-hidden="true" height="1.25rem" width="60%"></and-skeleton>
+    <and-skeleton aria-hidden="true" height="0.875rem" width="90%"></and-skeleton>
+    <and-skeleton aria-hidden="true" height="2.5rem" width="100%"></and-skeleton>
     <span class="dev-auth-visually-hidden">Checking your session…</span>
   </and-card>
 } @else if (context.status === 'authenticated') {

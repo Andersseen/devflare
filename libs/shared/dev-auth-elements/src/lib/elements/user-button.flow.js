@@ -4,7 +4,7 @@ export function render(context) {
   let output = '';
   if (context.status === 'loading') {
     output += '\n  ';
-    output += '<span class="dev-auth-avatar" role="status" aria-label="Loading account">\n    <and-skeleton width="100%" height="100%"></and-skeleton>\n  </span>';
+    output += '<span class="dev-auth-avatar" role="status" aria-label="Loading account">\n    <and-skeleton aria-hidden="true" width="100%" height="100%"></and-skeleton>\n  </span>';
     output += '\n';
   }   else if (context.status === 'error') {
     output += '\n  ';

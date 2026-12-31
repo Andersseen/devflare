@@ -25,7 +25,10 @@ export default defineEventHandler((event) =>
       listWorkers(config, refresh),
       // A Worker deployed before versioning existed has no version history, and
       // the endpoint 404s rather than returning an empty list.
-      listWorkerVersions(config, name, refresh).catch(() => []),
+      listWorkerVersions(config, name, refresh).catch(() => ({
+        items: [],
+        truncated: false,
+      })),
       listWorkerDomains(config, refresh).catch(() => []),
     ]);
 
@@ -49,7 +52,8 @@ export default defineEventHandler((event) =>
           .map((domain) => domain.hostname)
           .concat(workersDevDomains.get(script.id) ?? []),
       },
-      versions: versions.map((version) => ({
+      versionsTruncated: versions.truncated,
+      versions: versions.items.map((version) => ({
         id: version.id,
         number: version.number ?? null,
         createdOn: version.metadata?.created_on ?? null,

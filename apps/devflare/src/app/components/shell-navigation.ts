@@ -69,7 +69,7 @@ export const SHELL_SECTIONS: ShellSection[] = [
     id: 'projects',
     label: 'Projects',
     link: '/',
-    matches: ['/', '/projects', '/deploy', '/settings'],
+    matches: ['/', '/projects', '/import', '/deploy', '/settings'],
     groups: [
       {
         label: 'Hub',

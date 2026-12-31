@@ -1,3 +1,7 @@
+# Local development, plus what every deployment shares: entry point, rate limits
+# and crons. A deployment's own values live in deploy/config.json, which Git
+# ignores; `pnpm deploy:configure` combines both (see DEPLOY.md).
+
 # DevFlare app — Cloudflare Worker with Static Assets.
 #
 # Single source of truth for the app worker. Paths are relative to this file and
@@ -6,9 +10,8 @@
 #
 # This same file feeds local dev: Nitro's cloudflare dev plugin hands it to
 # wrangler's getPlatformProxy(), so `pnpm dev:app` gets a local miniflare D1
-# under .wrangler/state/v3 with the bindings below. Because getPlatformProxy
-# reads the top level (not [env.production]), the top-level values here are the
-# development ones.
+# under .wrangler/state/v3 with the bindings below. The values here are
+# the development ones.
 
 name = "devflare"
 compatibility_date = "2026-05-23"
@@ -20,11 +23,11 @@ main = "../../dist/apps/devflare/analog/server/index.mjs"
 binding = "ASSETS"
 directory = "../../dist/apps/devflare/analog/public"
 
-# App database (projects, deployments). Created 2026-07-28.
+# App database (projects, deployments).
 [[d1_databases]]
 binding = "DB"
 database_name = "devflare-db"
-database_id = "399d5c02-d2b0-4537-9899-b28771b2c645"
+database_id = "local-devflare-db"
 migrations_dir = "src/server/db/migrations"
 
 [vars]
@@ -59,8 +62,8 @@ DEV_AUTH_REDIRECT_URI = "http://localhost:4200/api/auth/callback"
 # `wrangler secret put CLOUDFLARE_API_TOKEN` for a deployed environment.
 # Scopes: Workers Scripts:Read, Cloudflare Pages:Edit, D1:Read,
 # Workers KV Storage:Read, Workers R2 Storage:Read.
-# Without the token the Cloud pages show a connect prompt instead of failing.
-CLOUDFLARE_ACCOUNT_ID = "c32a93ee83fe9b5d53c63fcc73b90bb9"
+# Without them the Cloud pages show a connect prompt instead of failing.
+# CLOUDFLARE_ACCOUNT_ID = "your-account-id"   # in .dev.vars
 
 # Spec 007: the same account, connected from a consent screen instead. When an
 # OAuth client is configured the Cloud pages offer "Connect with Cloudflare" and
@@ -70,57 +73,24 @@ CLOUDFLARE_ACCOUNT_ID = "c32a93ee83fe9b5d53c63fcc73b90bb9"
 # byte for byte.
 #
 # The client id is not a credential — it travels in the authorization URL.
-# Created 2026-08-17 as the private client "Devflare"; both redirect URIs below
-# are registered on it and were verified against the live authorization endpoint.
+# scripts/create-cloudflare-oauth-client.sh registers one with both redirect URIs.
 #
 # Since spec 010 these two are the *fallback*: an administrator can enter the
 # client from Settings → Integrations, which stores it in D1 (sealed with
 # SECRET_ENCRYPTION_KEY) and takes precedence over what is deployed here. The
 # redirect URI stays here either way — it is per-deployment and is compared byte
 # for byte by Cloudflare.
-CLOUDFLARE_OAUTH_CLIENT_ID = "5246101a6b6132f12492e3f025354eca"
+# CLOUDFLARE_OAUTH_CLIENT_ID = "your-client-id"   # in .dev.vars
 CLOUDFLARE_OAUTH_REDIRECT_URI = "http://localhost:4200/api/v1/cloud/connect/callback"
 # CLOUDFLARE_OAUTH_CLIENT_SECRET is a secret (apps/devflare/.dev.vars locally,
 # `wrangler secret put` for a deployed environment), and so is
 # SECRET_ENCRYPTION_KEY (`openssl rand -base64 32`) — without the latter the
 # tokens have nowhere safe to live and connecting is refused up front.
 
-# Where the standalone DevTools app (apps/devtools) lives. DevFlare's old
-# /tools/* URLs redirect there (src/server/routes/tools). Local only for now:
-# there is deliberately no production value until DevTools has a deployment —
-# unset, old tool links fall back to DevFlare's home. The navbar's DevTools
-# link is the build-time VITE_DEVTOOLS_URL (same value), because it is in the
-# client bundle.
+# Where DevTools (apps/devtools) lives: DevFlare's old /tools/* URLs redirect there
+# (src/server/routes/tools). Without it they fall back to DevFlare's home. The
+# navbar's link is VITE_DEVTOOLS_URL, compiled into the browser bundle.
 DEVTOOLS_URL = "http://localhost:4300"
 
 [observability]
-enabled = true
-
-# ---------------------------------------------------------------------------
-# Production
-# ---------------------------------------------------------------------------
-[env.production]
-name = "devflare"
-
-[[env.production.routes]]
-pattern = "devflare.andersseen.dev"
-custom_domain = true
-
-[[env.production.d1_databases]]
-binding = "DB"
-database_name = "devflare-db"
-database_id = "399d5c02-d2b0-4537-9899-b28771b2c645"
-migrations_dir = "src/server/db/migrations"
-
-[env.production.vars]
-DEV_AUTH_URL = "https://auth-devflare.andersseen.dev"
-DEV_AUTH_CLIENT_ID = "devflare"
-DEV_AUTH_REDIRECT_URI = "https://devflare.andersseen.dev/api/auth/callback"
-CLOUDFLARE_ACCOUNT_ID = "c32a93ee83fe9b5d53c63fcc73b90bb9"
-CLOUDFLARE_OAUTH_CLIENT_ID = "5246101a6b6132f12492e3f025354eca"
-CLOUDFLARE_OAUTH_REDIRECT_URI = "https://devflare.andersseen.dev/api/v1/cloud/connect/callback"
-# Public DevTools origin used by the production legacy `/tools/*` redirect.
-DEVTOOLS_URL = "https://devtools.andersseen.dev"
-
-[env.production.observability]
 enabled = true

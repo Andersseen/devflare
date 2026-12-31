@@ -1,72 +1,89 @@
-import { test, expect } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
-test.describe('Auth Flow', () => {
-  const testEmail = `e2e-${Date.now()}@devflare.com`;
-  const testPassword = 'TestPass123';
-  const testName = 'E2E Test User';
+const password = 'TestPass123';
 
-  test('user can sign up', async ({ page }) => {
-    await page.goto('http://localhost:8787/signup');
+/** Refuses every request that leaves this service, and remembers it. */
+async function blockOtherSites(page: Page, baseURL: string): Promise<string[]> {
+  const refused: string[] = [];
+  await page.route(
+    (url) => url.origin !== baseURL,
+    (route) => {
+      refused.push(route.request().url());
+      return route.abort();
+    },
+  );
+  return refused;
+}
 
-    await expect(page.locator('text=Create an account')).toBeVisible();
+test('an account can be created, closed and opened again with every other site blocked', async ({
+  page,
+  baseURL,
+  browserName,
+}) => {
+  const refused = await blockOtherSites(page, baseURL ?? '');
+  const email = `e2e-${browserName}-${Date.now()}@devauth.test`;
 
-    await page.locator('and-input[data-field="name"]').fill(testName);
-    await page.locator('and-input[data-field="email"]').fill(testEmail);
-    await page.locator('and-input[data-field="password"]').fill(testPassword);
-    await page
-      .locator('and-input[data-field="confirmPassword"]')
-      .fill(testPassword);
+  await page.goto('/signup');
+  await page.getByLabel('Full name').fill('E2E User');
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Password', { exact: true }).fill(password);
+  await page.getByLabel('Confirm password').fill(password);
+  await page.getByRole('button', { name: 'Create Account' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+    'You are signed in',
+  );
 
-    await page.locator('and-button:has-text("Create Account")').click();
+  await page.getByRole('button', { name: 'Close the other sessions' }).click();
+  await expect(page.getByRole('alert')).toContainText(
+    'Your other sessions are closed',
+  );
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await expect(page).toHaveURL(/\/login$/);
 
-    // Should redirect or show success
-    await expect(page).toHaveURL(/\/$/, { timeout: 5000 });
-  });
+  // A wrong password is explained on the page, and stays there.
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Password').fill('not-the-password');
+  await page.getByRole('button', { name: 'Sign In' }).click();
+  await expect(page.getByRole('alert')).toContainText(
+    'Invalid email or password',
+  );
+  await expect(page.getByRole('button', { name: 'Sign In' })).toBeEnabled();
 
-  test('user can sign in', async ({ page }) => {
-    await page.goto('http://localhost:8787/login');
+  await page.getByLabel('Password').fill(password);
+  await page.getByLabel('Password').press('Enter');
+  await expect(page.getByText(email)).toBeVisible();
 
-    await expect(page.locator('text=Welcome back')).toBeVisible();
+  expect(refused).toEqual([]);
+});
 
-    await page.locator('and-input[data-field="email"]').fill(testEmail);
-    await page.locator('and-input[data-field="password"]').fill(testPassword);
+test('signing in works when no stylesheet or animation loads', async ({
+  page,
+}) => {
+  await page.route('**/assets/**', (route) => route.abort());
+  await page.goto('/login');
 
-    await page.locator('and-button:has-text("Sign In")').click();
+  await expect(page.getByLabel('Email')).toBeVisible();
+  await page.getByLabel('Email').fill('nobody@devauth.test');
+  await page.getByLabel('Password').fill(password);
+  await page.getByRole('button', { name: 'Sign In' }).click();
 
-    await expect(page).toHaveURL(/\/$/, { timeout: 5000 });
-  });
+  await expect(page.getByRole('alert')).toContainText(
+    'Invalid email or password',
+  );
+});
 
-  test('user can sign out', async ({ page }) => {
-    // First sign in
-    await page.goto('http://localhost:8787/login');
-    await page.locator('and-input[data-field="email"]').fill(testEmail);
-    await page.locator('and-input[data-field="password"]').fill(testPassword);
-    await page.locator('and-button:has-text("Sign In")').click();
-    await expect(page).toHaveURL(/\/$/, { timeout: 5000 });
+test('a failed GitHub sign-in is explained on the page', async ({ page }) => {
+  await page.goto('/login?error=access_denied');
 
-    // Then sign out via API
-    await page.evaluate(async () => {
-      await fetch('/api/auth/sign-out', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-      });
-    });
+  await expect(page.getByRole('alert')).toHaveText(
+    'GitHub sign-in was cancelled.',
+  );
+  await expect(page).toHaveURL(/\/login$/);
+});
 
-    // Verify session is gone
-    const response = await page.evaluate(async () => {
-      const res = await fetch('/api/auth/get-session', {
-        credentials: 'include',
-      });
-      return res.json();
-    });
+test('an unknown page answers 404', async ({ page }) => {
+  const response = await page.goto('/nonexistent');
 
-    expect(response.session).toBeNull();
-  });
-
-  test('shows 404 page for unknown routes', async ({ page }) => {
-    await page.goto('http://localhost:8787/nonexistent');
-    await expect(page.locator('text=404')).toBeVisible();
-    await expect(page.locator("text=This page doesn't exist")).toBeVisible();
-  });
+  expect(response?.status()).toBe(404);
+  await expect(page.getByRole('link', { name: 'Go Home' })).toBeVisible();
 });
