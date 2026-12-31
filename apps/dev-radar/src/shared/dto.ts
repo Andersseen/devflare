@@ -133,7 +133,12 @@ export interface OverviewDto {
   attention: RepositoryDto[];
   recentReleases: ReleaseDto[];
   recentActivity: ActivityDto[];
+  /** The most recent sync of a followed repository. */
   lastSyncedAt: string | null;
+  /** The followed repository whose stored state is the oldest. */
+  oldestSync: { repositoryId: number; fullName: string; at: string } | null;
+  /** Followed repositories that have not been synced at all. */
+  neverSynced: number;
 }
 
 export interface RepositoryDetailDto {
