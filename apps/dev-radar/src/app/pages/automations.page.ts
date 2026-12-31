@@ -1,3 +1,4 @@
+import type { RouteMeta } from '@analogjs/router';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -14,9 +15,14 @@ import type { AutomationsDto } from '../../shared/dto';
 import { AutomationPanelComponent } from '../components/automation-panel.component';
 import { AutomationStateComponent } from '../components/automation-state.component';
 import { PageStateComponent } from '../components/page-state.component';
+import { WebhookStatusComponent } from '../components/webhook-status.component';
 import { shortSha, timeAgo } from '../radar/format';
 import { RadarApi } from '../radar/radar-api.service';
 import { Remote } from '../radar/remote';
+
+export const routeMeta: RouteMeta = {
+  title: 'Automations · DevRadar',
+};
 
 @Component({
   selector: 'app-automations-page',
@@ -28,6 +34,7 @@ import { Remote } from '../radar/remote';
     AutomationPanelComponent,
     AutomationStateComponent,
     PageStateComponent,
+    WebhookStatusComponent,
   ],
   template: `
     <div class="space-y-6">
@@ -37,7 +44,7 @@ import { Remote } from '../radar/remote';
           One recipe per repository you follow: when the default branch changes
           and CI passes for that exact commit, DevRadar prepares a contextual
           development prompt in your
-          <a routerLink="/prompts" class="text-primary hover:underline"
+          <a routerLink="/prompts" class="text-primary underline"
             >Prompt Inbox</a
           >. Opt-in, and no AI model is involved.
         </p>
@@ -61,6 +68,12 @@ import { Remote } from '../radar/remote';
             be set up, but no prompt can be prepared until it is. See Settings.
           </p>
         }
+
+        <app-webhook-status
+          [configured]="data.webhook.configured"
+          [lastEventAt]="data.webhook.lastEventAt"
+          [problemsOnly]="true"
+        />
 
         @if (selected(); as repositoryId) {
           <app-automation-panel
@@ -201,7 +214,7 @@ import { Remote } from '../radar/remote';
           @if (rule.latestRun?.promptId; as promptId) {
             <a
               [routerLink]="['/prompts', promptId]"
-              class="text-sm text-primary hover:underline"
+              class="text-sm text-primary underline"
               >Open prompt</a
             >
           }

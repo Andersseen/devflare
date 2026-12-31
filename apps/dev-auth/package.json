@@ -5,6 +5,9 @@
   "type": "module",
   "main": "src/index.ts",
   "dependencies": {
+    "@andersseen/icon": "^0.1.1",
+    "@andersseen/layout": "0.0.1",
+    "@andersseen/motion": "0.2.0",
     "@flowview/runtime": "^0.1.2"
   },
   "devDependencies": {

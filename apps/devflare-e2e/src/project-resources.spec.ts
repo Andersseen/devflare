@@ -34,7 +34,7 @@ const INVENTORY = {
     {
       name: 'ally-web',
       subdomain: 'ally-web.pages.dev',
-      domains: ['ally.andersseen.dev'],
+      domains: ['ally.example.com'],
       productionBranch: 'main',
       createdOn: NOW,
       repo: null,
@@ -65,7 +65,7 @@ async function mockApis(page: Page, options: { r2Forbidden?: boolean } = {}) {
       id: 'p-ally',
       userId: 'u-1',
       name: 'Ally',
-      repoUrl: 'https://github.com/andersseen/ally',
+      repoUrl: 'https://github.com/acme/ally',
       createdAt: NOW,
       resources: [] as MockResource[],
     },
@@ -271,7 +271,7 @@ test.describe('Project resources', () => {
     await page.getByRole('link', { name: 'All projects' }).click();
     await expect(
       projectCard(page, 'Ally').getByTestId('resource-counts'),
-    ).toHaveText(/1 Pages · 2 Workers\s*1 D1 · 1 R2/);
+    ).toHaveText(/1 Pages project · 2 Workers\s*1 D1 · 1 R2/);
   });
 
   test('an unreadable product reads as unavailable, not as empty', async ({

@@ -153,7 +153,9 @@ async function configuredIds(env: Env): Promise<Set<string>> {
 }
 
 adminClientRoutes.get('/', async (c) => {
-  const { clients: configClients } = await getClientRegistry(c.env);
+  const { clients: configClients, missingSecret } = await getClientRegistry(
+    c.env,
+  );
   const db = createDb(c.env.DB);
   const rows = await db.select().from(oauthClient);
 
@@ -161,6 +163,12 @@ adminClientRoutes.get('/', async (c) => {
   // Built straight from the row, not through toRegisteredClient — see
   // presentRow's docstring for why a disabled row must still appear here.
   const managed = rows.filter((row) => !configured.has(row.clientId));
+  // A managed client with the same id is the working registration; the
+  // half-configured entry behind it is not worth reporting.
+  const managedIds = new Set(managed.map((row) => row.clientId));
+  const incomplete = missingSecret.filter(
+    (client) => !managedIds.has(client.clientId),
+  );
 
   return c.json({
     clients: [
@@ -176,6 +184,23 @@ adminClientRoutes.get('/', async (c) => {
           'config',
         ),
       ),
+      ...incomplete.map((client) => ({
+        ...present(
+          {
+            ...client,
+            postLogoutRedirectUris: [],
+            skipConsent: true,
+            enableEndSession: false,
+            public: false,
+            disabled: false,
+            scopes: null,
+            createdAt: null,
+            updatedAt: null,
+          },
+          'config',
+        ),
+        missingSecret: true,
+      })),
       ...managed.map((row) => presentRow(row)),
     ],
   });

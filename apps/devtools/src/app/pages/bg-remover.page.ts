@@ -1,7 +1,12 @@
+import type { RouteMeta } from '@analogjs/router';
 import { Component, inject, signal } from '@angular/core';
 import { BgRemover } from '../tools/bg-remover.service';
 import { VoltButton, VoltCard, VoltCardContent } from '@voltui/components';
 import { LucideAngularModule } from 'lucide-angular';
+
+export const routeMeta: RouteMeta = {
+  title: 'Background Remover · DevTools',
+};
 
 @Component({
   selector: 'app-bg-remover-page',
@@ -16,6 +21,13 @@ import { LucideAngularModule } from 'lucide-angular';
       </div>
 
       @if (!originalUrl() && !isProcessing()) {
+        <input
+          #fileInput
+          type="file"
+          accept="image/*"
+          class="hidden"
+          (change)="onFileSelected($event)"
+        />
         <div
           class="border-2 border-dashed border-border rounded-xl p-12 text-center cursor-pointer hover:border-primary hover:bg-accent/50 transition-all"
           tabindex="0"
@@ -26,13 +38,6 @@ import { LucideAngularModule } from 'lucide-angular';
           (keydown.enter)="fileInput.click()"
           (keydown.space)="fileInput.click()"
         >
-          <input
-            #fileInput
-            type="file"
-            accept="image/*"
-            class="hidden"
-            (change)="onFileSelected($event)"
-          />
           <lucide-icon
             name="image"
             class="w-12 h-12 text-muted-foreground mx-auto mb-4"
@@ -41,9 +46,10 @@ import { LucideAngularModule } from 'lucide-angular';
           <p class="text-sm text-muted-foreground mt-2">
             Supports JPG, PNG, WEBP
           </p>
-          <volt-button variant="outline" class="mt-6">
-            Browse Files
-          </volt-button>
+          <span
+            class="mt-6 inline-flex h-9 items-center rounded-md border border-border px-4 text-sm font-medium"
+            >Browse files</span
+          >
         </div>
       }
 
@@ -115,7 +121,7 @@ import { LucideAngularModule } from 'lucide-angular';
 
       @if (errorMsg()) {
         <div
-          class="p-4 bg-red-50 border border-red-200 rounded-lg text-red-600 text-sm flex items-center gap-3"
+          class="p-4 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm flex items-center gap-3"
         >
           <lucide-icon name="alert-circle" class="w-5 h-5 shrink-0" />
           {{ errorMsg() }}

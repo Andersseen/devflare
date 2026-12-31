@@ -45,6 +45,16 @@ body {
   background: var(--muted-foreground);
 }
 
+/* On a phone the sidebar is a drawer over the page: its panel takes no room.
+   Quartz writes the width inline, hence !important. */
+@media (max-width: 767px) {
+  .app-sidebar-panel {
+    flex-basis: 0 !important;
+    width: 0 !important;
+    min-width: 0 !important;
+  }
+}
+
 /* Resizable sidebar: Quartz owns the panel width; Volt fills that panel. */
 @media (min-width: 768px) {
   .app-sidebar-panel > app-sidebar,

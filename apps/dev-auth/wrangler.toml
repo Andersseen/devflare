@@ -1,7 +1,17 @@
+# Local development, plus what every deployment shares: entry point, rate limits
+# and crons. A deployment's own values live in deploy/config.json, which Git
+# ignores; `pnpm deploy:configure` combines both (see DEPLOY.md).
+
 name = "dev-auth"
 main = "src/index.ts"
 compatibility_date = "2026-05-23"
 compatibility_flags = ["nodejs_compat"]
+
+# The stylesheets and animations of the auth pages, copied from npm packages by
+# scripts/copy-assets.mjs. Served before the Worker runs; every other path has no
+# file here and reaches it.
+[assets]
+directory = "public"
 
 # D1 Database binding (override in production with real database_id)
 [[d1_databases]]
@@ -10,10 +20,26 @@ database_name = "dev-auth-db"
 database_id = "local-dev-auth-db"
 migrations_dir = "src/db/migrations"
 
-# KV Namespace for rate limiting (persistent across workers)
-[[kv_namespaces]]
-binding = "RATE_LIMIT_KV"
-id = "local-rate-limit-kv"
+# Workers Rate Limiting bindings (src/middleware/rate-limit.ts). Approximate, per
+# Cloudflare location: a brake on abuse, not a quota. `namespace_id` must be
+# unique within the account (DevTools uses 2001-2003, DevRadar 2101-2104), and
+# environments do not inherit these, so each one repeats them. `period` is 10 or
+# 60. Token exchanges come from a consumer app's server, one IP for every user,
+# hence the looser OAuth limit.
+[[ratelimits]]
+name = "OAUTH_RATE_LIMITER"
+namespace_id = "2201"
+simple = { limit = 60, period = 60 }
+
+[[ratelimits]]
+name = "CREDENTIAL_RATE_LIMITER"
+namespace_id = "2202"
+simple = { limit = 10, period = 60 }
+
+[[ratelimits]]
+name = "ADMIN_RATE_LIMITER"
+namespace_id = "2203"
+simple = { limit = 30, period = 60 }
 
 # Environment variables
 [vars]
@@ -53,11 +79,11 @@ OAUTH_CLIENTS = '''[
 # goes in OAUTH_CLIENT_SECRETS under "dev-radar-dev" and must equal
 # DEV_AUTH_CLIENT_SECRET in apps/dev-radar/.dev.vars.
 
-# Who may administer the client registry locally. Empty means nobody — see the
-# production block for why this one fails closed where SIGNUP_ALLOWLIST does not.
-# Both the seeded test user and the owner's own account: locally you sign in as
-# either, and being an admin as one but not the other is a confusing five minutes.
-ADMIN_EMAILS = "test@devflare.com,andriipap01@gmail.com"
+# Who may administer the client registry locally: the seeded test user. Add your
+# own account by setting ADMIN_EMAILS in .dev.vars, which wins over this value.
+# Empty means nobody, unlike SIGNUP_ALLOWLIST, where empty means no restriction:
+# this registry decides where authorization codes get delivered, so it fails closed.
+ADMIN_EMAILS = "test@devflare.com"
 
 # Secrets (set via: wrangler secret put BETTER_AUTH_SECRET)
 # BETTER_AUTH_SECRET = "change-me-in-production"
@@ -81,142 +107,4 @@ new_classes = []
 
 # Build configuration
 [build]
-command = "node scripts/compile-flow.mjs"
-
-# Production environment overrides
-[env.production]
-name = "dev-auth-prod"
-
-[[env.production.routes]]
-pattern = "auth-devflare.andersseen.dev"
-custom_domain = true
-
-[[env.production.d1_databases]]
-binding = "DB"
-database_name = "dev-auth-db-prod"
-database_id = "6028a3b7-c545-46fb-aba2-b8b444d2dce0"
-migrations_dir = "src/db/migrations"
-
-[[env.production.kv_namespaces]]
-binding = "RATE_LIMIT_KV"
-id = "2a96a69362c9460fbf1dc6715ab0ed38"
-
-[env.production.vars]
-BETTER_AUTH_URL = "https://auth-devflare.andersseen.dev"
-# Gates the CORS middleware's production rules (see src/middleware/cors.ts).
-# Without this it falls back to the localhost allow-list and the deployed app
-# gets no CORS headers at all.
-ENVIRONMENT = "production"
-DEV_AUTH_CORS_ORIGINS = "https://devflare.andersseen.dev"
-# COOKIE_DOMAIN removed. It used to feed a cross-subdomain cookie setting that
-# was misspelled and therefore never took effect (see auth.config.ts). Consumers
-# now complete the OAuth flow and hold their own session, so this service's cookie
-# stays host-only to this Worker — which is what lets an app on an unrelated
-# domain work at all.
-# Public half of the GitHub OAuth App credentials — it travels in the
-# authorization URL, so it is not a secret. Its partner GITHUB_CLIENT_SECRET is
-# set with `wrangler secret put`. The App's callback URL must be exactly
-# https://auth-devflare.andersseen.dev/api/auth/callback/github
-GITHUB_CLIENT_ID = "Ov23ct49BSc1NKSicmGf"
-# The registered consumer applications. Adding an app here — plus its secret in
-# OAUTH_CLIENT_SECRETS — is all it takes; an app in another repository needs
-# nothing else from this service. Redirect URIs are matched exactly.
-OAUTH_CLIENTS = '''[
-  {
-    "clientId": "devflare",
-    "name": "DevFlare",
-    "type": "web",
-    "redirectURIs": ["https://devflare.andersseen.dev/api/auth/callback"]
-  },
-  {
-    "clientId": "devtools",
-    "name": "DevTools",
-    "type": "web",
-    "redirectURIs": ["https://devtools.andersseen.dev/api/auth/callback"]
-  },
-  {
-    "clientId": "dev-radar",
-    "name": "DevRadar",
-    "type": "web",
-    "redirectURIs": ["https://devradar.andersseen.dev/api/auth/callback"]
-  }
-]'''
-# DevTools (spec 020) needs OAUTH_CLIENT_SECRETS["devtools"] and DevRadar
-# (spec 021) needs OAUTH_CLIENT_SECRETS["dev-radar"] before this deploys; until
-# then the provider drops that one entry with a logged error and every other
-# client keeps working (see src/oauth-clients.ts).
-# Imageryx was previously a config-listed client here (clientId "imageryx",
-# same shape as devflare above). Deliberately removed: its OAUTH_CLIENT_SECRETS
-# value was never durably recorded anywhere retrievable, and a config-owned
-# client id can never be shadowed or overridden by a database row (see
-# client-registry.ts's ReadOnlyClientRegistryError) — so there was no way to
-# either recover or rotate it. It is being re-registered as a database-managed
-# client through the admin UI instead (Settings → Identity → Applications),
-# the same pattern Ally already uses, specifically so its secret can be
-# rotated from the UI going forward without ever touching this static config
-# or needing `wrangler secret put` again. Once re-registered there with the
-# same clientId "imageryx", Imageryx's own DEV_AUTH_CLIENT_ID stays "imageryx"
-# unchanged — only DEV_AUTH_CLIENT_SECRET (locally and on Imageryx's production
-# Worker) needs the freshly generated secret. Its redirect URIs (both the
-# deployed one and the http://localhost:5173/... loopback — see the Ally note
-# below for why a loopback URI is here rather than pointed at a local dev-auth)
-# must be entered identically through the UI: byte-for-byte match, no trailing
-# slash difference.
-#
-# Ally follows the same "no separate development provider" pattern for the
-# same reason — a loopback callback (http://127.0.0.1:8787/...) alongside its
-# deployed one, since it has no development provider of its own and points
-# DEV_AUTH_URL at this issuer even when running locally. Note that :8787 is
-# Ally's own local port here, not this service's — running `pnpm dev:auth` and
-# Ally's local server at the same time would collide, which is why Ally is
-# expected to use the deployed provider. Ally is registered as a
-# database-managed client through the admin UI (Settings → Identity), not
-# listed here, so it can rotate its own secret without touching this static
-# config — imageryx now follows the same pattern.
-# No transactional email provider is wired up yet, so email verification is off
-# (see auth.config.ts) and sign-up is restricted to these addresses instead.
-# Applies to GitHub sign-in too: the address GitHub returns must be listed here.
-SIGNUP_ALLOWLIST = "andriipap01@gmail.com"
-# Who may administer the client registry through /admin/clients. Note the
-# difference from SIGNUP_ALLOWLIST above: empty there means "no restriction",
-# empty HERE means "nobody". Administering this registry decides where
-# authorization codes get delivered, so not-configured must fail closed.
-# Its partner ADMIN_API_TOKEN is a secret (`wrangler secret put`), used by
-# DevFlare's server to call back-channel on behalf of one of these addresses.
-ADMIN_EMAILS = "andriipap01@gmail.com"
-
-# Staging environment
-[env.staging]
-name = "dev-auth-staging"
-
-[[env.staging.routes]]
-pattern = "auth-devflare-staging.andersseen.dev"
-custom_domain = true
-
-[[env.staging.d1_databases]]
-binding = "DB"
-database_name = "dev-auth-db-staging"
-database_id = "fccd953b-0780-40d5-80b1-e9444c01cfe7"
-migrations_dir = "src/db/migrations"
-
-[[env.staging.kv_namespaces]]
-binding = "RATE_LIMIT_KV"
-id = "38f688fba9d1466ea801902f36dbe2d2"
-
-[env.staging.vars]
-BETTER_AUTH_URL = "https://auth-devflare-staging.andersseen.dev"
-ENVIRONMENT = "staging"
-DEV_AUTH_CORS_ORIGINS = "https://devflare-staging.andersseen.dev"
-SIGNUP_ALLOWLIST = "andriipap01@gmail.com"
-ADMIN_EMAILS = "andriipap01@gmail.com"
-OAUTH_CLIENTS = '''[
-  {
-    "clientId": "devflare-staging",
-    "name": "DevFlare (staging)",
-    "type": "web",
-    "redirectURIs": ["https://devflare-staging.andersseen.dev/api/auth/callback"]
-  }
-]'''
-# Staging needs its OWN GitHub OAuth App: an App accepts a single callback URL,
-# and production already claims .../api/auth/callback/github on the prod host.
-# GITHUB_CLIENT_ID = "your-staging-oauth-app-id"
+command = "node scripts/copy-assets.mjs && node scripts/compile-flow.mjs"

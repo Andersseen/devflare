@@ -1,12 +1,12 @@
 import { Injectable, signal } from '@angular/core';
 import type { DashboardLayout } from '@org/dashboard-layout/logic';
 
-/** One user-edit of a built-in (or user-defined) discovery identity. */
-export interface DiscoveryIdentityOverride {
+/** A discovery group: which unowned resources to suggest together. */
+export interface DiscoveryIdentity {
   slug: string;
   name: string;
   aliases: string[];
-  removed: boolean;
+  domains: string[];
 }
 
 interface LayoutResponse {
@@ -40,7 +40,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 
 /**
  * The signed-in user's saved dashboard customization (spec 022): the visual
- * layout and their edits to the discovery identities. D1 is the source of
+ * layout and their discovery groups. D1 is the source of
  * truth; nothing is kept in browser storage. Presentation only — project
  * resource ownership is `Projects`, not this.
  */
@@ -48,7 +48,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 export class DashboardCustomization {
   readonly #layout = signal<DashboardLayout | null>(null);
   readonly #customized = signal(false);
-  readonly #identities = signal<DiscoveryIdentityOverride[] | null>(null);
+  readonly #identities = signal<DiscoveryIdentity[] | null>(null);
 
   /** Null until loaded. An untouched account loads an empty layout. */
   readonly layout = this.#layout.asReadonly();
@@ -58,7 +58,7 @@ export class DashboardCustomization {
   async load(): Promise<void> {
     const [layout, identities] = await Promise.all([
       request<LayoutResponse>(''),
-      request<{ identities: DiscoveryIdentityOverride[] }>('/identities'),
+      request<{ identities: DiscoveryIdentity[] }>('/identities'),
     ]);
     this.#adopt(layout);
     this.#identities.set(identities.identities);
@@ -79,17 +79,12 @@ export class DashboardCustomization {
     return stored.layout;
   }
 
-  async saveIdentities(overrides: DiscoveryIdentityOverride[]): Promise<void> {
-    const stored = await request<{ identities: DiscoveryIdentityOverride[] }>(
+  async saveIdentities(identities: DiscoveryIdentity[]): Promise<void> {
+    const stored = await request<{ identities: DiscoveryIdentity[] }>(
       '/identities',
-      { method: 'PUT', body: JSON.stringify({ identities: overrides }) },
+      { method: 'PUT', body: JSON.stringify({ identities }) },
     );
     this.#identities.set(stored.identities);
-  }
-
-  async resetIdentities(): Promise<void> {
-    await request('/identities', { method: 'DELETE' });
-    this.#identities.set([]);
   }
 
   #adopt(response: LayoutResponse): void {

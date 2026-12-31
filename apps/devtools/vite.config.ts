@@ -6,6 +6,7 @@ import analog from '@analogjs/platform';
 import { defineConfig } from 'vite';
 import type { PrerenderRoute } from 'nitropack';
 import { nxViteTsPaths } from '@nx/vite/plugins/nx-tsconfig-paths.plugin';
+import { addSecurityHeaders } from './src/server/security-headers';
 import { TOOLS } from './src/app/tools/tool-registry';
 
 /**
@@ -92,6 +93,7 @@ export default defineConfig(() => {
         nitro: {
           // Same deploy target as DevFlare: a Worker with Static Assets.
           preset: 'cloudflare-module',
+          modules: [addSecurityHeaders],
           // REQUIRED for local dev — without it Nitro filters out the
           // `cloudflare-dev` preset, the wrangler getPlatformProxy() plugin
           // never loads and every D1 query fails with "binding `DB` not
