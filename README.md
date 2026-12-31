@@ -10,12 +10,12 @@ sign-in service and a GitHub monitor. You host all of it on Workers and D1.
 [![Deploy](https://github.com/Andersseen/devflare/actions/workflows/deploy.yml/badge.svg)](https://github.com/Andersseen/devflare/actions/workflows/deploy.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-6366f1.svg)](LICENSE)
 [![Angular](https://img.shields.io/badge/Angular-21-dd0031?logo=angular&logoColor=white)](https://angular.dev)
-[![AnalogJS](https://img.shields.io/badge/AnalogJS-2.4-ff4081)](https://analogjs.org)
+[![AnalogJS](https://img.shields.io/badge/AnalogJS-2.9-ff4081)](https://analogjs.org)
 [![Cloudflare Workers](https://img.shields.io/badge/Cloudflare-Workers-f38020?logo=cloudflare&logoColor=white)](https://workers.cloudflare.com)
 
 [Try DevTools](https://devtools.andersseen.dev) · [Install](#quick-start) · [Deploy your own](DEPLOY.md) · [Limits](#limits) · [Security](SECURITY.md)
 
-<img src=".github/assets/screenshot-devflare-projects.png" alt="DevFlare's Projects page with example data: one card per application with its address, repository and last deployment" width="100%">
+<img src=".github/assets/screenshot-devflare-projects.png" alt="DevFlare's Projects page with example data: what failed first, then one row per application with its address and last deployment" width="100%">
 
 </div>
 
@@ -112,7 +112,7 @@ and DevAuth on `:8787`. In production, the domains you choose.
 
 | Layer          | Technology                                                                                    |
 | -------------- | --------------------------------------------------------------------------------------------- |
-| Meta-framework | [AnalogJS 2.4](https://analogjs.org) (Vite + Nitro; SSR for DevFlare, prerender for DevTools) |
+| Meta-framework | [AnalogJS 2.9](https://analogjs.org) (Vite + Nitro; SSR for DevFlare, prerender for DevTools) |
 | UI             | [Angular 21](https://angular.dev) — standalone, zoneless, signals                             |
 | Components     | [Volt UI](https://volt-ui.andersseen.dev) (`@voltui/components`)                              |
 | Styling        | [Tailwind CSS 4](https://tailwindcss.com), shared tokens in `libs/shared/ui`                  |
@@ -140,13 +140,14 @@ to DevRadar (<http://localhost:4400>). `pnpm check:local` proves all three.
 Secrets go to `apps/*/.dev.vars`, which Git ignores. An existing one is never
 replaced or printed.
 
-| Script           | Starts                |
-| ---------------- | --------------------- |
-| `pnpm dev:all`   | All four              |
-| `pnpm dev:auth`  | DevAuth only → :8787  |
-| `pnpm dev:app`   | DevFlare only → :4200 |
-| `pnpm dev:tools` | DevTools only → :4300 |
-| `pnpm dev:radar` | DevRadar only → :4400 |
+| Script           | Starts                               |
+| ---------------- | ------------------------------------ |
+| `pnpm dev:all`   | All four                             |
+| `pnpm dev:auth`  | DevAuth only → :8787                 |
+| `pnpm dev:app`   | DevFlare only → :4200                |
+| `pnpm dev:tools` | DevTools only → :4300                |
+| `pnpm dev:radar` | DevRadar only → :4400                |
+| `pnpm dev:docs`  | This documentation as a site → :4500 |
 
 ## Scripts
 
@@ -165,6 +166,9 @@ Everything runs from the repo root — the Cloudflare scripts wrap
 | `pnpm cf:tools <args>`  | The same for DevTools                                                           |
 | `pnpm cf:radar <args>`  | The same for DevRadar                                                           |
 
+`pnpm build:docs` builds the documentation in `apps/docs`: a static site with
+search, a Markdown copy of every page and an `llms.txt` for coding assistants.
+
 Run `pnpm check` before opening a PR — CI runs the same gates plus E2E.
 
 ## Repository layout
@@ -179,6 +183,7 @@ devflare/
 │   ├── dev-radar/           # GitHub monitoring: Analog + Nitro → Worker, own D1
 │   ├── dev-radar-e2e/       # Playwright E2E for DevRadar (seeds its own local D1)
 │   ├── dev-auth/            # Identity provider: Hono + better-auth + D1
+│   ├── docs/                # Documentation site: Markdown, static, with search
 │   └── cloudflare-connect/  # Placeholder for the Cloudflare authorization broker
 ├── libs/
 │   ├── shared/core/         # @org/core — DevFlare platform services

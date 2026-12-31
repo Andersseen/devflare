@@ -7,6 +7,13 @@
 
 _Last updated: 2026-10-14 (spec 023)_
 
+## 2026-12-31 — Second audit prompt
+
+Second audit prompt finished: deploy from an empty account,
+SDK checked from its tarballs (`scripts/check-sdk-consumers.mjs`), README,
+security policy and templates. README screenshots use example data:
+`scripts/readme-screenshots.mjs`.
+
 ## Branch & repo status
 
 Verified directly against `git log --oneline -15`, `git branch --show-current`

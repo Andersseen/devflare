@@ -90,6 +90,9 @@ dev-auth-elements:build:flow` respectively (pure npm — `@flowview/compiler`;
   `apps/dev-radar/README.md`.
 - Main app API: `apps/devflare/src/server/routes/api/**` (Nitro/h3 file-based).
 - Auth service: `apps/dev-auth/src/index.ts` (Hono on Cloudflare Workers).
+- Public documentation: Markdown in `apps/docs/src/content/docs` (`pnpm dev:docs`
+  → :4500, `pnpm build:docs`). Update a page when what it describes changes; its
+  tests check commands, paths and settings.
 - Generic agent skills (Claude + Codex) are installed by Agentyx from
   `.agentyx.json` — don't hand-edit them; see
   [WORKFLOWS › Agent tooling](docs/ai/WORKFLOWS.md#agent-tooling-agentyx).

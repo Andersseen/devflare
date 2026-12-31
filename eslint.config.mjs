@@ -103,6 +103,11 @@ export default [
               ],
             },
             {
+              // The documentation site describes the apps; it imports none.
+              sourceTag: 'domain:docs',
+              onlyDependOnLibsWithTags: ['domain:docs', 'domain:shared'],
+            },
+            {
               sourceTag: 'domain:shared',
               onlyDependOnLibsWithTags: ['domain:shared'],
             },

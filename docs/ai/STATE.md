@@ -8,7 +8,7 @@
 > lines and the session log at 5 entries: move older ones to
 > [STATE-HISTORY.md](STATE-HISTORY.md). Facts you checked only.
 
-_Last updated: 2026-12-31 (audit, phases 1 to 8)_
+_Last updated: 2026-12-31 (third audit prompt, phase 8)_
 
 ## Branch & repo status
 
@@ -110,12 +110,16 @@ https://devtools.example.com` proves it (PR #56). Owner step.
 1. Owner: register the `devtools` client, add the `DEPLOY_CONFIG` secrets (with
    `allowedUsers` filled in), and enter the webhook secret in the GitHub App.
 2. Owner: approve merging the audit pull requests.
-3. Visual and usability pass (third audit prompt).
+3. Owner: decide where `apps/docs` is hosted; nothing deploys it yet. Migrate to
+   Lumen Icons once its missing icons are published.
 4. Decide what to remove among the unused parts listed in the phase 8 pull
    request.
 
 ## Session log
 
+- **2026-12-31** — Third prompt, phases 7 and 8: Analog 2.9.8 and `apps/docs`
+  (Doqs, static, search, Markdown copies, `llms.txt`). `lucide-angular` stays
+  until Lumen Icons publishes the 14 icons it lacks; do not mix both families.
 - **2026-12-31** — Third prompt, phase 6: Angular Movement on dialogs, menus,
   toasts (`libs/shared/shell/src/lib/motion.ts`) and card reordering, under
   250 ms and off with `prefers-reduced-motion`.
@@ -127,7 +131,3 @@ https://devtools.example.com` proves it (PR #56). Owner step.
 - **2026-12-31** — Third prompt, phase 3: no sidebar, Cloud tabs with filters in
   the address, failed deployments first, projects as a list, deployments under
   their resource. Discovered resources are grouped only from `/import`.
-- **2026-12-31** — Second audit prompt finished: deploy from an empty account,
-  SDK checked from its tarballs (`scripts/check-sdk-consumers.mjs`), README,
-  security policy and templates. README screenshots use example data:
-  `scripts/readme-screenshots.mjs`.
